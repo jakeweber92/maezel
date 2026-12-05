@@ -1,0 +1,51 @@
+# Render Blueprint: Static Site (free, never sleeps). Data goes phone -> Supabase directly.
+services:
+  - type: web
+    runtime: static
+    name: maezel
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist/maezel/browser
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+    headers:
+      # Security headers. Scripts are limited by the policy Angular writes into index.html
+      # (angular.json "autoCsp"); this one covers everything else.
+      - path: /*
+        name: Content-Security-Policy
+        value: "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' data: https://pkofaitldehznybnkdhr.supabase.co wss://pkofaitldehznybnkdhr.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=63072000; includeSubDomains
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      # Never cache the service worker / index, so updates roll out promptly.
+      - path: /ngsw-worker.js
+        name: Cache-Control
+        value: no-cache
+      - path: /ngsw.json
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+    routes:
+      # SPA fallback so Angular routes survive a refresh.
+      - type: rewrite
+        source: /*
+        destination: /index.html

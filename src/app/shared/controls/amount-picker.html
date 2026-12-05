@@ -1,0 +1,49 @@
+@if (plusMinusStep(); as buttonStep) {
+  <ion-button
+    fill="outline"
+    shape="round"
+    size="small"
+    color="child"
+    aria-label="Less"
+    [disabled]="disabled() || value() <= 0"
+    (click)="addToValue(-buttonStep)"
+  >
+    <ion-icon slot="icon-only" [icon]="lessIcon" />
+  </ion-button>
+}
+<!-- The amount: big number, unit under it, as one button that opens the wheel. text-3xl, on one
+     line: it fits between the − and + in two side-by-side cards on an iPhone. -->
+<button
+  type="button"
+  class="mt-2 mb-1 min-w-0 flex-1 rounded-xl py-2 text-center disabled:opacity-50"
+  [attr.aria-label]="unit() ? 'Amount in ' + unit() : 'Amount'"
+  [disabled]="disabled()"
+  (click)="isPicking.set(true)"
+>
+  <span class="block text-3xl font-bold whitespace-nowrap tabular-nums">{{ value() }}</span>
+  <span class="text-sm whitespace-nowrap text-muted"
+    >{{ unit() }} <span aria-hidden="true">▾</span></span
+  >
+</button>
+@if (plusMinusStep(); as buttonStep) {
+  <ion-button
+    fill="outline"
+    shape="round"
+    size="small"
+    color="child"
+    aria-label="More"
+    [disabled]="disabled() || value() >= (max() ?? 0)"
+    (click)="addToValue(buttonStep)"
+  >
+    <ion-icon slot="icon-only" [icon]="moreIcon" />
+  </ion-button>
+}
+@if (isPicking()) {
+  <app-scroll-picker
+    [title]="title()"
+    [options]="options()"
+    [selectedValue]="wheelValue()"
+    (picked)="pick($event)"
+    (closed)="isPicking.set(false)"
+  />
+}

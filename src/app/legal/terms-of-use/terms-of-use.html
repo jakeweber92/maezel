@@ -1,0 +1,69 @@
+<ion-header>
+  <ion-toolbar>
+    @if (!isInModal()) {
+      <ion-buttons slot="start">
+        <ion-back-button defaultHref="/" />
+      </ion-buttons>
+    }
+    <ion-title>Terms of Use</ion-title>
+    @if (isInModal()) {
+      <ion-buttons slot="end">
+        <ion-button aria-label="Close" (click)="close()">
+          <ion-icon slot="icon-only" [icon]="closeIcon" />
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="page ion-padding">
+    <p class="muted">Effective {{ effectiveDate }}</p>
+    <p>By creating an account or using Maezel, you agree to these terms.</p>
+
+    <h2>Not medical advice</h2>
+    <p>
+      Maezel is a log, nothing more. It doesn't give medical advice and isn't a substitute for a
+      doctor, nurse or lactation consultant. If you're worried about your baby's feeding, health or
+      growth, ask a professional.
+    </p>
+
+    <h2>Your account</h2>
+    <ul class="list-disc ps-6">
+      <li>You must be an adult to create an account.</li>
+      <li>
+        Keep your password to yourself. You're responsible for what's logged with your account.
+      </li>
+      <li>Only invite people you trust: everyone in a household can see and change its data.</li>
+      <li>
+        Don't misuse Maezel, such as trying to get into other households' data or overloading the
+        service.
+      </li>
+    </ul>
+
+    <h2>Your data</h2>
+    <p>
+      What you log is yours. Maezel only uses it to run the app, as the Privacy Policy describes.
+      You can delete your account any time from Profile.
+    </p>
+
+    <h2>As is</h2>
+    <p>
+      Maezel is free and provided as is, without warranties. It may have bugs, be unavailable at
+      times or lose data, so don't rely on it as your only record of anything important. As far as
+      the law allows, Maezel's maker isn't liable for any loss from using it.
+    </p>
+
+    <h2>Changes</h2>
+    <p>
+      These terms, or the app, may change or be discontinued. Changes to the terms are posted here
+      with a new date, and using Maezel after that means you accept them. Accounts that break these
+      terms may be removed.
+    </p>
+
+    <h2>Questions</h2>
+    <p>
+      <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>
+    </p>
+  </main>
+</ion-content>

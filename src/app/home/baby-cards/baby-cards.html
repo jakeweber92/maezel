@@ -1,0 +1,35 @@
+@if (isShowingAnyLine()) {
+  <app-child-card-grid [count]="cards().length">
+    @for (card of cards(); track card.childId) {
+      <!-- Each label on the left and its time on the right; @container: when the card is too
+           narrow (three babies side by side), each label sits above its time. -->
+      <ion-card class="@container border-t-4 border-child" [style.--c]="card.color">
+        <ion-card-header>
+          <ion-card-title>{{ card.name }}</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <p class="text-xs">Since last</p>
+          <div
+            class="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 @max-narrow-card:grid-cols-1 @max-narrow-card:gap-y-0"
+          >
+            <!-- Each line reads as one piece ("Wet none"); "contents" lays its label and
+                 time out in the grid's two columns. -->
+            @for (line of card.lines; track line.label) {
+              <div class="contents text-sm">
+                <span class="@max-narrow-card:mt-2">{{ line.label }} </span>
+                @if (line.timeSinceText) {
+                  <span
+                    class="justify-self-end text-base font-semibold text-ink @max-narrow-card:justify-self-start"
+                    >{{ line.timeSinceText }}</span
+                  >
+                } @else {
+                  <span class="justify-self-end @max-narrow-card:justify-self-start">none</span>
+                }
+              </div>
+            }
+          </div>
+        </ion-card-content>
+      </ion-card>
+    }
+  </app-child-card-grid>
+}

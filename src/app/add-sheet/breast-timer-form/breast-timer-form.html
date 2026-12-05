@@ -1,0 +1,45 @@
+@if (hasSeveralBabies) {
+  <ion-button
+    class="ion-margin"
+    expand="block"
+    fill="outline"
+    [disabled]="breastfeedService.isSaving()"
+    (click)="toggleAllStopwatches()"
+  >
+    {{ breastfeedService.isAnyStopwatchCounting() ? 'Pause' : 'Start' }} {{ allChildrenWord }}
+  </ion-button>
+}
+
+<form class="contents" [formRoot]="timerForm">
+  <app-child-card-grid [count]="children.length">
+    @for (entry of timerForm.children; track $index; let index = $index) {
+      <app-breast-timer-child-card
+        [child]="children[index]"
+        [colors]="getChildColors(children[index], index)"
+        [entry]="entry"
+        [isBusy]="breastfeedService.isSaving()"
+        [hasStopwatchCircle]="hasStopwatchCircles"
+        (removed)="removeChild(entry)"
+        (stopwatchToggled)="toggleStopwatch(entry)"
+      />
+    } @empty {
+      <ion-item lines="none"
+        ><ion-label color="medium">No children set up yet.</ion-label></ion-item
+      >
+    }
+  </app-child-card-grid>
+  <div class="grow"></div>
+  <ion-button
+    class="ion-margin-horizontal"
+    expand="block"
+    fill="clear"
+    [disabled]="!breastfeedService.hasRunningBreastfeed() || breastfeedService.isSaving()"
+    (click)="discardRunningBreastfeeds()"
+    >Discard</ion-button
+  >
+  <app-save-bar
+    label="Done &amp; save"
+    [disabled]="timerForm().invalid() || timerForm().submitting() || breastfeedService.isSaving()"
+    [message]="saveBlockedMessage()"
+  />
+</form>

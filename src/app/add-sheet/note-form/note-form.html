@@ -1,0 +1,23 @@
+<form class="contents" [formRoot]="noteForm">
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-label>Time</ion-label>
+      <app-date-time-picker slot="end" title="Time" [formField]="noteForm.happenedAt" />
+    </ion-item>
+    <ion-item>
+      <ion-textarea
+        aria-label="Note"
+        placeholder="e.g. Both woke up ~2am, soothed and back to sleep. No feed."
+        [rows]="4"
+        [autoGrow]="true"
+        [formField]="noteForm.text"
+      />
+    </ion-item>
+  </ion-list>
+  <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
+  <div class="grow"></div>
+  <app-save-bar
+    label="Save note"
+    [disabled]="noteForm().invalid() || noteForm().submitting()"
+  />
+</form>

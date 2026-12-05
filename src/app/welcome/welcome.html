@@ -1,0 +1,26 @@
+<ion-content>
+  <main class="page ion-padding">
+    <h1>Welcome to Maezel</h1>
+    <p class="muted">Start a household for your babies, or join the one your partner made.</p>
+
+    @if (householdService.error(); as error) {
+      <p class="error">{{ error }}</p>
+    }
+    <app-tab-switcher [(selected)]="tab" [tabs]="tabs" />
+    <!-- Both stay in the page, so switching tabs keeps what's typed. -->
+    <div [hidden]="tab() !== 'create'">
+      <app-create-household-form [displayName]="displayNameForm" (saved)="openHome()" />
+    </div>
+    <div [hidden]="tab() !== 'join'">
+      <app-join-household-form [displayName]="displayNameForm" (saved)="openHome()" />
+    </div>
+
+    <ion-button expand="block" fill="clear" (click)="signOut()">Sign out</ion-button>
+    <ion-button expand="block" fill="clear" color="danger" (click)="deleteAccount()"
+      >Delete account</ion-button
+    >
+    @if (authService.error(); as error) {
+      <p class="error">{{ error }}</p>
+    }
+  </main>
+</ion-content>

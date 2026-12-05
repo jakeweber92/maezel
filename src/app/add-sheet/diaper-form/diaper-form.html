@@ -1,0 +1,31 @@
+<form class="contents" [formRoot]="diaperForm">
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-label>Time</ion-label>
+      <app-date-time-picker slot="end" title="Time" [formField]="diaperForm.happenedAt" />
+    </ion-item>
+  </ion-list>
+
+  <!-- Each baby's diaper change (each baby is saved as their own entry). -->
+  <app-child-card-grid [count]="children.length">
+    @for (entry of diaperForm.children; track $index; let index = $index) {
+      <app-diaper-child-card
+        [child]="children[index]"
+        [colors]="getChildColors(children[index], index)"
+        [entry]="entry"
+        [hasIncludeSwitch]="hasSeveralBabies"
+      />
+    } @empty {
+      <ion-item lines="none"
+        ><ion-label color="medium">No children set up yet.</ion-label></ion-item
+      >
+    }
+  </app-child-card-grid>
+  <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
+  <div class="grow"></div>
+  <app-save-bar
+    label="Save"
+    [disabled]="diaperForm().invalid() || diaperForm().submitting()"
+    [message]="saveBlockedMessage()"
+  />
+</form>

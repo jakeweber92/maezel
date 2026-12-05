@@ -1,0 +1,80 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/login" />
+    </ion-buttons>
+    <ion-title>Create account</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="page ion-padding">
+    <p class="muted">We'll email you a code to confirm your address.</p>
+
+    <form [formRoot]="signUpForm">
+      <ion-list>
+        <ion-item>
+          <ion-input
+            label="Email"
+            labelPlacement="stacked"
+            type="email"
+            autocomplete="username"
+            [errorText]="signUpForm.email().errors()[0]?.message"
+            [formField]="signUpForm.email"
+          />
+        </ion-item>
+        <ion-item>
+          <ion-input
+            label="Password"
+            labelPlacement="stacked"
+            type="password"
+            autocomplete="new-password"
+            [helperText]="newPasswordHint"
+            [errorText]="signUpForm.password().errors()[0]?.message"
+            [formField]="signUpForm.password"
+          >
+            <ion-input-password-toggle slot="end" />
+          </ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input
+            label="Confirm password"
+            labelPlacement="stacked"
+            type="password"
+            autocomplete="new-password"
+            [errorText]="signUpForm.confirmPassword().errors()[0]?.message"
+            [formField]="signUpForm.confirmPassword"
+          >
+            <ion-input-password-toggle slot="end" />
+          </ion-input>
+        </ion-item>
+      </ion-list>
+      @if (signUpError()) {
+        <p class="error">{{ signUpError() }}</p>
+      }
+      <ion-button
+        class="ion-margin-top"
+        expand="block"
+        type="submit"
+        [disabled]="signUpForm().invalid() || signUpForm().submitting()"
+      >
+        {{ signUpForm().submitting() ? 'Creating account…' : 'Create account' }}
+      </ion-button>
+      <p class="muted text-center text-sm">
+        By creating an account, you agree to the
+        <a href="/terms" (click)="openLegalPage($event, 'terms')">Terms of Use</a> and
+        <a href="/privacy" (click)="openLegalPage($event, 'privacy')">Privacy Policy</a>.
+      </p>
+    </form>
+  </main>
+</ion-content>
+
+<ion-modal [isOpen]="openLegalPageId() !== null" (didDismiss)="openLegalPageId.set(null)">
+  <ng-template>
+    @if (openLegalPageId() === 'terms') {
+      <app-terms-of-use [isInModal]="true" />
+    } @else {
+      <app-privacy-policy [isInModal]="true" />
+    }
+  </ng-template>
+</ion-modal>

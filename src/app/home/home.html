@@ -1,0 +1,59 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title role="heading" aria-level="1">Maezel</ion-title>
+    <ion-buttons slot="end">
+      <ion-button aria-label="Profile" (click)="isProfileOpen.set(true)">
+        <ion-icon slot="icon-only" [icon]="profileIcon" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="reload($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <main class="page ion-padding-top">
+    @if (breastfeedService.hasRunningBreastfeed()) {
+      <app-running-banner (opened)="openAddSheet('breast')" />
+    }
+
+    @if (isLoading()) {
+      <p class="muted ion-padding-horizontal">Loading…</p>
+    } @else {
+      <app-baby-cards />
+      <app-timeline />
+    }
+  </main>
+</ion-content>
+
+<ion-footer>
+  <!-- Ionic's footer adds the phone's bottom safe area under the toolbar; the bottom padding keeps
+       the button clear of the gesture bar where the browser reports no safe area (Android). -->
+  <ion-toolbar>
+    <div class="page ion-padding-horizontal ion-padding-bottom">
+      <ion-button expand="block" size="large" [disabled]="isLoading()" (click)="openAddSheet()">
+        + Add
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>
+
+<app-add-sheet
+  [isOpen]="isAddSheetOpen()"
+  [(mode)]="addSheetMode"
+  (closed)="isAddSheetOpen.set(false)"
+/>
+
+<app-profile [isOpen]="isProfileOpen()" (closed)="isProfileOpen.set(false)" />
+
+<ion-toast
+  color="danger"
+  position="top"
+  [isOpen]="pageError() !== null"
+  [message]="pageError() ?? ''"
+  [duration]="6000"
+  [buttons]="errorToastButtons"
+  (didDismiss)="clearPageError()"
+/>

@@ -1,0 +1,62 @@
+<ion-modal
+  #modal
+  aria-label="Add"
+  [isOpen]="isOpen()"
+  [initialBreakpoint]="1"
+  [breakpoints]="[0, 1]"
+  (didDismiss)="closed.emit()"
+>
+  <ng-template>
+    <ion-header #sheetHeader>
+      <ion-toolbar>
+        <app-tab-switcher [(selected)]="mode" [tabs]="modeTabs" />
+        <ion-buttons slot="end">
+          <ion-button aria-label="Close" (click)="closed.emit()">
+            <ion-icon slot="icon-only" [icon]="closeIcon" />
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content>
+      <!-- Every tab is drawn in the same grid cell and only the selected one shows, so the
+           sheet is as tall as the tallest tab and doesn't change height when switching. Each
+           tab stretches to that height as a column, so its note and Save sit at the bottom, in
+           the same spot. A tab that isn't selected still takes up its space, but isn't seen,
+           read out or tappable (invisible, inert). Once the sheet is full height, the tabs that
+           aren't selected stop taking up space (hidden), so the selected one scrolls only as far
+           as its own content. -->
+      <div #sheetBody class="mx-auto grid max-w-xl" [class.min-h-full]="isSheetFull()">
+        <app-bottle-form
+          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+          [class.invisible]="mode() !== 'bottle'"
+          [class.hidden!]="isSheetFull() && mode() !== 'bottle'"
+          [inert]="mode() !== 'bottle'"
+          (saved)="closed.emit()"
+        />
+        <app-breast-timer-form
+          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+          [class.invisible]="mode() !== 'breast'"
+          [class.hidden!]="isSheetFull() && mode() !== 'breast'"
+          [inert]="mode() !== 'breast'"
+          (saved)="closed.emit()"
+          (breastfeedDiscarded)="closed.emit()"
+        />
+        <app-diaper-form
+          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+          [class.invisible]="mode() !== 'diaper'"
+          [class.hidden!]="isSheetFull() && mode() !== 'diaper'"
+          [inert]="mode() !== 'diaper'"
+          (saved)="closed.emit()"
+        />
+        <app-note-form
+          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+          [class.invisible]="mode() !== 'note'"
+          [class.hidden!]="isSheetFull() && mode() !== 'note'"
+          [inert]="mode() !== 'note'"
+          (saved)="closed.emit()"
+        />
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

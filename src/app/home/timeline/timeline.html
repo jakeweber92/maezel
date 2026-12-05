@@ -1,0 +1,66 @@
+<!-- Two sections, each an Ionic list header over an inset list. Inside a list, each day starts with
+     an item divider (e.g. "Today", or "Thursday, Nov 26"), then its entries. On a device's first
+     visit there's nothing to compare against, so everything is in one list without headers. -->
+@if (!hasEntries()) {
+  <p class="muted ion-padding-horizontal">Nothing logged yet.</p>
+} @else {
+  @if (hasPreviousVisit()) {
+    <ion-list-header role="heading" aria-level="2">
+      <ion-label>Since you last checked</ion-label>
+      <ion-note class="ion-padding-end">{{ previousVisitTimeText() }}</ion-note>
+    </ion-list-header>
+    <ion-list [inset]="true">
+      @for (day of daysSinceLastCheck(); track day.dayText) {
+        <ion-item-group>
+          <ion-item-divider role="heading" aria-level="3">
+            <ion-label>{{ day.dayText }}</ion-label>
+          </ion-item-divider>
+          @for (row of day.rows; track row.id) {
+            <app-timeline-entry
+              [row]="row"
+              [isBusy]="timelineService.isSaving()"
+              (deleteRequested)="deleteEntry(row)"
+            />
+          }
+        </ion-item-group>
+      } @empty {
+        <ion-item lines="none">
+          <ion-label color="medium">Nothing new</ion-label>
+        </ion-item>
+      }
+    </ion-list>
+
+    <ion-list-header role="heading" aria-level="2">
+      <ion-label>Earlier</ion-label>
+    </ion-list-header>
+  }
+  <ion-list [inset]="true">
+    @for (day of daysBeforeLastCheck(); track day.dayText) {
+      <ion-item-group>
+        <ion-item-divider role="heading" aria-level="3">
+          <ion-label>{{ day.dayText }}</ion-label>
+        </ion-item-divider>
+        @for (row of day.rows; track row.id) {
+          <app-timeline-entry
+            [row]="row"
+            [isBusy]="timelineService.isSaving()"
+            (deleteRequested)="deleteEntry(row)"
+          />
+        }
+      </ion-item-group>
+    } @empty {
+      <ion-item lines="none">
+        <ion-label color="medium">—</ion-label>
+      </ion-item>
+    }
+  </ion-list>
+}
+
+<!-- Ionic's infinite scroll: near the bottom, a spinner while the next older entries load. Off once
+     the oldest entry has loaded. -->
+<ion-infinite-scroll
+  [disabled]="!timelineService.hasMoreEntries()"
+  (ionInfinite)="loadMoreEntries($event)"
+>
+  <ion-infinite-scroll-content />
+</ion-infinite-scroll>

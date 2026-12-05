@@ -1,0 +1,122 @@
+/*
+ * Theme: every color in the app, in one place. Ionic's convention (src/theme/variables.css).
+ *
+ * 1. App tokens: the palette everything else reads (light, then dark). Change colors here.
+ * 2. Ionic colors: Ionic's variables, set from the tokens. Ionic components (toggles, segments,
+ *    pickers, buttons, chips) are drawn natively by Ionic, iPhone-style on iPhones and
+ *    Android-style on Android; this only gives them the app's colors and font.
+ * 3. Custom Ionic color "child": a baby's own color, for Ionic components inside that baby's card
+ *    (color="child"). The card sets --c / --c-rgb for its baby (getChildColors in core/child-display).
+ *
+ * Dark mode is on when <html> has the class ion-palette-dark, for the app, for Ionic
+ * (@ionic/angular/css/palettes/dark.class.css) and for Tailwind's dark: variant (all in
+ * src/styles.css). AccountSettingsService sets it from the parent's Appearance setting: System
+ * (follow the phone), Light or Dark.
+ *
+ * Templates use these colors through Tailwind (bg-card, text-ink, text-muted, border-child, ...):
+ * src/styles.css maps the tokens to Tailwind colors.
+ */
+
+/* 1. App tokens: Rosé Pine (rosepinetheme.com), Dawn in light mode and the main (darkest) variant in dark mode */
+:root {
+  --bg: #faf4ed; --card: #fffaf3; --ink: #575279; --ink-rgb: 87, 82, 121; --muted: #686486; --muted-rgb: 104, 100, 134; --card-rgb: 255, 250, 243; --line: #dfdad9;
+  /* The status bar and the strip under Android's gesture bar are #286983 (Dawn's pine) in both
+     modes. It's typed out in src/index.html (theme-color) and public/manifest.webmanifest
+     (theme_color, background_color), which can't read CSS. Change them together. */
+  --accent: #286983; --accent-rgb: 40, 105, 131; --accent-soft: #e1e6e3;
+  /* The accent as text on the background (text buttons): lighter in dark mode, for 4.5:1. */
+  --accent-text: #286983;
+  /* Text on a solid color: the accent (pine, dark in both modes), or a child's color. */
+  --text-on-accent: #fffaf3; --text-on-accent-rgb: 255, 250, 243;
+  --text-on-child: #fffaf3; --text-on-child-rgb: 255, 250, 243;
+  /* The colors a baby can have: children.color is the name (Rosé Pine's foam, love, gold, rose, iris) */
+  --child-blue: #56949f; --child-blue-rgb: 86, 148, 159; --child-blue-soft: #e7ece7;
+  --child-pink: #b4637a; --child-pink-rgb: 180, 99, 122; --child-pink-soft: #f4e5e2;
+  --child-gold: #ea9d34; --child-gold-rgb: 234, 157, 52; --child-gold-soft: #fcedd8;
+  --child-peach: #d7827e; --child-peach-rgb: 215, 130, 126; --child-peach-soft: #f9e9e3;
+  --child-lavender: #907aa9; --child-lavender-rgb: 144, 122, 169; --child-lavender-soft: #efe8e9;
+  /* Error text: Dawn's love mixed 70/30 with Dawn's text color, for 4.5:1 on the background. */
+  --danger: #985e7a;
+  color-scheme: light;
+}
+:root.ion-palette-dark {
+  --bg: #191724; --card: #1f1d2e; --ink: #e0def4; --ink-rgb: 224, 222, 244; --muted: #908caa; --muted-rgb: 144, 140, 170; --card-rgb: 31, 29, 46; --line: #403d52;
+  --accent: #31748f; --accent-rgb: 49, 116, 143; --accent-soft: #22293c;
+  /* Rosé Pine Moon's pine */
+  --accent-text: #3e8fb0;
+  --text-on-child: #191724; --text-on-child-rgb: 25, 23, 36;
+  --child-blue: #9ccfd8; --child-blue-rgb: 156, 207, 216; --child-blue-soft: #303646;
+  --child-pink: #eb6f92; --child-pink-rgb: 235, 111, 146; --child-pink-soft: #3c283c;
+  --child-gold: #f6c177; --child-gold-rgb: 246, 193, 119; --child-gold-soft: #3d3438;
+  --child-peach: #ebbcba; --child-peach-rgb: 235, 188, 186; --child-peach-soft: #3c3342;
+  --child-lavender: #c4a7e7; --child-lavender-rgb: 196, 167, 231; --child-lavender-soft: #363048;
+  --danger: #eb6f92;
+  color-scheme: dark;
+}
+
+/* 2. Ionic colors. Ionic's own CSS sits in a lower cascade layer (src/styles.css), so these win over
+   Ionic's dark palette too. The font is Ionic's default: the phone's system font. */
+:root {
+  --ion-background-color: var(--card);
+  --ion-item-background: var(--card);
+  --ion-card-background: var(--card);
+  --ion-toolbar-background: var(--card);
+  --ion-text-color: var(--ink);
+  --ion-text-color-rgb: var(--ink-rgb);
+  --ion-color-primary: var(--accent);
+  --ion-color-primary-rgb: var(--accent-rgb);
+  --ion-color-primary-contrast: var(--text-on-accent);
+  --ion-color-primary-contrast-rgb: var(--text-on-accent-rgb);
+  --ion-color-primary-shade: var(--accent);
+  --ion-color-primary-tint: var(--accent);
+  /* Ionic's "medium" (secondary text, e.g. an empty list's "Nothing new"): the theme's muted. */
+  --ion-color-medium: var(--muted);
+  --ion-color-medium-rgb: var(--muted-rgb);
+  --ion-color-medium-contrast: var(--card);
+  --ion-color-medium-contrast-rgb: var(--card-rgb);
+  --ion-color-medium-shade: var(--muted);
+  --ion-color-medium-tint: var(--muted);
+  /* Ionic's stepped text colors, which it uses for its secondary text (notes, card text, list
+     headers, placeholders, ...): steps from the ink toward the card, as Ionic's theming guide
+     describes (ionicframework.com/docs/theming/themes#stepped-colors), so they're Rosé Pine instead
+     of grey. They read the tokens, so they switch with dark mode too. The background steps are left
+     to Ionic: its light theme doesn't set them, and components then fall back to their own look
+     (e.g. the white pill of an iPhone segment). */
+  --ion-text-color-step-50: color-mix(in srgb, var(--card) 5%, var(--ink));
+  --ion-text-color-step-100: color-mix(in srgb, var(--card) 10%, var(--ink));
+  --ion-text-color-step-150: color-mix(in srgb, var(--card) 15%, var(--ink));
+  --ion-text-color-step-200: color-mix(in srgb, var(--card) 20%, var(--ink));
+  --ion-text-color-step-250: color-mix(in srgb, var(--card) 25%, var(--ink));
+  --ion-text-color-step-300: color-mix(in srgb, var(--card) 30%, var(--ink));
+  --ion-text-color-step-350: color-mix(in srgb, var(--card) 35%, var(--ink));
+  --ion-text-color-step-400: color-mix(in srgb, var(--card) 40%, var(--ink));
+  --ion-text-color-step-450: color-mix(in srgb, var(--card) 45%, var(--ink));
+  --ion-text-color-step-500: color-mix(in srgb, var(--card) 50%, var(--ink));
+  --ion-text-color-step-550: color-mix(in srgb, var(--card) 55%, var(--ink));
+  --ion-text-color-step-600: color-mix(in srgb, var(--card) 60%, var(--ink));
+  --ion-text-color-step-650: color-mix(in srgb, var(--card) 65%, var(--ink));
+  --ion-text-color-step-700: color-mix(in srgb, var(--card) 70%, var(--ink));
+  --ion-text-color-step-750: color-mix(in srgb, var(--card) 75%, var(--ink));
+  --ion-text-color-step-800: color-mix(in srgb, var(--card) 80%, var(--ink));
+  --ion-text-color-step-850: color-mix(in srgb, var(--card) 85%, var(--ink));
+  --ion-text-color-step-900: color-mix(in srgb, var(--card) 90%, var(--ink));
+  --ion-text-color-step-950: color-mix(in srgb, var(--card) 95%, var(--ink));
+}
+/* Text and outline buttons (fill="clear" / "outline", whose text Ionic draws in the primary color)
+   use the accent's text shade. */
+ion-button.button-clear, ion-button.button-outline { --color: var(--accent-text); }
+/* In a toolbar, Ionic draws a solid button's text in the toolbar's background (dark in dark mode):
+   the + Add and Save buttons use the primary's contrast instead, as everywhere else. */
+ion-toolbar ion-button.button-solid { --ion-toolbar-background: var(--ion-color-primary-contrast); }
+/* Screens (and the add sheet) sit on the app background, so the white cards stand out. */
+ion-content { --background: var(--bg); }
+
+/* 3. Custom Ionic color "child" (Ionic's pattern for an extra named color) */
+.ion-color-child {
+  --ion-color-base: var(--c, var(--accent));
+  --ion-color-base-rgb: var(--c-rgb, var(--accent-rgb));
+  --ion-color-contrast: var(--text-on-child);
+  --ion-color-contrast-rgb: var(--text-on-child-rgb);
+  --ion-color-shade: var(--c, var(--accent));
+  --ion-color-tint: var(--c, var(--accent));
+}

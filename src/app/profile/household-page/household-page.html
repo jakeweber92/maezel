@@ -1,0 +1,81 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button />
+    </ion-buttons>
+    <ion-title>Household</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page">
+    <ion-list-header>
+      <ion-label>Babies</ion-label>
+    </ion-list-header>
+    @for (child of householdService.children(); track child.id; let index = $index) {
+      <ion-list [inset]="true">
+        <ion-item>
+          <ion-input
+            type="text"
+            enterkeyhint="done"
+            [attr.aria-label]="'Name for ' + getChildSlotLetter(child)"
+            [errorText]="householdForm.babies[index].name().errors()[0]?.message"
+            [formField]="householdForm.babies[index].name"
+            (ionChange)="saveBabyName(householdForm.babies[index])"
+          />
+        </ion-item>
+        <ion-item>
+          <!-- Padding: room for the ring around the picked color. -->
+          <app-color-picker
+            class="p-2"
+            [label]="'Color for ' + getChildSlotLetter(child)"
+            [options]="colorChoices"
+            [formField]="householdForm.babies[index].color"
+            (valueChange)="saveBabyColor(child, index)"
+          />
+        </ion-item>
+        @if (canRemoveBaby()) {
+          <ion-item
+            [button]="true"
+            [detail]="false"
+            [disabled]="householdService.isSaving()"
+            (click)="deleteBaby(child)"
+          >
+            <ion-label color="danger">Remove {{ child.name }}</ion-label>
+          </ion-item>
+        }
+      </ion-list>
+    }
+    @if (canAddBaby()) {
+      <ion-list [inset]="true">
+        <ion-item
+          [button]="true"
+          [detail]="false"
+          [disabled]="householdService.isSaving()"
+          (click)="saveNewBaby()"
+        >
+          <ion-label>Add a baby</ion-label>
+        </ion-item>
+      </ion-list>
+    }
+
+    <ion-list-header>
+      <ion-label>Members</ion-label>
+    </ion-list-header>
+    <ion-list [inset]="true">
+      @for (memberName of memberNames(); track $index) {
+        <ion-item>
+          <ion-label>{{ memberName }}</ion-label>
+        </ion-item>
+      }
+    </ion-list>
+
+    <app-household-invite />
+
+    <ion-list [inset]="true">
+      <ion-item [button]="true" [detail]="false" (click)="leaveHousehold()">
+        <ion-label color="danger">Leave household</ion-label>
+      </ion-item>
+    </ion-list>
+  </div>
+</ion-content>

@@ -1,0 +1,61 @@
+<ion-content>
+  <main class="page ion-padding">
+    <h1>Maezel</h1>
+    <p class="muted">Log feeds and diapers together, in real time.</p>
+
+    @if (!isConfigured) {
+      <p class="error">
+        Supabase isn't configured yet: fill in <code>supabaseUrl</code> and
+        <code>supabaseAnonKey</code> in <code>src/environments/</code> (see README).
+      </p>
+    }
+
+    <form [formRoot]="loginForm">
+      <ion-list>
+        <ion-item>
+          <ion-input
+            label="Email"
+            labelPlacement="stacked"
+            type="email"
+            autocomplete="username"
+            [errorText]="loginForm.email().errors()[0]?.message"
+            [formField]="loginForm.email"
+          />
+        </ion-item>
+        <ion-item>
+          <ion-input
+            label="Password"
+            labelPlacement="stacked"
+            type="password"
+            autocomplete="current-password"
+            [formField]="loginForm.password"
+          >
+            <ion-input-password-toggle slot="end" />
+          </ion-input>
+        </ion-item>
+      </ion-list>
+      @if (signInError(); as error) {
+        <p class="error">{{ error.message }}</p>
+        @if (error.kind === 'emailNotConfirmed') {
+          <ion-button expand="block" fill="clear" (click)="openEmailConfirmation()"
+            >Enter your confirmation code</ion-button
+          >
+        }
+      }
+      <ion-button
+        class="ion-margin-top"
+        expand="block"
+        type="submit"
+        [disabled]="loginForm().invalid() || loginForm().submitting() || !isConfigured"
+      >
+        {{ loginForm().submitting() ? 'Signing in…' : 'Sign in' }}
+      </ion-button>
+    </form>
+    <ion-button class="ion-margin-top" expand="block" fill="outline" routerLink="/sign-up"
+      >Create account</ion-button
+    >
+    <ion-button expand="block" fill="clear" routerLink="/reset-password"
+      >Forgot password?</ion-button
+    >
+  </main>
+</ion-content>

@@ -1,0 +1,52 @@
+<ion-content>
+  <main class="page ion-padding">
+    @if (householdService.error(); as error) {
+      <p class="error">{{ error }}</p>
+    }
+
+    @switch (step()) {
+      @case ('loading') {
+        <p class="muted">Loading…</p>
+      }
+      @case ('load-failed') {
+        <h1>Couldn't open the invite</h1>
+        <ion-button expand="block" (click)="loadInvitedHousehold()">Try again</ion-button>
+      }
+      @case ('signed-out') {
+        <h1>You're invited</h1>
+        <p class="muted">
+          Someone invited you to join their household on Maezel. Create an account to join it, or
+          sign in if you already have one.
+        </p>
+        <ion-button expand="block" routerLink="/sign-up">Create account</ion-button>
+        <ion-button expand="block" fill="clear" routerLink="/login">
+          I already have an account
+        </ion-button>
+      }
+      @case ('join') {
+        <h1>{{ joinHeading() }}</h1>
+        <app-join-household-form [displayName]="displayNameForm" (saved)="openHome()" />
+        <ion-button expand="block" fill="clear" (click)="openWelcome()">
+          Start my own household instead
+        </ion-button>
+      }
+      @case ('already-in-this-household') {
+        <h1>You're already in this household</h1>
+        <ion-button expand="block" (click)="openHome()">Open Maezel</ion-button>
+      }
+      @case ('in-other-household') {
+        <h1>You're already in a household</h1>
+        <p class="muted">
+          You can only be in one. To join this one, leave yours first from Profile, then open the
+          invite link again.
+        </p>
+        <ion-button expand="block" (click)="openHome()">Open Maezel</ion-button>
+      }
+      @case ('invite-unusable') {
+        <h1>This invite can't be used</h1>
+        <p class="muted">{{ inviteUnusableMessage() }}</p>
+        <ion-button expand="block" (click)="openHome()">Open Maezel</ion-button>
+      }
+    }
+  </main>
+</ion-content>

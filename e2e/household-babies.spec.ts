@@ -1,0 +1,244 @@
+import { expect, Locator, Page, test } from '@playwright/test';
+import { childCard, includeBaby, openAddSheet } from './support/add-sheet';
+import { confirmInAlert } from './support/alerts';
+import { deleteAddedBabies, resetEntriesAndNames } from './support/local-database';
+import { PARENT_A, signIn } from './support/parents';
+import { getProfile, openProfile } from './support/profile';
+import { moveStartBack, pickStopwatchMinutes, savedFeedLine } from './support/stopwatch';
+import { pickAmount } from './support/wheels';
+
+test.beforeEach(async ({ page }) => {
+  await deleteAddedBabies();
+  await resetEntriesAndNames();
+  await signIn(page, PARENT_A);
+});
+
+// The other tests expect the seed's two babies.
+test.afterAll(async () => {
+  await deleteAddedBabies();
+});
+
+/**
+ * Adds `count` babies in Profile → Household ("Baby C", "Baby D"), each saved as it's added, then
+ * goes back to Profile and closes it.
+ */
+async function addBabies(page: Page, count: number): Promise<void> {
+  const profile: Locator = await openProfile(page);
+  await profile.getByRole('button', { name: 'Household' }).click();
+  const newSlotLetters: string[] = ['C', 'D'];
+  for (let added: number = 0; added < count; added++) {
+    await profile.getByRole('button', { name: 'Add a baby' }).click();
+    await expect(profile.getByLabel(`Name for ${newSlotLetters[added]}`)).toBeVisible();
+  }
+  await closeHouseholdAndProfile(page, profile);
+}
+
+/** From the Household page: the back arrow to Profile, then Close. */
+async function closeHouseholdAndProfile(page: Page, profile: Locator): Promise<void> {
+  await profile.getByRole('button', { name: 'back' }).click();
+  await profile.getByRole('button', { name: 'Close' }).click();
+  await expect(getProfile(page)).toBeHidden();
+}
+
+/** Switches each named baby on in the Bottle tab. */
+async function includeInBottle(sheet: Locator, names: string[]): Promise<void> {
+  for (const name of names) await includeBaby(childCard(sheet, name), 'Include in this feed');
+}
+
+/** How far down the screen each locator is, rounded, so cards on one row read the same. */
+async function getTops(locators: Locator[]): Promise<number[]> {
+  const tops: number[] = [];
+  for (const locator of locators) {
+    const box: { y: number } | null = await locator.boundingBox();
+    tops.push(Math.round(box?.y ?? -1));
+  }
+  return tops;
+}
+
+/** Whether the page is wider than the screen (so it would scroll sideways). */
+function isWiderThanScreen(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+}
+
+test('three babies sit side by side', async ({ page }) => {
+  await addBabies(page, 1);
+
+  const babyCardNames: Locator[] = ['Baby A', 'Baby B', 'Baby C'].map((name: string) =>
+    page.getByRole('heading', { name, exact: true }),
+  );
+  for (const name of babyCardNames) await expect(name).toBeVisible();
+  const [topA, topB, topC]: number[] = await getTops(babyCardNames);
+  expect(topB).toBe(topA);
+  expect(topC).toBe(topA);
+  expect(await isWiderThanScreen(page)).toBe(false);
+
+  // The Breast tab starts "all" of them, and its cards sit side by side too.
+  const sheet: Locator = await openAddSheet(page, 'Breast');
+  await expect(sheet.getByRole('button', { name: 'Start all' })).toBeVisible();
+  const [sheetTopA, sheetTopB, sheetTopC]: number[] = await getTops(
+    ['Baby A', 'Baby B', 'Baby C'].map((name: string) => childCard(sheet, name)),
+  );
+  expect(sheetTopB).toBe(sheetTopA);
+  expect(sheetTopC).toBe(sheetTopA);
+});
+
+test('four babies sit two by two, and a bottle logs all four', async ({ page }) => {
+  await addBabies(page, 2);
+
+  const [topA, topB, topC, topD]: number[] = await getTops(
+    ['Baby A', 'Baby B', 'Baby C', 'Baby D'].map((name: string) =>
+      page.getByRole('heading', { name, exact: true }),
+    ),
+  );
+  expect(topB).toBe(topA);
+  expect(topD).toBe(topC);
+  expect(topC).toBeGreaterThan(topA);
+  expect(await isWiderThanScreen(page)).toBe(false);
+
+  const sheet: Locator = await openAddSheet(page, 'Bottle');
+  await includeInBottle(sheet, ['Baby A', 'Baby B', 'Baby C', 'Baby D']);
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet).toBeHidden();
+  for (const name of ['Baby A', 'Baby B', 'Baby C', 'Baby D']) {
+    await expect(page.getByText(`${name}: 3 oz breast milk`)).toBeVisible();
+  }
+});
+
+test("four babies is the most: there's no Add a baby", async ({ page }) => {
+  await addBabies(page, 2);
+
+  const profile: Locator = await openProfile(page);
+  await profile.getByRole('button', { name: 'Household' }).click();
+  await expect(profile.getByLabel('Name for D')).toBeVisible();
+  await expect(profile.getByRole('button', { name: 'Add a baby' })).toBeHidden();
+});
+
+test('removing a baby takes away their card and their entries', async ({ page }) => {
+  await addBabies(page, 1);
+  const sheet: Locator = await openAddSheet(page, 'Bottle');
+  await includeInBottle(sheet, ['Baby A', 'Baby B', 'Baby C']);
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Baby C: 3 oz breast milk')).toBeVisible();
+
+  const profile: Locator = await openProfile(page);
+  await profile.getByRole('button', { name: 'Household' }).click();
+  await profile.getByRole('button', { name: 'Remove baby C' }).click();
+  await confirmInAlert(page, 'Remove Baby C?', 'Remove');
+  await expect(profile.getByLabel('Name for C')).toBeHidden();
+  await closeHouseholdAndProfile(page, profile);
+
+  await expect(page.getByRole('heading', { name: 'Baby C', exact: true })).toBeHidden();
+  await expect(page.getByText('Baby C: 3 oz breast milk')).toBeHidden();
+  await expect(page.getByText('Baby A: 3 oz breast milk')).toBeVisible();
+});
+
+test("four babies' bottles each land on their own line", async ({ page }) => {
+  await addBabies(page, 2);
+
+  let sheet: Locator = await openAddSheet(page, 'Bottle');
+  await pickAmount(childCard(sheet, 'Baby A'), 2, 'oz');
+  await pickAmount(childCard(sheet, 'Baby B'), 4, 'oz');
+  await childCard(sheet, 'Baby B').getByRole('radio', { name: 'Formula' }).click();
+  await pickAmount(childCard(sheet, 'Baby C'), 5, 'oz');
+  await pickAmount(childCard(sheet, 'Baby D'), 6, 'oz');
+  await childCard(sheet, 'Baby D').getByRole('radio', { name: 'Formula' }).click();
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet).toBeHidden();
+
+  await expect(page.getByText('Baby A: 2 oz breast milk', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby B: 4 oz formula', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby C: 5 oz breast milk', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby D: 6 oz formula', { exact: true })).toBeVisible();
+
+  // Then only Baby B and Baby D, each starting from their own last amount and milk.
+  sheet = await openAddSheet(page, 'Bottle');
+  await includeInBottle(sheet, ['Baby B', 'Baby D']);
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet).toBeHidden();
+
+  await expect(page.getByText('Baby B: 4 oz formula', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Baby D: 6 oz formula', { exact: true })).toHaveCount(2);
+  await expect(page.getByText(/^Baby A:/)).toHaveCount(1);
+  await expect(page.getByText(/^Baby B:/)).toHaveCount(2);
+  await expect(page.getByText(/^Baby C:/)).toHaveCount(1);
+  await expect(page.getByText(/^Baby D:/)).toHaveCount(2);
+});
+
+test("four babies' diapers each land on their own line", async ({ page }) => {
+  await addBabies(page, 2);
+
+  // Every baby starts left out with nothing picked. Switching Baby A on isn't enough to save until
+  // what was in it is picked.
+  const sheet: Locator = await openAddSheet(page, 'Diaper');
+  await includeBaby(childCard(sheet, 'Baby A'), 'Include in this change');
+  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(sheet.getByText('Pick Wet, Dirty or Both')).toBeVisible();
+  await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Wet' }).click();
+  await childCard(sheet, 'Baby B').getByRole('radio', { name: 'Dirty' }).click();
+  await childCard(sheet, 'Baby C').getByRole('radio', { name: 'Both' }).click();
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet).toBeHidden();
+
+  await expect(page.getByText('Baby A: wet diaper', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby B: dirty diaper', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby C: wet and dirty diaper', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Baby D:/)).toHaveCount(0);
+  // Wet still none for Baby B and Baby D; dirty still none for Baby A and Baby D.
+  await expect(page.getByText('Wet none')).toHaveCount(2);
+  await expect(page.getByText('Dirty none')).toHaveCount(2);
+});
+
+test("four babies' breastfeeds each land on their own line", async ({ page }) => {
+  await addBabies(page, 2);
+
+  const sheet: Locator = await openAddSheet(page, 'Breast');
+  const babyA: Locator = childCard(sheet, 'Baby A');
+  const babyC: Locator = childCard(sheet, 'Baby C');
+  const babyD: Locator = childCard(sheet, 'Baby D');
+
+  // Baby A and Baby C feed, Baby C pauses; Baby D fed earlier; Baby B doesn't feed.
+  await babyA.getByRole('button', { name: 'Start', exact: true }).click();
+  await moveStartBack(babyA, 7);
+  await babyC.getByRole('button', { name: 'Start', exact: true }).click();
+  await moveStartBack(babyC, 12);
+  await babyC.getByRole('button', { name: 'Pause' }).click();
+  await expect(babyC.getByRole('button', { name: 'Resume' })).toBeVisible();
+  await pickStopwatchMinutes(babyD, 15);
+  await sheet.getByRole('button', { name: 'Done & save' }).click();
+  await confirmInAlert(page, 'Baby A still feeding', 'Finish all');
+
+  await expect(sheet).toBeHidden();
+  await expect(savedFeedLine(page, 'Baby A', 7)).toBeVisible();
+  await expect(savedFeedLine(page, 'Baby C', 12)).toBeVisible();
+  await expect(savedFeedLine(page, 'Baby D', 15)).toBeVisible();
+  await expect(page.getByText(/^Baby A:/)).toHaveCount(1);
+  await expect(page.getByText(/^Baby B:/)).toHaveCount(0);
+  await expect(page.getByText(/^Baby C:/)).toHaveCount(1);
+  await expect(page.getByText(/^Baby D:/)).toHaveCount(1);
+});
+
+test("Start all and Pause all control all four, and one baby's × takes only theirs", async ({
+  page,
+}) => {
+  await addBabies(page, 2);
+  const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
+
+  const sheet: Locator = await openAddSheet(page, 'Breast');
+  await sheet.getByRole('button', { name: 'Start all' }).click();
+  for (const name of names) {
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Pause' })).toBeVisible();
+  }
+  await sheet.getByRole('button', { name: 'Pause all' }).click();
+  for (const name of names) {
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Resume' })).toBeVisible();
+  }
+
+  await childCard(sheet, 'Baby B').getByRole('button', { name: "Remove Baby B's timer" }).click();
+  await confirmInAlert(page, "Remove Baby B's timer?", 'Remove');
+  await expect(
+    childCard(sheet, 'Baby B').getByRole('button', { name: 'Start', exact: true }),
+  ).toBeVisible();
+  for (const name of ['Baby A', 'Baby C', 'Baby D']) {
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Resume' })).toBeVisible();
+  }
+});

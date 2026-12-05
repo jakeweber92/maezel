@@ -1,0 +1,72 @@
+<!-- text-ink: Ionic greys a card's text as body copy, which made the amounts and times look
+     disabled. These cards hold controls, so their text is the ink color. -->
+<!-- The group named after the baby is a plain div: ion-card moves an aria-label from its host
+     onto its own inner element, so the card itself can't carry the name. -->
+<!-- @container: the "Started" caption hides (for screen readers only) when the card is too narrow
+     to fit it beside the time, as with three babies side by side. -->
+<div role="group" [attr.aria-label]="child().name" class="@container min-w-0">
+  <ion-card
+    class="border-t-4 border-child text-ink"
+    [style.--c]="colors().color"
+    [style.--c-soft]="colors().soft"
+    [style.--c-rgb]="colors().rgb"
+  >
+    <ion-item lines="none">
+      <ion-label>{{ child().name }}</ion-label>
+      @if (isStarted() || hasPicks()) {
+        <ion-button
+          slot="end"
+          fill="clear"
+          color="child"
+          [attr.aria-label]="'Remove ' + child().name + '\'s timer'"
+          [disabled]="isBusy()"
+          (click)="removed.emit()"
+        >
+          <ion-icon slot="icon-only" [icon]="removeIcon" />
+        </ion-button>
+      }
+    </ion-item>
+    <ion-card-content>
+      <p class="ion-text-center">
+        <span class="me-1 @max-narrow-card:sr-only">Started</span>
+        <app-date-time-picker
+          title="Started"
+          placeholder="Set time"
+          [value]="startedValue()"
+          [min]="earliestStart()"
+          [max]="latestStart()"
+          [disabled]="isBusy()"
+          (valueChange)="pickStart($event)"
+        />
+      </p>
+      @if (tooLongMessage(); as tooLongMessage) {
+        <p class="error ion-text-center">{{ tooLongMessage }}</p>
+      }
+      <app-stopwatch-orb [isRunning]="isCounting()" [hasCircle]="hasStopwatchCircle()">
+        <!-- One line, so no space is added around the time. -->
+        <!-- prettier-ignore -->
+        <button type="button" class="text-4xl font-bold tabular-nums" aria-label="Time in minutes" [disabled]="isBusy()" (click)="openMinutes()">{{ stopwatchText() }}</button>
+      </app-stopwatch-orb>
+      @if (isPickingMinutes()) {
+        <app-scroll-picker
+          title="How long"
+          [options]="openedMinuteOptions()"
+          [selectedValue]="openedMinutes()"
+          (picked)="pickMinutes($event)"
+          (closed)="isPickingMinutes.set(false)"
+        />
+      }
+      <ion-button
+        class="mt-4"
+        expand="block"
+        size="large"
+        color="child"
+        [fill]="isCounting() ? 'outline' : 'solid'"
+        [disabled]="isBusy()"
+        (click)="stopwatchToggled.emit()"
+      >
+        {{ buttonLabel() }}
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+</div>

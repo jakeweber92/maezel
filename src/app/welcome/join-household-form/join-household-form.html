@@ -1,0 +1,32 @@
+<form [formRoot]="joinHouseholdForm">
+  <ion-list [inset]="true">
+    <app-display-name-field [displayName]="displayName()" />
+    @if (!householdService.invitedCode()) {
+      <ion-item>
+        <ion-input
+          label="Invite code"
+          labelPlacement="stacked"
+          autocapitalize="characters"
+          autocomplete="off"
+          helperText="From the person who invited you, like ABCD-EFGH"
+          [errorText]="joinHouseholdForm.inviteCode().errors()[0]?.message"
+          [formField]="joinHouseholdForm.inviteCode"
+        />
+      </ion-item>
+    }
+  </ion-list>
+  <div class="ion-padding-horizontal">
+    <ion-button
+      class="ion-margin-top"
+      expand="block"
+      type="submit"
+      [disabled]="
+        joinHouseholdForm().invalid() ||
+        displayName()().invalid() ||
+        joinHouseholdForm().submitting()
+      "
+    >
+      {{ joinHouseholdForm().submitting() ? 'Joining…' : 'Join household' }}
+    </ion-button>
+  </div>
+</form>

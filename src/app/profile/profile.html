@@ -1,0 +1,6 @@
+<ion-modal aria-label="Profile" [isOpen]="isOpen()" (didDismiss)="close()">
+  <ng-template>
+    <!-- Each part of the profile is a page pushed inside the modal, as in a phone's Settings. -->
+    <ion-nav [root]="profilePage" />
+  </ng-template>
+</ion-modal>

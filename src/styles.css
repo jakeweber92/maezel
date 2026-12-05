@@ -1,0 +1,110 @@
+/*
+ * The app's one global stylesheet: Tailwind, Ionic's recommended CSS, and the theme. Everything
+ * else is Tailwind utilities in the templates.
+ *
+ * Tailwind without its reset (Preflight): Ionic's normalize and structure stylesheets are the
+ * reset. Preflight's `* { margin: 0; padding: 0 }` would also reach Ionic's components, whose own
+ * padding and margins live inside their shadow DOM and lose to any page style, squashing chips,
+ * cards and buttons. https://tailwindcss.com/docs/preflight#disabling-preflight
+ *
+ * Layer order (later wins): Tailwind's theme, Ionic's global CSS, the app's base rules, then
+ * Tailwind's utilities. So a utility in a template wins over Ionic's global rules (e.g. `text-sm`
+ * on an h2, which Ionic's typography sizes).
+ */
+@layer theme, ionic, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Ionic's recommended stylesheets (https://ionicframework.com/docs/layout/global-stylesheets). */
+@import '@ionic/angular/css/core.css' layer(ionic);
+@import '@ionic/angular/css/normalize.css' layer(ionic);
+@import '@ionic/angular/css/structure.css' layer(ionic);
+@import '@ionic/angular/css/typography.css' layer(ionic);
+/* Ionic's optional utility classes, for room around Ionic's own components the Ionic way
+   (ion-padding, ion-margin-horizontal, ...) and for centering text (ion-text-center). */
+@import '@ionic/angular/css/padding.css' layer(ionic);
+@import '@ionic/angular/css/text-alignment.css' layer(ionic);
+@import '@ionic/angular/css/palettes/dark.class.css' layer(ionic);
+
+/* The Rosé Pine theme: the app's colors and Ionic's. */
+@import './theme/variables.css';
+
+/* Dark mode is the class ion-palette-dark on <html> (set by AccountSettingsService), not the
+   phone's setting, so Tailwind's dark: variant follows that class too. */
+@custom-variant dark (&:where(.ion-palette-dark, .ion-palette-dark *));
+
+/*
+ * The theme's colors as Tailwind colors (bg-card, text-ink, border-child, ...). They read the
+ * tokens in theme/variables.css, which switch between light and dark, so templates don't need
+ * dark: for colors. Tailwind's own palette is turned off: every color comes from the theme.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--text-on-accent);
+  --color-danger: var(--danger);
+  /* A baby's own color, inside that baby's card (the card sets --c, see getChildColors). */
+  --color-child: var(--c);
+  --color-child-soft: var(--c-soft);
+  --color-on-child: var(--text-on-child);
+}
+
+/* A baby card this narrow (three side by side) stacks or hides its captions: @max-narrow-card:. */
+@theme {
+  --container-narrow-card: 9rem;
+}
+
+@layer base {
+  /* Native buttons (the amount, the time, the banner, ...) take the text style of where they are.
+     Ionic's normalize resets their padding and border, but not these. */
+  button {
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  /* The page behind Ionic's layout (e.g. under Android's gesture bar): the app's background, light or dark. */
+  html {
+    background-color: var(--color-background);
+  }
+  /* Disable double-tap-to-zoom (rapid taps on +/− were zooming the page). Pinch-zoom still works.
+     touch-action isn't inherited, so it's set on everything that's tapped. */
+  html,
+  body,
+  button,
+  input,
+  label,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+/*
+ * The app's three shared text and layout styles (see .claude/CLAUDE.md), as Tailwind utilities
+ * made only of Tailwind's own sizes, so variants like md: work on them too.
+ */
+/* A screen's content: centered and no wider than a phone. The room around it comes from Ionic's
+   components (inset lists and cards have their own margins), or ion-padding where there are none. */
+@utility page {
+  margin-inline: auto;
+  max-width: var(--container-xl);
+}
+/* Secondary text. */
+@utility muted {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+/* An error message. */
+@utility error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  margin-block: --spacing(2);
+}

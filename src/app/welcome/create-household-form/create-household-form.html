@@ -1,0 +1,35 @@
+<form [formRoot]="createHouseholdForm">
+  <ion-list [inset]="true">
+    <app-display-name-field [displayName]="displayName()" />
+  </ion-list>
+
+  <ion-list-header>
+    <ion-label>Babies</ion-label>
+  </ion-list-header>
+  @for (baby of createHouseholdForm.babies; track $index; let index = $index) {
+    <app-baby-name-and-color
+      [name]="baby.name"
+      [color]="baby.color"
+      [slotLetter]="getSlotLetter(index + 1)"
+      [canRemove]="canRemoveBaby()"
+      (removed)="removeBaby(index)"
+    />
+  }
+  <div class="ion-padding-horizontal">
+    @if (canAddBaby()) {
+      <ion-button expand="block" fill="clear" (click)="addBaby()">Add a baby</ion-button>
+    }
+    <ion-button
+      class="ion-margin-top"
+      expand="block"
+      type="submit"
+      [disabled]="
+        createHouseholdForm().invalid() ||
+        displayName()().invalid() ||
+        createHouseholdForm().submitting()
+      "
+    >
+      {{ createHouseholdForm().submitting() ? 'Creating…' : 'Create household' }}
+    </ion-button>
+  </div>
+</form>

@@ -1,0 +1,62 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/login" />
+    </ion-buttons>
+    <ion-title>Confirm your email</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="page ion-padding">
+    <p class="muted">Enter the 6-digit code we emailed you.</p>
+
+    <form [formRoot]="verifyEmailForm">
+      <ion-list>
+        <ion-item>
+          <ion-input
+            label="Email"
+            labelPlacement="stacked"
+            type="email"
+            autocomplete="username"
+            [errorText]="verifyEmailForm.email().errors()[0]?.message"
+            [formField]="verifyEmailForm.email"
+          />
+        </ion-item>
+        <ion-item>
+          <ion-input
+            label="Code"
+            labelPlacement="stacked"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            [errorText]="verifyEmailForm.code().errors()[0]?.message"
+            [formField]="verifyEmailForm.code"
+          />
+        </ion-item>
+      </ion-list>
+      @if (verifyCodeError()) {
+        <p class="error">{{ verifyCodeError() }}</p>
+      }
+      <ion-button
+        class="ion-margin-top"
+        expand="block"
+        type="submit"
+        [disabled]="verifyEmailForm().invalid() || verifyEmailForm().submitting()"
+      >
+        {{ verifyEmailForm().submitting() ? 'Confirming…' : 'Confirm email' }}
+      </ion-button>
+    </form>
+    <ion-button
+      expand="block"
+      fill="clear"
+      [disabled]="verifyEmailForm.email().invalid() || isResendingCode()"
+      (click)="resendCode()"
+    >
+      {{ isResendingCode() ? 'Sending…' : 'Resend code' }}
+    </ion-button>
+    @if (resendCodeResult(); as result) {
+      <p [class]="result.kind === 'sent' ? 'muted' : 'error'">{{ result.message }}</p>
+    }
+  </main>
+</ion-content>

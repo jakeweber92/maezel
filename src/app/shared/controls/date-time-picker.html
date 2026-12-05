@@ -1,0 +1,31 @@
+<!-- The trigger, in the font size of the text around it. At least 44px tall (the standard
+     minimum touch target), so it's easy to hit with a finger. -->
+<button
+  type="button"
+  class="inline-flex min-h-11 items-center gap-1 font-bold disabled:opacity-50"
+  [attr.aria-label]="title()"
+  [disabled]="disabled()"
+  (click)="open()"
+>
+  {{ valueText() || placeholder() }} <span aria-hidden="true">▾</span>
+</button>
+<app-picker-sheet
+  [title]="title()"
+  [isOpen]="isOpen()"
+  (done)="pickCentered()"
+  (cancelled)="isOpen.set(false)"
+>
+  <!-- The wheels fill the sheet's width, on the sheet's own background (Ionic's datetime
+       would otherwise draw its own). -->
+  <ion-datetime
+    class="w-full max-w-none [--background:var(--color-card)]"
+    presentation="date-time"
+    [preferWheel]="true"
+    [attr.aria-label]="title()"
+    [value]="value() || openedMax()"
+    [min]="openedMin()"
+    [max]="openedMax()"
+    (ionChange)="setCenteredValue($event)"
+    (focusin)="blurTypingField($event)"
+  />
+</app-picker-sheet>

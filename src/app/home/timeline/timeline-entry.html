@@ -1,0 +1,60 @@
+<!-- Each line is time | rail | text. The time and the rail sit in the item's start slot, at the same
+     place on every line, so each line's piece of the rail joins the next into one line down the
+     day. The slot stretches to the item's full height, and my-0 takes off the margin Ionic gives it
+     on iPhones, which would break the rail. -->
+<!-- A local, so checking entry.kind narrows it to that kind's row (see timeline.model.ts). -->
+@let entry = row();
+@if (entry.gapAboveText) {
+  <!-- The gap since the entry above: a dashed stretch of the rail, labelled beside it, where the
+       entries' text goes. Muted and italic, so it doesn't read as an entry; the time column stays
+       empty. -->
+  <ion-item lines="none" class="[--min-height:0]">
+    <div slot="start" class="my-0 me-2 flex self-stretch">
+      <span class="w-16"></span>
+      <span class="flex w-6 justify-center">
+        <span class="border-s-2 border-dashed border-line"></span>
+      </span>
+    </div>
+    <ion-note class="py-1 text-xs italic opacity-60">{{ entry.gapAboveText }}</ion-note>
+  </ion-item>
+}
+<ion-item-sliding #sliding>
+  <ion-item lines="none" class="[--min-height:2.5rem]">
+    <!-- pt-3 and mt-3.5 line the time and the dot up with the text's first line (the label's my-2). -->
+    <div slot="start" class="my-0 me-2 flex self-stretch">
+      <ion-note class="w-16 pt-3 text-end text-xs tabular-nums">{{ entry.timeText }}</ion-note>
+      <!-- The rail, with the baby's colored dot on it (a hollow one for a note). The ring,
+           in the item's color, leaves a little space between the dot and the rail. -->
+      <span class="relative flex w-6 justify-center">
+        <span class="absolute inset-y-0 border-s-2 border-line"></span>
+        <span
+          class="relative mt-3.5 size-2.5 rounded-full ring-3 ring-card"
+          [class]="entry.kind === 'note' ? 'border-2 border-muted bg-card' : 'bg-child'"
+          [style.--c]="entry.kind === 'note' ? null : entry.baby.color"
+        ></span>
+      </span>
+    </div>
+    <!-- The text is the entry's kind's own body: it lays out its line, note and who logged it. -->
+    <ion-label class="ion-text-wrap my-2">
+      @switch (entry.kind) {
+        @case ('bottle') {
+          <app-bottle-feed-entry-body [row]="entry" />
+        }
+        @case ('breast') {
+          <app-breastfeed-entry-body [row]="entry" />
+        }
+        @case ('diaper') {
+          <app-diaper-change-entry-body [row]="entry" />
+        }
+        @case ('note') {
+          <app-note-entry-body [row]="entry" />
+        }
+      }
+    </ion-label>
+  </ion-item>
+  <ion-item-options side="end">
+    <ion-item-option color="danger" [disabled]="isBusy()" (click)="requestDelete(sliding)">
+      Delete
+    </ion-item-option>
+  </ion-item-options>
+</ion-item-sliding>
