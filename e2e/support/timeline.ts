@@ -51,11 +51,10 @@ export async function answerDeleteEntryAlert(
   page: Page,
   description: string,
   answer: 'Delete' | 'Cancel',
+  message: string = "It's removed for everyone in your household.",
 ): Promise<void> {
   const escapedDescription: string = description.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const question: RegExp = new RegExp(`^Delete ${escapedDescription} at \\d{1,2}:\\d{2} [AP]M\\?$`);
-  await expect(page.getByRole('alertdialog', { name: question })).toContainText(
-    "It's removed for everyone in your household.",
-  );
+  await expect(page.getByRole('alertdialog', { name: question })).toContainText(message);
   await confirmInAlert(page, question, answer);
 }

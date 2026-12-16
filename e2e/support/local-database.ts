@@ -110,6 +110,31 @@ export async function saveBottle(
 }
 
 /**
+ * Puts a finished sleep straight into the database for each baby (by slot): they fell asleep `fellAsleepHoursAgo` hours ago and woke up `wokeUpHoursAgo` hours ago.
+ */
+export async function saveSleeps(
+  slots: number[],
+  fellAsleepHoursAgo: number,
+  wokeUpHoursAgo: number,
+): Promise<void> {
+  const nowMs: number = Date.now();
+  for (const slot of slots) {
+    const child: { id: string; household_id: string } = await getSeededChild(slot);
+    const [entry] = await callLocalApi<{ id: string }[]>('POST', 'timeline_entries', {
+      household_id: child.household_id,
+      kind: 'sleep',
+      child_id: child.id,
+      happened_at: new Date(nowMs - fellAsleepHoursAgo * 60 * 60_000).toISOString(),
+    });
+    await callLocalApi('POST', 'sleeps', {
+      timeline_entry_id: entry.id,
+      child_id: child.id,
+      ended_at: new Date(nowMs - wokeUpHoursAgo * 60 * 60_000).toISOString(),
+    });
+  }
+}
+
+/**
  * Puts notes straight into the database, an hour apart: the first one an hour ago, the next one an
  * hour before that, and so on.
  */
