@@ -17,11 +17,11 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 |---|---|
 | Sign in with email and password | `e2e/sign-in.spec.ts`: a parent signs in and lands on the home screen |
 | A failed sign-in shows why and can be retried right away | `e2e/sign-in.spec.ts`: a failed sign-in can be retried without editing the form |
-| Sign out (in the Profile); the app is locked until you sign in again | `e2e/sign-in.spec.ts`: signing out returns to the login page, and the app stays locked |
+| Sign Out (in the Profile); the app is locked until you sign in again | `e2e/sign-in.spec.ts`: signing out returns to the login page, and the app stays locked |
 | The Profile opens from the header's Profile button, shows who's signed in, and closes with × | `e2e/sign-in.spec.ts`: the profile opens from the header, shows who is signed in, and closes |
 | Every password field has an eye button to show or hide what's typed | No end-to-end test yet |
-| Change password (Profile → Change password): the current password, then the new one twice; a wrong current password shows under its field | `e2e/change-password.spec.ts`: a wrong current password is shown under that field; new passwords that don't match can't be saved; a changed password signs in, and the old one no longer does |
-| Delete account (in the Profile, after a confirm): the login goes; as the last member the household goes too; otherwise the household and what you logged stay for the others | `e2e/account-deletion.spec.ts`: deleting your account as the last member deletes the household too; deleting your account leaves the household, and what you logged, for the others; Cancel keeps the account |
+| Change Password (Profile → Change Password): the current password, then the new one twice; a wrong current password shows under its field | `e2e/change-password.spec.ts`: a wrong current password is shown under that field; new passwords that don't match can't be saved; a changed password signs in, and the old one no longer does |
+| Delete Account (in the Profile, after a confirm): the login goes; as the last member the household goes too; otherwise the household and what you logged stay for the others | `e2e/account-deletion.spec.ts`: deleting your account as the last member deletes the household too; deleting your account leaves the household, and what you logged, for the others; Cancel keeps the account |
 | The Privacy Policy and Terms of Use open without signing in, linked from sign-up | `e2e/legal-pages.spec.ts`: the Privacy Policy and Terms of Use open without signing in; sign-up opens both over the form, and Close returns to it as it was |
 
 ## Bottle feeds
@@ -40,7 +40,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Feature | Tests |
 |---|---|
 | One stopwatch per baby: start, pause, resume | `e2e/breastfeed-timer.spec.ts`: a stopwatch starts, pauses and resumes |
-| Start both / Pause both | `e2e/breastfeed-timer.spec.ts`: Start both and Pause both control every stopwatch |
+| Start Both / Pause Both | `e2e/breastfeed-timer.spec.ts`: Start both and Pause both control every stopwatch |
 | Fix the time without moving the start: the difference comes out of (or goes into) the paused time, a pause still going included | `e2e/breastfeed-paused-time.spec.ts`: the baby fed while paused: adding those minutes keeps the start |
 | The minutes wheel stops at the time since the start | `e2e/breastfeed-paused-time.spec.ts`: the minutes wheel stops at the time since the start |
 | Fix the start keeping the paused time: an earlier start adds time, a later one takes it off; the minutes wheel then goes up to the time since the new start; saved with the time shown | `e2e/breastfeed-paused-time.spec.ts`: moving the start keeps the paused time: the minutes follow the start |
@@ -49,10 +49,10 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Start after a start and how long set before it carries on from how long | `e2e/breastfeed-timer.spec.ts`: Start carries on from how long, after a start and how long set before it |
 | Log a breastfeed after the fact: a start and how long, in either order | `e2e/breastfeed-timer.spec.ts`: a feed can be logged after the fact: the start, then how long; a feed can be logged after the fact: how long, then the start |
 | Before Start, how long alone is saved as just finished | `e2e/breastfeed-timer.spec.ts`: with no start set, how long alone is saved as just finished |
-| Done & save logs each baby's minutes | `e2e/breastfeed-timer.spec.ts`: Done & save logs the minutes for each baby who fed |
+| Done & Save logs each baby's minutes | `e2e/breastfeed-timer.spec.ts`: Done & save logs the minutes for each baby who fed |
 | Each baby's breastfeed is their own entry, at their own start | `e2e/breastfeed-timer.spec.ts`: each baby's breastfeed is its own entry; a paused and resumed breastfeed is saved at the time it first started; `e2e/household-babies.spec.ts`: four babies' breastfeeds each land on their own line |
-| With a baby still feeding and another added after the fact, Done & save asks: save the added baby and keep the timer going, finish everyone, or cancel | `e2e/breastfeed-timer.spec.ts`: with a baby still feeding, a baby added after the fact can be saved on their own; Cancel on the still feeding question saves nothing; one baby's running timer doesn't touch the other baby's feed |
-| A paused baby isn't still feeding: Done & save saves everyone without asking | `e2e/breastfeed-timer.spec.ts`: a paused baby isn't still feeding, so Done & save saves everyone without asking |
+| With a baby still feeding and another added after the fact, Done & Save asks: save the added baby and keep the timer going, finish everyone, or cancel | `e2e/breastfeed-timer.spec.ts`: with a baby still feeding, a baby added after the fact can be saved on their own; Cancel on the still feeding question saves nothing; one baby's running timer doesn't touch the other baby's feed |
+| A paused baby isn't still feeding: Done & Save saves everyone without asking | `e2e/breastfeed-timer.spec.ts`: a paused baby isn't still feeding, so Done & save saves everyone without asking |
 | One baby's running timer doesn't touch the other baby's feed (removing it, saving both) | `e2e/breastfeed-timer.spec.ts`: one baby's running timer doesn't touch the other baby's feed |
 | Take one baby out of a running breastfeed (the × on their card) | No end-to-end test yet |
 | Clear one baby's start or how long picked before Start (the × on their card shows as soon as either is picked) | `e2e/breastfeed-timer.spec.ts`: a baby's × shows once a start or how long is picked, and clears just that baby |
@@ -85,17 +85,18 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 
 | Feature | Tests |
 |---|---|
-| Each baby's card on the Sleep tab has Fell asleep / Woke up times and "Asleep now" | `e2e/sleep.spec.ts`: Asleep now, then Woke up, shows on the card and the timeline |
-| While a baby is asleep, their card shows the time asleep and "Woke up" | `e2e/sleep.spec.ts`: Asleep now, then Woke up, shows on the card and the timeline |
-| "Both asleep now" / "Both awake" for 2 or more babies | `e2e/sleep.spec.ts`: Both asleep now, then Both awake, updates both babies |
+| Each baby's card on the Sleep tab has Fell asleep / Woke up times and "Start Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| Start Sleep starts from the picked Fell asleep time, or now if none is picked (Start Both / Start All too) | `e2e/sleep.spec.ts`: Start Sleep starts from a picked Fell asleep time |
+| While a baby is asleep, their card shows the time asleep and "End Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| "Start Both" / "End Both" for twins, "Start All" / "End All" for 3 or 4 babies | `e2e/sleep.spec.ts`: Start Both, then End Both, updates both babies; `e2e/household-babies.spec.ts`: Start All and End All control all four, and one baby's End Sleep ends only theirs |
 | Log a sleep after the fact: Fell asleep and Woke up, then Save | `e2e/sleep.spec.ts`: a sleep can be logged after the fact, but not waking before falling asleep |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
-| A sleep shows in the timeline as "Fell asleep" (with "Asleep 40m" while it's going) and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Asleep now, then Woke up, shows on the card and the timeline |
+| A sleep shows in the timeline as "Fell asleep" (with "Asleep 40m" while it's going) and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | A wake-up counts as new in "Since you last checked" | No end-to-end test yet |
 | Sleep lanes: a thin column per baby beside the rail, filled while they were asleep | No end-to-end test yet |
 | A gap line says "· both asleep" when every baby was asleep across it | `e2e/sleep.spec.ts`: a gap both babies slept through says so |
 | Deleting either sleep line deletes the sleep | `e2e/sleep.spec.ts`: deleting either line of a sleep removes both |
-| A sleep started on one phone shows on the other | `e2e/sleep.spec.ts`: Asleep now on one phone shows on the other |
+| A sleep started on one phone shows on the other | `e2e/sleep.spec.ts`: Start Sleep on one phone shows on the other |
 | A baby card line: "Asleep 40m ●" in the baby's color, "Awake 1h 5m", or "Sleep none" (Profile → Baby cards → Sleep) | `e2e/sleep.spec.ts`: turning off Sleep takes it off the cards, and it stays off |
 
 ## Timeline and home screen
@@ -117,10 +118,10 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Rename the babies; past entries follow the new name | `e2e/baby-names.spec.ts`: renaming a baby also renames them in past entries |
 | A blank name isn't saved: the field says "Enter a name" | `e2e/baby-names.spec.ts`: a blank name isn't saved |
 | Pick each baby's color (Blue, Pink, Gold, Peach, Lavender); both parents see it | `e2e/baby-colors.spec.ts`: picking a baby's color saves it for both parents |
-| Add a baby, up to four | `e2e/household-babies.spec.ts`: four babies sit two by two, and a bottle logs all four; four babies is the most: there's no Add a baby |
+| Add a Baby, up to four | `e2e/household-babies.spec.ts`: four babies sit two by two, and a bottle logs all four; four babies is the most: there's no Add a baby |
 | Remove a baby (after a confirm): their card and their entries go | `e2e/household-babies.spec.ts`: removing a baby takes away their card and their entries |
 | Three babies sit side by side (Home and the Add sheet), four two by two; "Start all" for three or more | `e2e/household-babies.spec.ts`: three babies sit side by side; four babies sit two by two, and a bottle logs all four; Start all and Pause all control all four, and one baby's × takes only theirs |
-| The members list, invite links (create, copy, delete), and Leave household | No end-to-end test yet |
+| The members list, invite links (create, copy, delete), and Leave Household | No end-to-end test yet |
 | Create a household or join one with an invite code (the Welcome page after sign-up) | No end-to-end test yet |
 | Invite links: open one signed out to create an account or sign in, then join; reopening it once in the household says you're already in it; offline, Try again | No end-to-end test yet |
 
@@ -142,5 +143,5 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Either parent can pause and resume the stopwatches | `e2e/two-phones-breastfeed.spec.ts`: the other parent pauses and resumes the stopwatches |
 | Either parent can fix when a baby started | `e2e/two-phones-breastfeed.spec.ts`: the other parent fixes when a baby started |
 | Either parent can discard the breastfeed | `e2e/two-phones-breastfeed.spec.ts`: the other parent discards the feed |
-| The breastfeed is logged by the parent who pressed Done & save | `e2e/two-phones-breastfeed.spec.ts`: one parent starts a feed, the other joins in and saves it; the other parent pauses and resumes the stopwatches |
+| The breastfeed is logged by the parent who pressed Done & Save | `e2e/two-phones-breastfeed.spec.ts`: one parent starts a feed, the other joins in and saves it; the other parent pauses and resumes the stopwatches |
 | The other phone's open stopwatches close when the feed is saved or discarded | `e2e/two-phones-breastfeed.spec.ts`: one parent starts a feed, the other joins in and saves it; the other parent discards the feed |

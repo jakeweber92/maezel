@@ -108,6 +108,10 @@ ion-button.button-clear, ion-button.button-outline { --color: var(--accent-text)
 /* In a toolbar, Ionic draws a solid button's text in the toolbar's background (dark in dark mode):
    the + Add and Save buttons use the primary's contrast instead, as everywhere else. */
 ion-toolbar ion-button.button-solid { --ion-toolbar-background: var(--ion-color-primary-contrast); }
+/* Android draws buttons, tabs, swipe actions and alert and toast buttons in spaced-out capitals:
+   their own case everywhere (title case, as written), as on iPhones. */
+ion-button, ion-segment-button, ion-item-option, ion-alert .alert-button.alert-button,
+ion-toast::part(button) { text-transform: none; letter-spacing: normal; }
 /* Screens (and the add sheet) sit on the app background, so the white cards stand out. */
 ion-content { --background: var(--bg); }
 

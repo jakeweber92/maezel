@@ -1,7 +1,7 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { childCard, includeBaby, openAddSheet } from './support/add-sheet';
 import { confirmInAlert } from './support/alerts';
-import { deleteAddedBabies, resetEntriesAndNames } from './support/local-database';
+import { deleteAddedBabies, resetEntriesAndNames, saveSleeps } from './support/local-database';
 import { PARENT_A, signIn } from './support/parents';
 import { getProfile, openProfile } from './support/profile';
 import { moveStartBack, pickStopwatchMinutes, savedFeedLine } from './support/stopwatch';
@@ -27,7 +27,7 @@ async function addBabies(page: Page, count: number): Promise<void> {
   await profile.getByRole('button', { name: 'Household' }).click();
   const newSlotLetters: string[] = ['C', 'D'];
   for (let added: number = 0; added < count; added++) {
-    await profile.getByRole('button', { name: 'Add a baby' }).click();
+    await profile.getByRole('button', { name: 'Add a Baby' }).click();
     await expect(profile.getByLabel(`Name for ${newSlotLetters[added]}`)).toBeVisible();
   }
   await closeHouseholdAndProfile(page, profile);
@@ -74,7 +74,7 @@ test('three babies sit side by side', async ({ page }) => {
 
   // The Breast tab starts "all" of them, and its cards sit side by side too.
   const sheet: Locator = await openAddSheet(page, 'Breast');
-  await expect(sheet.getByRole('button', { name: 'Start all' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Start All' })).toBeVisible();
   const [sheetTopA, sheetTopB, sheetTopC]: number[] = await getTops(
     ['Baby A', 'Baby B', 'Baby C'].map((name: string) => childCard(sheet, name)),
   );
@@ -110,7 +110,7 @@ test("four babies is the most: there's no Add a baby", async ({ page }) => {
   const profile: Locator = await openProfile(page);
   await profile.getByRole('button', { name: 'Household' }).click();
   await expect(profile.getByLabel('Name for D')).toBeVisible();
-  await expect(profile.getByRole('button', { name: 'Add a baby' })).toBeHidden();
+  await expect(profile.getByRole('button', { name: 'Add a Baby' })).toBeHidden();
 });
 
 test('removing a baby takes away their card and their entries', async ({ page }) => {
@@ -204,8 +204,8 @@ test("four babies' breastfeeds each land on their own line", async ({ page }) =>
   await babyC.getByRole('button', { name: 'Pause' }).click();
   await expect(babyC.getByRole('button', { name: 'Resume' })).toBeVisible();
   await pickStopwatchMinutes(babyD, 15);
-  await sheet.getByRole('button', { name: 'Done & save' }).click();
-  await confirmInAlert(page, 'Baby A still feeding', 'Finish all');
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
+  await confirmInAlert(page, 'Baby A still feeding', 'Finish All');
 
   await expect(sheet).toBeHidden();
   await expect(savedFeedLine(page, 'Baby A', 7)).toBeVisible();
@@ -224,11 +224,11 @@ test("Start all and Pause all control all four, and one baby's × takes only the
   const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
 
   const sheet: Locator = await openAddSheet(page, 'Breast');
-  await sheet.getByRole('button', { name: 'Start all' }).click();
+  await sheet.getByRole('button', { name: 'Start All' }).click();
   for (const name of names) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'Pause' })).toBeVisible();
   }
-  await sheet.getByRole('button', { name: 'Pause all' }).click();
+  await sheet.getByRole('button', { name: 'Pause All' }).click();
   for (const name of names) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'Resume' })).toBeVisible();
   }
@@ -241,4 +241,59 @@ test("Start all and Pause all control all four, and one baby's × takes only the
   for (const name of ['Baby A', 'Baby C', 'Baby D']) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'Resume' })).toBeVisible();
   }
+});
+
+test("four babies' sleeps each land on their own line", async ({ page }) => {
+  await addBabies(page, 2);
+  const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
+
+  const sheet: Locator = await openAddSheet(page, 'Sleep');
+  for (const name of names) {
+    await childCard(sheet, name).getByRole('button', { name: 'Start Sleep' }).click();
+    await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+  }
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
+
+  for (const name of names) {
+    await expect(page.getByText(`${name}: Fell asleep`, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText(/^Asleep\b.*●$/)).toHaveCount(4);
+});
+
+test("Start All and End All control all four, and one baby's End Sleep ends only theirs", async ({
+  page,
+}) => {
+  await addBabies(page, 2);
+  const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
+
+  const sheet: Locator = await openAddSheet(page, 'Sleep');
+  await sheet.getByRole('button', { name: 'Start All' }).click();
+  for (const name of names) {
+    await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+  }
+
+  await childCard(sheet, 'Baby B').getByRole('button', { name: 'End Sleep' }).click();
+  await expect(
+    childCard(sheet, 'Baby B').getByRole('button', { name: 'Start Sleep' }),
+  ).toBeVisible();
+  for (const name of ['Baby A', 'Baby C', 'Baby D']) {
+    await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+  }
+  // Not every baby is asleep, so the shortcut starts the one who's awake.
+  await expect(sheet.getByRole('button', { name: 'Start All' })).toBeVisible();
+
+  await sheet.getByRole('button', { name: 'Start All' }).click();
+  await sheet.getByRole('button', { name: 'End All' }).click();
+  for (const name of names) {
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Start Sleep' })).toBeVisible();
+  }
+});
+
+test('a gap all four babies slept through says so', async ({ page }) => {
+  await addBabies(page, 2);
+  await saveSleeps([1, 2, 3, 4], 3, 1);
+  await page.reload();
+
+  await expect(page.getByText('~2 hours · all asleep', { exact: true })).toBeVisible();
 });

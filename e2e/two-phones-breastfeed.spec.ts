@@ -110,7 +110,7 @@ test('one parent starts a feed, the other joins in and saves it', async ({ page,
   );
 
   // Parent B saves it.
-  await parentBSheet.getByRole('button', { name: 'Done & save' }).click();
+  await parentBSheet.getByRole('button', { name: 'Done & Save' }).click();
   await expect(parentBSheet).toBeHidden();
 
   // Parent A's open sheet stays open, with the stopwatches back at Start: the feed is over.
@@ -142,7 +142,7 @@ test('the other parent pauses and resumes the stopwatches', async ({ page, brows
 
   // Parent B starts both babies: Baby A latched 12 minutes ago, Baby B 8.
   const parentBSheet = await openAddSheet(parentBPhone, 'Breast');
-  await parentBSheet.getByRole('button', { name: 'Start both' }).click();
+  await parentBSheet.getByRole('button', { name: 'Start Both' }).click();
   const babyAStart = await moveStartBack(childCard(parentBSheet, 'Baby A'), 12);
   const babyBStart = await moveStartBack(childCard(parentBSheet, 'Baby B'), 8);
 
@@ -185,7 +185,7 @@ test('the other parent pauses and resumes the stopwatches', async ({ page, brows
   }
 
   // Parent A saves it.
-  await parentASheet.getByRole('button', { name: 'Done & save' }).click();
+  await parentASheet.getByRole('button', { name: 'Done & Save' }).click();
   await expect(parentASheet).toBeHidden();
   // Parent B's open sheet stays open, with the stopwatches back at Start.
   await expectStopwatchesBackAtStartThenClose(parentBSheet);
@@ -217,7 +217,7 @@ test('the other parent fixes when a baby started', async ({ page, browser }) => 
 
   // Parent A starts both babies just now.
   const parentASheet = await openAddSheet(parentAPhone, 'Breast');
-  await parentASheet.getByRole('button', { name: 'Start both' }).click();
+  await parentASheet.getByRole('button', { name: 'Start Both' }).click();
   await expect(
     childCard(parentASheet, 'Baby B').getByRole('button', { name: 'Pause' }),
   ).toBeVisible();
@@ -239,7 +239,7 @@ test('the other parent fixes when a baby started', async ({ page, browser }) => 
   await expect(timeButton(childCard(parentBSheet, 'Baby A'), 'Started')).toHaveText(
     showsTime(babyAStart),
   );
-  await parentASheet.getByRole('button', { name: 'Done & save' }).click();
+  await parentASheet.getByRole('button', { name: 'Done & Save' }).click();
   await expect(parentASheet).toBeHidden();
   // Parent B's open sheet stays open, with the stopwatches back at Start.
   await expectStopwatchesBackAtStartThenClose(parentBSheet);

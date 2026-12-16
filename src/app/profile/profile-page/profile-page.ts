@@ -99,7 +99,7 @@ export class ProfilePage {
       message:
         "This deletes your login and takes you out of your household. If you're its only member, " +
         "the household and everything logged in it are deleted too. This can't be undone.",
-      confirmText: 'Delete account',
+      confirmText: 'Delete Account',
     });
     if (isConfirmed && (await this.authService.deleteAccount())) {
       await this.modalController.dismiss();

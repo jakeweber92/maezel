@@ -14,8 +14,9 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
- * Awake: picks go into the form (a sleep logged after the fact, saved with Save), or "Asleep now"
- * saves right away. Asleep: picks and "Woke up" are saved right away.
+ * Awake: picks go into the form (a sleep logged after the fact, saved with Save), and "Start Sleep"
+ * saves right away, from the picked Fell asleep time or now. Asleep: picks and "End Sleep" are
+ * saved right away.
  */
 @Component({
   selector: 'app-sleep-child-card',
@@ -43,10 +44,11 @@ export class SleepChildCard {
     return runningSleep ? toDateTimeValue(new Date(runningSleep.happened_at)) : '';
   });
 
-  protected async fallAsleepNow(): Promise<void> {
+  protected async startSleep(): Promise<void> {
+    const fellAsleepAt: string = this.entry().fellAsleepAt().value() || new Date().toISOString();
     const isSaved: boolean = await this.sleepService.saveSleeps(
       [this.child().id],
-      new Date().toISOString(),
+      fellAsleepAt,
       null,
     );
     if (!isSaved) return;

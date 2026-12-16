@@ -48,11 +48,11 @@
         type="submit"
         [disabled]="loginForm().invalid() || loginForm().submitting() || !isConfigured"
       >
-        {{ loginForm().submitting() ? 'Signing in…' : 'Sign in' }}
+        {{ loginForm().submitting() ? 'Signing In…' : 'Sign In' }}
       </ion-button>
     </form>
     <ion-button class="ion-margin-top" expand="block" fill="outline" routerLink="/sign-up"
-      >Create account</ion-button
+      >Create Account</ion-button
     >
     <ion-button expand="block" fill="clear" routerLink="/reset-password"
       >Forgot password?</ion-button

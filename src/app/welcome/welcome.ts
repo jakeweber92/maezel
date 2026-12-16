@@ -27,8 +27,8 @@ export class Welcome {
 
   protected readonly tab: WritableSignal<WelcomeTab> = signal<WelcomeTab>('create');
   protected readonly tabs: Tab<WelcomeTab>[] = [
-    { id: 'create', label: 'Create a household' },
-    { id: 'join', label: 'Join with a code' },
+    { id: 'create', label: 'Create a Household' },
+    { id: 'join', label: 'Join with a Code' },
   ];
 
   /** "Your name", shared by both tabs' forms. */
@@ -50,7 +50,7 @@ export class Welcome {
     const isConfirmed: boolean = await this.confirmDialog.ask({
       header: 'Delete your account?',
       message: "This deletes your login. This can't be undone.",
-      confirmText: 'Delete account',
+      confirmText: 'Delete Account',
     });
     if (isConfirmed) await this.authService.deleteAccount();
   }

@@ -18,8 +18,8 @@ export interface Tab<T> {
   selector: 'app-tab-switcher',
   imports: [IonLabel, IonSegment, IonSegmentButton],
   template: `
-    <!-- Android's tabs are at least 90px wide with wide padding, which cut four tabs' labels
-         short beside the add sheet's ×: these shrink to fit, with a little padding. -->
+    <!-- Android's tabs are at least 90px wide with wide padding, which cut the add sheet's five
+         labels short beside its ×: these shrink to fit, with a little padding. -->
     <ion-segment [value]="selected()" (ionChange)="select($event)">
       @for (tab of tabs(); track tab.id) {
         <ion-segment-button

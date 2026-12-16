@@ -15,6 +15,6 @@ export function getProfile(page: Page): Locator {
 export async function openProfile(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
   const profile: Locator = getProfile(page);
-  await expect(profile.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(profile.getByRole('button', { name: 'Sign Out' })).toBeVisible();
   return profile;
 }

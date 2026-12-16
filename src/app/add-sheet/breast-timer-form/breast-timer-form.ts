@@ -57,7 +57,7 @@ export class BreastTimerForm {
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
   /** "Start both" for twins, "Start all" for more. */
-  protected readonly allChildrenWord: string = this.children.length === 2 ? 'both' : 'all';
+  protected readonly allChildrenWord: string = this.children.length === 2 ? 'Both' : 'All';
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
   /** Four babies sit two by two, with no room for the circles. */
   protected readonly hasStopwatchCircles: boolean = this.children.length < 4;

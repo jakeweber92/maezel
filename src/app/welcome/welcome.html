@@ -15,9 +15,9 @@
       <app-join-household-form [displayName]="displayNameForm" (saved)="openHome()" />
     </div>
 
-    <ion-button expand="block" fill="clear" (click)="signOut()">Sign out</ion-button>
+    <ion-button expand="block" fill="clear" (click)="signOut()">Sign Out</ion-button>
     <ion-button expand="block" fill="clear" color="danger" (click)="deleteAccount()"
-      >Delete account</ion-button
+      >Delete Account</ion-button
     >
     @if (authService.error(); as error) {
       <p class="error">{{ error }}</p>
