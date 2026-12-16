@@ -80,6 +80,6 @@ test('moving the start keeps the paused time: the minutes follow the start', asy
   await expectMinutesWheelStopsAt(card, 25);
 
   // Saved with the minutes the stopwatch shows, not the time since the start.
-  await getAddSheet(page).getByRole('button', { name: 'Done & save' }).click();
+  await getAddSheet(page).getByRole('button', { name: 'Done & Save' }).click();
   await expect(savedFeedLine(page, 'Baby A', 20)).toHaveCount(1);
 });

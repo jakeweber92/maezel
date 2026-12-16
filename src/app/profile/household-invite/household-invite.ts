@@ -28,7 +28,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
             <p>Works for one person, until {{ getInviteExpiry(invite) }}.</p>
           </ion-label>
           <ion-button slot="end" fill="clear" (click)="copyInviteLink(invite.code)">
-            {{ copiedInviteCode() === invite.code ? 'Link copied' : 'Copy invite link' }}
+            {{ copiedInviteCode() === invite.code ? 'Link Copied' : 'Copy Invite Link' }}
           </ion-button>
           <ion-button
             slot="end"

@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 test('logs a note with no feed', async ({ page }) => {
   const sheet = await openAddSheet(page, 'Note');
   await textBoxWithPlaceholder(sheet, NOTE_PLACEHOLDER).fill('Both woke up at 2am, back to sleep');
-  await sheet.getByRole('button', { name: 'Save note' }).click();
+  await sheet.getByRole('button', { name: 'Save Note' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Both woke up at 2am, back to sleep')).toBeVisible();
@@ -23,7 +23,7 @@ test('logs a note with no feed', async ({ page }) => {
 
 test('Save note stays disabled until something is written', async ({ page }) => {
   const sheet = await openAddSheet(page, 'Note');
-  const saveNote = sheet.getByRole('button', { name: 'Save note' });
+  const saveNote = sheet.getByRole('button', { name: 'Save Note' });
   await expect(saveNote).toBeDisabled();
 
   await textBoxWithPlaceholder(sheet, NOTE_PLACEHOLDER).fill('   ');

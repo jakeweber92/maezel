@@ -15,7 +15,7 @@ async function logNote(page: Page, text: string): Promise<void> {
     sheet,
     'e.g. Both woke up ~2am, soothed and back to sleep. No feed.',
   ).fill(text);
-  await sheet.getByRole('button', { name: 'Save note' }).click();
+  await sheet.getByRole('button', { name: 'Save Note' }).click();
   await expect(sheet).toBeHidden();
 }
 

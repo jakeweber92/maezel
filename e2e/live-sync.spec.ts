@@ -28,7 +28,7 @@ test("the other parent's phone sees a breastfeed start", async ({ page, browser 
   const otherPhone = await signInOnAnotherPhone(browser, PARENT_B);
 
   const sheet = await openAddSheet(page, 'Breast');
-  await sheet.getByRole('button', { name: 'Start both' }).click();
+  await sheet.getByRole('button', { name: 'Start Both' }).click();
 
   const banner = otherPhone.getByRole('button', { name: /Breastfeeding/ });
   await expect(banner).toBeVisible();

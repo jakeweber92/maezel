@@ -43,7 +43,7 @@
           [disabled]="sleepService.isSaving()"
           (click)="wakeUpNow()"
         >
-          Woke up
+          End Sleep
         </ion-button>
       } @else {
         <p>
@@ -68,9 +68,9 @@
           size="large"
           color="child"
           [disabled]="sleepService.isSaving()"
-          (click)="fallAsleepNow()"
+          (click)="startSleep()"
         >
-          Asleep now
+          Start Sleep
         </ion-button>
       }
     </ion-card-content>

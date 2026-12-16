@@ -42,7 +42,7 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
   - `'welcome'` → `Welcome` (`authGuard` and `needsHouseholdGuard`): create a household or join one
   - `'login'` → `Login` (protected by `guestGuard`, so signed-in users skip it)
   - `'sign-up'` → `SignUp` and `'verify-email'` → `VerifyEmail` (both `guestGuard`)
-  - `'reset-password'` → `ResetPassword` (`guestGuard`: signed in, Profile's Change password is used)
+  - `'reset-password'` → `ResetPassword` (`guestGuard`: signed in, Profile's Change Password is used)
   - `'join/:inviteCode'` → `Join` (no guard): where an invite link lands
   - `'privacy'` → `PrivacyPolicy` and `'terms'` → `TermsOfUse` (`legal/`, no guard). The same two
     pages are pushed inside the Profile and open in a modal over sign-up (`isInModal`: Close
@@ -66,7 +66,7 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
   `reset-password/`) use **6-digit codes** that Supabase emails and the user types into the app,
   not links: an iOS home-screen app doesn't share storage with Safari, where a link would open.
   - Sign-up (`auth.signUp`) → `/verify-email?email=…` → `verifyOtp({ type: 'email' })`, which
-    signs the user in. "Resend code" calls `auth.resend({ type: 'signup' })`.
+    signs the user in. "Resend Code" calls `auth.resend({ type: 'signup' })`.
   - Login shows a link to `/verify-email` when Supabase answers with the `email_not_confirmed`
     error code.
   - Reset, in three steps: `resetPasswordForEmail` sends the code → `verifyOtp({ type: 'recovery' })`
@@ -81,7 +81,7 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
     production dashboard): it refuses a change from a session older than 24 hours, and parents
     stay signed in for weeks. Require current password protects the change instead.
   - **Require current password** is on (`require_current_password` in `config.toml`; also turn
-    on "Require current password when updating" in the production dashboard): Change password
+    on "Require current password when updating" in the production dashboard): Change Password
     sends the current password with the new one (`updateUser({ password, current_password })`)
     and Supabase checks it (`current_password_invalid` when wrong). A reset needs no current
     password: Supabase skips the check for a reset-code sign-in.
@@ -91,7 +91,7 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
   and shares it, one link per person. Codes are 8 characters, single use and last 7 days. Making one
   leaves the others working, and an unused one can be deleted (`delete_household_invite`).
   Wrong codes all get the same error, and 10 in an hour lock that login out for the hour.
-- **Invite links** (`join/`, `/join/<code>`): signed out, it offers Create account or Sign in (the
+- **Invite links** (`join/`, `/join/<code>`): signed out, it offers Create Account or Sign In (the
   code is kept on the phone until it's used); signed in, `get_household_invite` says who sent it
   and whether this login is already in this or another household. A member reopening a link
   (even one used or expired) is told they're already in it, without it counting as a wrong try. If
@@ -123,7 +123,7 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
   a household to `/welcome`, and one with a household away from it.
 - **Reactive session state:** `AuthService.session` is a signal updated from
   `onAuthStateChange`. The Profile's "Signed in as" reads from it.
-- **Any sign-out:** `AuthService` listens for `SIGNED_OUT` (the Sign out button, a refresh token
+- **Any sign-out:** `AuthService` listens for `SIGNED_OUT` (the Sign Out button, a refresh token
   revoked, or the user deleted in the dashboard) and sends the user to `/login`.
 - **Sign-out button** (in the Profile, and on `/welcome`): only `AuthService.signOut()`. Leaving
   the home screen stops `LiveSyncService` (closes Realtime) and clears `HouseholdDataService` (the
@@ -131,7 +131,7 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
   **global**, so signing out on one phone revokes that parent's refresh tokens on **all** their
   devices. Other devices keep working until their current access token expires (≤1 h), then get
   bounced to login.
-- **Delete account** (in the Profile, under Sign out, and on `/welcome`): after a confirm,
+- **Delete Account** (in the Profile, under Sign Out, and on `/welcome`): after a confirm,
   `AuthService.deleteAccount()` calls `delete_my_account()` (`security definer`), which deletes the
   caller's `auth.users` row. The Profile asks "This deletes your login and takes you out of your
   household. If you're its only member, the household and everything logged in it are deleted
@@ -182,7 +182,7 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
 - **Saving an entry with its kind's row is one database function**, so it's one transaction (both
   rows or neither): `save_bottles` (every baby's bottle, or none), `save_diaper_changes` (every
   baby's diaper change, or none), `save_breastfeed` (Start, or a
-  feed logged after the fact), `finish_breastfeed` (Done & save) and `save_sleeps(fell_asleep_at,
+  feed logged after the fact), `finish_breastfeed` (Done & Save) and `save_sleeps(fell_asleep_at,
   child_ids, woke_up_at default null)` (every baby's sleep, or none; without `woke_up_at` they're
   still asleep). Waking up is a plain update of `sleeps.ended_at`. They run as the signed-in
   parent (`security invoker`), so the policies above still apply inside them.
@@ -290,18 +290,18 @@ while I was asleep?"
   `profile-page/` (× to close): Appearance (`appearance-setting/`: an `ion-select`, System / Light /
   Dark), Baby cards (`baby-card-settings/`: a switch each for Last feed, Last wet diaper, Last
   dirty diaper and Sleep), Household ›, Privacy Policy › and Terms of Use › (the `legal/` pages, pushed), and
-  Account: who's signed in, Change password › (`change-password-page/`, pushed: the current
+  Account: who's signed in, Change Password › (`change-password-page/`, pushed: the current
   password, then the new one twice; a wrong current password shows under its field, and Save goes
-  back to the Profile), Sign out and Delete account. A setting whose save fails switches back.
+  back to the Profile), Sign Out and Delete Account. A setting whose save fails switches back.
 - **Household** (`household-page/`, pushed from the Profile):
   - Babies: one list each. A name saves when the field is left or on Enter
     (`saveChildNamesAndColors`; blank says "Enter a name", and a failed save shows under the
     field, keeping what was typed), a color when it's tapped, and Remove after a confirm
-    (`deleteBaby`, which also deletes that baby's entries). Add a baby saves the next "Baby C" in
+    (`deleteBaby`, which also deletes that baby's entries). Add a Baby saves the next "Baby C" in
     the next color straight away (`saveBaby`), up to `MAXIMUM_BABIES` (4). The form is a
     `linkedSignal` of the service's children. Records reference the child's id, never the name,
     so renaming doesn't affect history.
-  - Members by name, `household-invite/` (make, share and delete invite links), and Leave household
+  - Members by name, `household-invite/` (make, share and delete invite links), and Leave Household
     (`leave_household` after a confirm; the last member out deletes the household), which goes
     to `/welcome`.
 - **Child colors** (`getChildColors` / `getChildColorName` in `core/child-display.ts`):
@@ -349,7 +349,7 @@ outside. It stays open when a save fails (the error shows in the toast).
   baby is their own entry with their `diaper_changes` row, all in one transaction.
 
 ### Breast (`add-sheet/breast-timer-form/`): live stopwatches, also for logging after the fact
-- One independent stopwatch per child, plus a "Start both / Pause both" shortcut.
+- One independent stopwatch per child, plus a "Start Both / Pause Both" shortcut.
 - **State lives in the database, not the phone:**
   - Each baby's breastfeed is their own timeline entry: Start (`save_breastfeed`) creates it, with
     its `breastfeeds` row, going (`ended_at` null). The babies are on one screen, but nothing ties
@@ -359,7 +359,7 @@ outside. It stays open when a save fails (the error shows in the toast).
     paused) and `paused_since` (set while paused). Timestamps, not a duration: each edit changes the
     one moment that actually changed. Its minutes aren't stored: they're worked out from these.
   - Pause sets `paused_since`. Resume adds the time since then to `paused_seconds` and clears it.
-    Done & save sets `ended_at` (`finish_breastfeed`).
+    Done & Save sets `ended_at` (`finish_breastfeed`).
   - The stopwatch shows (`ended_at`, or `paused_since`, or now) − `happened_at` − `paused_seconds`,
     computed on the client every second (`getBreastfeedElapsedMs`). Only a running one uses "now",
     so a paused or finished feed reads exactly the same on both phones.
@@ -391,16 +391,16 @@ outside. It stays open when a save fails (the error shows in the toast).
     otherwise neither moves the other. The form's schema
     holds the rules: at most 120 minutes, and it can't end in the future
     (`getMaxBreastfeedMinutes`, also the How long wheel's end), and there has to be something to
-    save (a started stopwatch, or minutes picked), which is what turns Done & save on. The row reads "Started Set time ▾" until a start is picked; the
+    save (a started stopwatch, or minutes picked), which is what turns Done & Save on. The row reads "Started Set time ▾" until a start is picked; the
     time reads the minutes picked, or 0:00.
     - Started goes back 7 days (the `DateTimePicker` default), up to now minus the minutes picked.
       How long goes up to 120, or the time since the picked start. The feed can't end after now.
-    - **Done & save** saves the draft straight as that baby's finished entry: from the start (or
+    - **Done & Save** saves the draft straight as that baby's finished entry: from the start (or
       now minus the minutes, with no start picked) for the minutes (`saveUnsavedBreastfeed`).
       E.g. 20 minutes, then a start 8 hours ago (either order).
     - **Start** never jumps the time: it carries on from what's shown (the minutes picked, or
       0:00). A picked start is kept and the gap from it to now is saved as paused; with no start
-      picked, it starts the minutes before now (`startStopwatch`). Start both does the
+      picked, it starts the minutes before now (`startStopwatch`). Start Both does the
       same for everyone.
   - **Tap "Started 3:12 PM ▾"** once started: date-and-time wheels, from 120 minutes before the
     latest start up to the latest start (start + the time so far, where the stopwatch
@@ -416,14 +416,14 @@ outside. It stays open when a save fails (the error shows in the toast).
 - **Limit: 120 minutes per baby** (`MAX_BREASTFEED_MINUTES` in `breastfeed.service.ts`). Longer is a
   mistake (a stopwatch left running, a start on the wrong day). Every wheel only offers values within
   it (the minutes wheels end at 120; a started stopwatch's Started wheel covers 2 hours before its latest start). The saves
-  check again as a guard: Done & save won't save while any baby
+  check again as a guard: Done & Save won't save while any baby
   is over (e.g. a timer left running all night); the line above it says which,
   and to fix the time or the start.
 - The time sits in a soft disc in the baby's muted color (`StopwatchOrb`, at most 112px), which
   slowly breathes while the stopwatch runs. With four babies (two by two) there's no disc, just the
   time. There's no progress graphic: the numbers say how long. On a narrow card the "Started"
   caption is hidden (screen readers still hear it).
-- **Done & save** (`saveFinishedBreastfeeds`): saves every baby in one tap, each as their own entry
+- **Done & Save** (`saveFinishedBreastfeeds`): saves every baby in one tap, each as their own entry
   (`finishBreastfeed`, the database's `finish_breastfeed`): their feed ends (`ended_at` = when they
   were paused, or now if still running), and `created_by` = the parent who pressed
   it (the entry is logged by whoever saved it, not whoever started the stopwatch). A baby with under
@@ -436,10 +436,10 @@ outside. It stays open when a save fails (the error shows in the toast).
   its stopwatches go back to Start (the saved entries show in the timeline).
 
 ### Sleep (`add-sheet/sleep-form/`)
-- A card per child with Fell asleep and Woke up times and "Asleep now". While a baby is asleep
-  (their running sleep in `SleepService`), the card shows the time asleep and "Woke up", which
-  sets `sleeps.ended_at` (`setSleepsEndedAt`).
-- "Both asleep now" / "Both awake" do every baby at once (with 2 or more).
+- A card per child with Fell asleep and Woke up times and "Start Sleep" (from the picked Fell
+  asleep time, or now). While a baby is asleep (their running sleep in `SleepService`), the card
+  shows the time asleep and "End Sleep", which sets `sleeps.ended_at` (`setSleepsEndedAt`).
+- "Start Both" / "End Both" ("Start All" / "End All" for 3 or 4) do every baby at once.
 - Save logs a sleep after the fact: Fell asleep and Woke up for each included baby
   (`SleepService.saveSleeps`, the database's `save_sleeps`), each their own entry, all in one
   transaction.
@@ -462,7 +462,7 @@ app-wide (`providedIn: 'root'`):
 | `HouseholdService` | The household feature: which household this login belongs to, its children, its parents' names and its open invites. Holds that state in signals, loads it, renames children, creates or joins a household, and makes and deletes invites. |
 | `TimelineService` | The timeline: the finished entries (bottles, breastfeeds, diapers, sleeps and notes). Holds them in signals, loads them, saves bottles (one entry per baby) and notes, and deletes entries. Reads the household and children from `HouseholdService`. |
 | `SleepService` | Each baby's newest sleep, going (asleep) or finished (awake since it ended), loaded live for the baby cards and the Sleep tab. Saves sleeps, wakes babies up and fixes when they fell asleep (then asks `TimelineService` to reload). |
-| `BreastfeedService` | The breastfeeds still going (the Breast tab's stopwatches, one entry per baby): holds them in a signal, loads them, and does every stopwatch action, fix and Done & save (then asks `TimelineService` to reload). Also the stopwatch math (`getBreastfeedElapsedMs`, `getMaxBreastfeedMinutes`, `MAX_BREASTFEED_MINUTES`). |
+| `BreastfeedService` | The breastfeeds still going (the Breast tab's stopwatches, one entry per baby): holds them in a signal, loads them, and does every stopwatch action, fix and Done & Save (then asks `TimelineService` to reload). Also the stopwatch math (`getBreastfeedElapsedMs`, `getMaxBreastfeedMinutes`, `MAX_BREASTFEED_MINUTES`). |
 | `HouseholdDataService` | The household and every feature together: loads them in order, clears them, and sums up their loading and errors. |
 | `LiveSyncService`, `ClockService` | Live sync (when to reload: Realtime, and on return) and the 1-second clock, used by every feature. |
 
@@ -505,7 +505,7 @@ Future features (pumping, ...) get their own service next to `TimelineService`.
   sheet stays open. `isSaving` stays on until the reload has landed, and the Breast tab's buttons
   and time pickers are disabled while it's on, so nothing acts on a stale copy.
 - **Who logged it:** `timeline_entries.created_by` defaults to `auth.uid()` in the database when an entry
-  is created. The one exception is a stopwatch breastfeed: Done & save sets `created_by` to the
+  is created. The one exception is a stopwatch breastfeed: Done & Save sets `created_by` to the
   parent who pressed it, since the running feed was created by whoever started it.
 - **Clock:** `ClockService.nowMs` is a 1-second interval signal that drives the "ago" labels,
   stopwatches and the date headings.
@@ -566,7 +566,7 @@ src/app/
 src/styles.css           the one global stylesheet: Tailwind, Ionic's CSS, the theme, page/muted/error
 src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ionic color "child"
   shared/child-card-grid/  lays out one card per child (side by side for 2 or 3, two by two for 4)
-  shared/save-bar/ the add sheet's final action (Save, Done & save): large, in a toolbar at the bottom
+  shared/save-bar/ the add sheet's final action (Save, Done & Save): large, in a toolbar at the bottom
   shared/baby-name-and-color/ one baby's name, color and × in a form (/welcome)
   login/           login page + login.model.ts; sign-up/, verify-email/, reset-password/ alike
   welcome/         create a household or join one (create-household-form/, join-household-form/, display-name-field/)
@@ -636,7 +636,7 @@ src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ion
     Tailwind's `dark:` variant. Colors switch by themselves, so templates rarely need `dark:`.
 - **Button sizes follow what matters most:** a form's final action is the shared `SaveBar` (large,
   full width, solid). Each baby's Start / Pause is large, in the baby's color. Shortcuts
-  (Start both) are normal size and outlined; Discard is a text button.
+  (Start Both) are normal size and outlined; Discard is a text button.
 - **Theme:** Rosé Pine (Dawn in light mode, the main variant in dark). All colors live in `src/theme/variables.css` (app tokens → Ionic's variables → the
   custom Ionic color `child`). Dark mode follows each parent's Appearance setting (System by default). A control inside a baby's card takes
   `color="child"` (Ionic's own `color` property); the card sets `--c` / `--c-rgb` from
@@ -703,7 +703,7 @@ are ranked by how much they matter for *this* app.
    compromised npm dependency) could steal the token. *Mitigations:* the phone's own lock screen;
    sign out (global) from another device if a phone is lost; or delete/ban the user in the
    Supabase dashboard, which kills all their sessions.
-2. **Little account management in the app:** password reset, Change password and Delete account
+2. **Little account management in the app:** password reset, Change Password and Delete Account
    exist, but no "sign out other devices". Recovering from a leaked password needs a password
    change or reset, or the dashboard.
 3. **No MFA** and no password policy beyond 8+ characters.

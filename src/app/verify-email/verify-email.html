@@ -44,7 +44,7 @@
         type="submit"
         [disabled]="verifyEmailForm().invalid() || verifyEmailForm().submitting()"
       >
-        {{ verifyEmailForm().submitting() ? 'Confirming…' : 'Confirm email' }}
+        {{ verifyEmailForm().submitting() ? 'Confirming…' : 'Confirm Email' }}
       </ion-button>
     </form>
     <ion-button
@@ -53,7 +53,7 @@
       [disabled]="verifyEmailForm.email().invalid() || isResendingCode()"
       (click)="resendCode()"
     >
-      {{ isResendingCode() ? 'Sending…' : 'Resend code' }}
+      {{ isResendingCode() ? 'Sending…' : 'Resend Code' }}
     </ion-button>
     @if (resendCodeResult(); as result) {
       <p [class]="result.kind === 'sent' ? 'muted' : 'error'">{{ result.message }}</p>

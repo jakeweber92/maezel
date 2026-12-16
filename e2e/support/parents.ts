@@ -28,7 +28,7 @@ export async function signIn(page: Page, parent: Parent): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('Email').fill(parent.email);
   await page.getByLabel('Password', { exact: true }).fill(parent.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.getByRole('button', { name: '+ Add' })).toBeEnabled();
 }
 

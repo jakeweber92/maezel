@@ -23,7 +23,7 @@ async function signInAsNewParent(page: Page): Promise<Parent> {
 /** Opens Profile → Change password, and returns the Profile. */
 async function openChangePassword(page: Page): Promise<Locator> {
   const profile: Locator = await openProfile(page);
-  await profile.getByRole('button', { name: 'Change password' }).click();
+  await profile.getByRole('button', { name: 'Change Password' }).click();
   await expect(textBoxWithLabel(profile, 'Current password')).toBeVisible();
   return profile;
 }
@@ -71,14 +71,14 @@ test('a changed password signs in, and the old one no longer does', async ({ pag
   await profile.getByRole('button', { name: 'Save', exact: true }).click();
 
   // Saving goes back to Profile.
-  await expect(profile.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(profile.getByRole('button', { name: 'Sign Out' })).toBeVisible();
   await expect(textBoxWithLabel(profile, 'Current password')).toBeHidden();
-  await profile.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await profile.getByRole('button', { name: 'Sign Out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
 
   await page.getByLabel('Email').fill(parent.email);
   await page.getByLabel('Password', { exact: true }).fill(parent.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.getByText('Wrong email or password.')).toBeVisible();
 
   await signIn(page, { ...parent, password: NEW_PASSWORD });

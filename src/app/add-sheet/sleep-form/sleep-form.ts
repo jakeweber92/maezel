@@ -48,7 +48,7 @@ export class SleepForm {
   protected readonly getChildColors: typeof getChildColors = getChildColors;
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
-  /** "Both asleep now" for twins, "All asleep now" for more. */
+  /** "Start Both" for twins, "Start All" for more. */
   protected readonly allChildrenWord: string = this.children.length === 2 ? 'Both' : 'All';
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
 
@@ -99,21 +99,24 @@ export class SleepForm {
     return this.sleepService.getRunningSleepForChild(childId) !== null;
   }
 
-  /** Every baby asleep: they all wake up now. Otherwise the awake ones fall asleep now. */
+  /**
+   * Every baby asleep: they all wake up now. Otherwise each awake baby falls asleep, from their
+   * picked Fell asleep time or now.
+   */
   protected async toggleAllSleeps(): Promise<void> {
     const now: string = new Date().toISOString();
-    const childIds: string[] = this.children.map((child: ChildRow) => child.id);
     if (this.isEveryBabyAsleep()) {
+      const childIds: string[] = this.children.map((child: ChildRow) => child.id);
       await this.sleepService.setSleepsEndedAt(childIds, now);
       return;
     }
-    const awakeChildIds: string[] = childIds.filter((childId: string) => !this.isAsleep(childId));
-    if (!(await this.sleepService.saveSleeps(awakeChildIds, now, null))) return;
     for (const entry of this.sleepForm.children) {
-      if (awakeChildIds.includes(entry.childId().value())) {
-        entry.fellAsleepAt().value.set('');
-        entry.wokeUpAt().value.set('');
-      }
+      if (this.isAsleep(entry.childId().value())) continue;
+      const fellAsleepAt: string = entry.fellAsleepAt().value() || now;
+      if (!(await this.sleepService.saveSleeps([entry.childId().value()], fellAsleepAt, null)))
+        return;
+      entry.fellAsleepAt().value.set('');
+      entry.wokeUpAt().value.set('');
     }
   }
 

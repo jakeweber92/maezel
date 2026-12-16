@@ -16,8 +16,5 @@
   </ion-list>
   <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
   <div class="grow"></div>
-  <app-save-bar
-    label="Save note"
-    [disabled]="noteForm().invalid() || noteForm().submitting()"
-  />
+  <app-save-bar label="Save Note" [disabled]="noteForm().invalid() || noteForm().submitting()" />
 </form>

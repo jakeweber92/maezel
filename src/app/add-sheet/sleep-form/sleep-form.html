@@ -6,7 +6,7 @@
     [disabled]="sleepService.isSaving()"
     (click)="toggleAllSleeps()"
   >
-    {{ allChildrenWord }} {{ isEveryBabyAsleep() ? 'awake' : 'asleep now' }}
+    {{ isEveryBabyAsleep() ? 'End' : 'Start' }} {{ allChildrenWord }}
   </ion-button>
 }
 
