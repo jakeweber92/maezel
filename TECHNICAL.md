@@ -77,7 +77,6 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
     `provideSignalFormsConfig` in `app.config.ts` gives inputs the `ng-touched` / `ng-invalid`
     classes, which Ionic copies to the `ion-*` ones it looks for. The email templates are `supabase/templates/*.html` (`config.toml`
     uses them on the local stack; paste them into the dashboard for production).
-  - Public sign-up stays **off** in the production dashboard until launch.
   - **Secure password change** is off (`secure_password_change` in `config.toml`, and off in the
     production dashboard): it refuses a change from a session older than 24 hours, and parents
     stay signed in for weeks. Require current password protects the change instead.
@@ -104,7 +103,7 @@ custom backend server. The browser talks to Supabase directly, and Postgres Row 
 | Thing | Where | Notes |
 |---|---|---|
 | Parent passwords | Supabase `auth.users` (bcrypt hashes) | Managed by Supabase Auth. Never touches this repo or Render. |
-| User accounts | Supabase Auth: sign-up in the app (`/sign-up`), confirmed by an emailed code | Public sign-ups stay **off** in the production dashboard until launch. |
+| User accounts | Supabase Auth: sign-up in the app (`/sign-up`), confirmed by an emailed code | A new account must confirm its email address. |
 | App data | Supabase Postgres, `public` schema | Schema in `supabase/migrations/` (starting with the baseline). |
 | Supabase URL + publishable (anon) key | `src/environments/environment.ts` (prod), **committed**. `environment.development.ts` points at the local stack. | Public by design: it ships in every browser bundle. It only identifies the project. It doesn't grant data access by itself. |
 | `service_role` / secret key | **Not in the repo** (correct) | Bypasses RLS. Must never end up in front-end code. |

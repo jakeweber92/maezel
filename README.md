@@ -4,6 +4,8 @@ A calm baby tracker for feeds and diapers, built for twins. Both parents log fro
 and see the same timeline, live. It installs from the browser as an app (a PWA), so there's no app
 store.
 
+Try it at **[maezel.onrender.com](https://maezel.onrender.com)**.
+
 ## What it does
 
 - **Bottle, breastfeed, diaper and note:** log every baby at once from one sheet. Each baby is saved
@@ -12,8 +14,8 @@ store.
   keeps running when the app is closed, and either phone can pick it up.
 - **Home screen:** a card per baby with the time since their last feed, wet and dirty diaper, then a
   timeline grouped by day, with "Since you last checked" on top.
-- **Households:** create one, add up to four babies, and invite the other parent with a one-time
-  code.
+- **Households:** create one, add up to four babies, and invite the other parent with an invite
+  link (one link per person).
 - **Accounts:** sign up with an emailed code, reset a password, delete your account.
 
 [FEATURES.md](FEATURES.md) lists every feature with the test that proves it, and
