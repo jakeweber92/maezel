@@ -18,6 +18,7 @@ import { BottleForm } from './bottle-form/bottle-form';
 import { BreastTimerForm } from './breast-timer-form/breast-timer-form';
 import { DiaperForm } from './diaper-form/diaper-form';
 import { NoteForm } from './note-form/note-form';
+import { SleepForm } from './sleep-form/sleep-form';
 import { Tab, TabSwitcher } from '../shared/controls/tab-switcher';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -33,7 +34,7 @@ import { SheetMode } from './add-sheet.model';
 const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
 
 /**
- * The add sheet (Ionic's ion-modal as a bottom sheet): the Bottle | Breast | Diaper | Note tabs and a ×
+ * The add sheet (Ionic's ion-modal as a bottom sheet): the Bottle | Breast | Diaper | Sleep | Note tabs and a ×
  * (close) across the top, and the tab's form below. Swipe down to close it too. As tall as the
  * tallest tab, so switching tabs doesn't change its height; each tab keeps what was entered until
  * the sheet closes. Once a tab is too tall for the screen (e.g. four babies), the sheet is full
@@ -46,6 +47,7 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
     BreastTimerForm,
     DiaperForm,
     NoteForm,
+    SleepForm,
     TabSwitcher,
     IonButton,
     IonButtons,
@@ -72,6 +74,7 @@ export class AddSheet {
     { id: 'bottle', label: 'Bottle' },
     { id: 'breast', label: 'Breast' },
     { id: 'diaper', label: 'Diaper' },
+    { id: 'sleep', label: 'Sleep' },
     { id: 'note', label: 'Note' },
   ];
 
