@@ -26,12 +26,12 @@
           <app-date-time-picker
             title="Woke up at"
             placeholder="Set time"
-            [value]="''"
-            [min]="fellAsleepValue()"
-            [disabled]="sleepService.isSaving()"
-            (valueChange)="setWokeUpAt($event)"
+            [formField]="entry().wokeUpAt"
           />
         </p>
+        @if (entry()().errors()[0]?.message; as message) {
+          <p class="error">{{ message }}</p>
+        }
         <p class="my-4 text-4xl font-bold tabular-nums">
           {{ formatTimeSince(runningSleep.happened_at, clock.nowMs()) }}
         </p>
@@ -40,8 +40,8 @@
           size="large"
           color="child"
           fill="outline"
-          [disabled]="sleepService.isSaving()"
-          (click)="wakeUpNow()"
+          [disabled]="sleepService.isSaving() || entry()().invalid()"
+          (click)="endSleep()"
         >
           End Sleep
         </ion-button>
@@ -51,15 +51,9 @@
           <app-date-time-picker
             title="Fell asleep at"
             placeholder="Set time"
-            [formField]="entry().fellAsleepAt"
-          />
-        </p>
-        <p>
-          <span class="me-1">Woke up</span>
-          <app-date-time-picker
-            title="Woke up at"
-            placeholder="Set time"
-            [formField]="entry().wokeUpAt"
+            [value]="''"
+            [disabled]="sleepService.isSaving()"
+            (valueChange)="startSleep($event)"
           />
         </p>
         <p class="muted my-4 text-4xl font-bold">Awake</p>

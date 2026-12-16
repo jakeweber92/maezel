@@ -14,9 +14,8 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
- * Awake: picks go into the form (a sleep logged after the fact, saved with Save), and "Start Sleep"
- * saves right away, from the picked Fell asleep time or now. Asleep: picks and "End Sleep" are
- * saved right away.
+ * Awake: Start Sleep, or picking when they fell asleep, starts the sleep right away. Asleep: a new
+ * Fell asleep time is saved right away; End Sleep ends it at the picked Woke up time, or now.
  */
 @Component({
   selector: 'app-sleep-child-card',
@@ -44,27 +43,19 @@ export class SleepChildCard {
     return runningSleep ? toDateTimeValue(new Date(runningSleep.happened_at)) : '';
   });
 
-  protected async startSleep(): Promise<void> {
-    const fellAsleepAt: string = this.entry().fellAsleepAt().value() || new Date().toISOString();
-    const isSaved: boolean = await this.sleepService.saveSleeps(
-      [this.child().id],
-      fellAsleepAt,
-      null,
-    );
-    if (!isSaved) return;
-    this.entry().fellAsleepAt().value.set('');
-    this.entry().wokeUpAt().value.set('');
+  /** From the picked time, or now. */
+  protected async startSleep(fellAsleepAt: string = new Date().toISOString()): Promise<void> {
+    await this.sleepService.saveSleeps([this.child().id], fellAsleepAt);
   }
 
-  protected async wakeUpNow(): Promise<void> {
-    await this.sleepService.setSleepsEndedAt([this.child().id], new Date().toISOString());
+  protected async endSleep(): Promise<void> {
+    const wokeUpAt: string = this.entry().wokeUpAt().value() || new Date().toISOString();
+    if (await this.sleepService.setSleepsEndedAt([this.child().id], wokeUpAt)) {
+      this.entry().wokeUpAt().value.set('');
+    }
   }
 
   protected async setFellAsleepAt(fellAsleepAt: string): Promise<void> {
     await this.sleepService.setSleepStartTime(this.child().id, fellAsleepAt);
-  }
-
-  protected async setWokeUpAt(wokeUpAt: string): Promise<void> {
-    await this.sleepService.setSleepsEndedAt([this.child().id], wokeUpAt);
   }
 }

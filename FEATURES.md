@@ -85,11 +85,11 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 
 | Feature | Tests |
 |---|---|
-| Each baby's card on the Sleep tab has Fell asleep / Woke up times and "Start Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
-| Start Sleep starts from the picked Fell asleep time, or now if none is picked (Start Both / Start All too) | `e2e/sleep.spec.ts`: Start Sleep starts from a picked Fell asleep time |
-| While a baby is asleep, their card shows the time asleep and "End Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| An awake baby's card on the Sleep tab has a Fell asleep time and "Start Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| Start Sleep starts the sleep now; picking a Fell asleep time starts it at that time | `e2e/sleep.spec.ts`: picking a Fell asleep time starts the sleep then |
+| While a baby is asleep, their card shows the time asleep, a Woke up time and "End Sleep", which ends it at the picked Woke up time or now | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | "Start Both" / "End Both" for twins, "Start All" / "End All" for 3 or 4 babies | `e2e/sleep.spec.ts`: Start Both, then End Both, updates both babies; `e2e/household-babies.spec.ts`: Start All and End All control all four, and one baby's End Sleep ends only theirs |
-| Log a sleep after the fact: Fell asleep and Woke up, then Save | `e2e/sleep.spec.ts`: a sleep can be logged after the fact, but not waking before falling asleep |
+| Log a past sleep: pick Fell asleep (it starts), pick Woke up, End Sleep; picking Woke up alone ends nothing, and it must be after Fell asleep | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
 | A sleep shows in the timeline as "Fell asleep" (with "Asleep 40m" while it's going) and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | A wake-up counts as new in "Since you last checked" | No end-to-end test yet |

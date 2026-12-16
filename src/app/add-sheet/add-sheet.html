@@ -54,7 +54,6 @@
           [class.invisible]="mode() !== 'sleep'"
           [class.hidden!]="isSheetFull() && mode() !== 'sleep'"
           [inert]="mode() !== 'sleep'"
-          (saved)="closed.emit()"
         />
         <app-note-form
           class="col-start-1 row-start-1 flex shrink-0 grow flex-col"

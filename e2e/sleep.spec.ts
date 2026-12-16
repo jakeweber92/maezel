@@ -40,7 +40,8 @@ test.describe('on one phone', () => {
     const babyB: Locator = childCard(sheet, 'Baby B');
     await expect(babyA.getByText('Awake', { exact: true })).toBeVisible();
     await expect(babyA.getByRole('button', { name: 'Fell asleep at' })).toHaveText(/Set time/);
-    await expect(babyA.getByRole('button', { name: 'Woke up at' })).toHaveText(/Set time/);
+    // Only a baby who's asleep has a Woke up time.
+    await expect(babyA.getByRole('button', { name: 'Woke up at' })).toHaveCount(0);
 
     await babyA.getByRole('button', { name: 'Start Sleep' }).click();
     await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
@@ -71,7 +72,7 @@ test.describe('on one phone', () => {
     await expect(timelineEntry(page, fellAsleepLine).getByText(/^Asleep \d+m$/)).toHaveCount(0);
   });
 
-  test('Start Sleep starts from a picked Fell asleep time', async ({ page }) => {
+  test('picking a Fell asleep time starts the sleep then', async ({ page }) => {
     const sheet: Locator = await openAddSheet(page, 'Sleep');
     const babyA: Locator = childCard(sheet, 'Baby A');
 
@@ -79,7 +80,6 @@ test.describe('on one phone', () => {
       babyA.getByRole('button', { name: 'Fell asleep at' }),
       new Date(Date.now() - 7 * 60_000),
     );
-    await babyA.getByRole('button', { name: 'Start Sleep' }).click();
     await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
     await closeSheet(sheet);
 
@@ -109,7 +109,7 @@ test.describe('on one phone', () => {
     await expect(wokeUpLine(page, 'Baby B')).toBeVisible();
   });
 
-  test('a sleep can be logged after the fact, but not waking before falling asleep', async ({
+  test('a past sleep is logged with both times, and picking Woke up alone ends nothing', async ({
     page,
   }) => {
     const sheet: Locator = await openAddSheet(page, 'Sleep');
@@ -123,9 +123,13 @@ test.describe('on one phone', () => {
       babyA.getByRole('button', { name: 'Woke up at' }),
       new Date(nowMs - 60 * 60_000),
     );
-    await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+    // The picked time waits for End Sleep.
+    await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
+    await expect(page.getByText(ASLEEP_ON_CARD)).toHaveCount(1);
 
-    await expect(sheet).toBeHidden();
+    await babyA.getByRole('button', { name: 'End Sleep', exact: true }).click();
+    await expect(babyA.getByRole('button', { name: 'Start Sleep' })).toBeVisible();
+    await closeSheet(sheet);
     await expect(page.getByText('Baby A: Fell asleep', { exact: true })).toBeVisible();
     await expect(wokeUpLine(page, 'Baby A')).toBeVisible();
     await expect(page.getByText(AWAKE_ON_CARD)).toHaveCount(1);
@@ -141,8 +145,8 @@ test.describe('on one phone', () => {
       new Date(nowMs - 2 * 60 * 60_000),
     );
 
-    await expect(sheetAgain.getByText('Woke up must be after Fell asleep')).toBeVisible();
-    await expect(sheetAgain.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await expect(babyB.getByText('Woke up must be after Fell asleep')).toBeVisible();
+    await expect(babyB.getByRole('button', { name: 'End Sleep', exact: true })).toBeDisabled();
   });
 
   test('deleting either line of a sleep removes both', async ({ page }) => {
