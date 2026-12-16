@@ -70,7 +70,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 |---|---|
 | Log a timestamped note with no feed | `e2e/note.spec.ts`: logs a note with no feed |
 | A blank note can't be saved | `e2e/note.spec.ts`: Save note stays disabled until something is written |
-| Notes go on the Note tab; the Bottle, Breast and Diaper tabs have no note boxes | `e2e/note.spec.ts`: notes go on the Note tab: the other tabs have no note boxes |
+| Notes go on the Note tab; the Bottle, Breast, Diaper and Sleep tabs have no note boxes | `e2e/note.spec.ts`: notes go on the Note tab: the other tabs have no note boxes |
 
 ## Diapers
 
@@ -80,6 +80,22 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Save needs at least one baby | `e2e/diaper.spec.ts`: Save stays disabled until at least one baby is included |
 | Deleting a baby's last dirty diaper takes it off their card | `e2e/diaper.spec.ts`: deleting a baby's last dirty diaper takes it off their card |
 | Each baby's diaper is their own entry | `e2e/household-babies.spec.ts`: four babies' diapers each land on their own line |
+
+## Sleep
+
+| Feature | Tests |
+|---|---|
+| Each baby's card on the Sleep tab has Fell asleep / Woke up times and "Asleep now" | No end-to-end test yet |
+| While a baby is asleep, their card shows the time asleep and "Woke up" | No end-to-end test yet |
+| "Both asleep now" / "Both awake" for 2 or more babies | No end-to-end test yet |
+| Log a sleep after the fact: Fell asleep and Woke up, then Save | No end-to-end test yet |
+| At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
+| A sleep shows in the timeline as "Fell asleep" (with "Asleep 40m" while it's going) and "Woke up · slept 1h 40m" | No end-to-end test yet |
+| A wake-up counts as new in "Since you last checked" | No end-to-end test yet |
+| Sleep lanes: a thin column per baby beside the rail, filled while they were asleep | No end-to-end test yet |
+| A gap line says "· both asleep" when every baby was asleep across it | No end-to-end test yet |
+| Deleting either sleep line deletes the sleep | No end-to-end test yet |
+| A baby card line: "Asleep 40m ●" in the baby's color, "Awake 1h 5m", or "Sleep none" (Profile → Baby cards → Sleep) | No end-to-end test yet |
 
 ## Timeline and home screen
 
