@@ -6,9 +6,16 @@ import { LastSeenService } from '../last-seen.service';
 import { describeBottle, describeDiaperChange, getChildColors } from '../../core/child-display';
 import { getBreastfeedMinutes } from '../../core/breastfeed.service';
 import { formatDayAndTime, formatDayHeading, formatTime, getStartOfDayMs } from '../../core/time';
-import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
+import { ChildRow, SleepEntryRow, TimelineEntryRow } from '../../database/database-rows';
 import { TimelineEntry } from './timeline-entry';
-import { TimelineBaby, TimelineDay, TimelineRow, TimelineRowBase } from './timeline.model';
+import {
+  SleepLane,
+  SleepTimelineRow,
+  TimelineBaby,
+  TimelineDay,
+  TimelineRow,
+  TimelineRowBase,
+} from './timeline.model';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonItemDivider } from '@ionic/angular/ion-item-divider';
 import { IonInfiniteScroll } from '@ionic/angular/ion-infinite-scroll';
@@ -66,16 +73,37 @@ export class Timeline {
     return previousVisitAt ? formatDayAndTime(previousVisitAt, this.startOfTodayMs()) : '';
   });
 
+  /** Any loaded entry is a sleep. With none, the timeline draws no sleep lanes at all. */
+  protected readonly hasSleepLanes: Signal<boolean> = computed(() =>
+    this.timelineService
+      .finishedEntries()
+      .some((entry: TimelineEntryRow) => entry.kind === 'sleep'),
+  );
+
+  /** Every line, newest first. A sleep that has ended has two: fell asleep and woke up. */
   private readonly rows: Signal<TimelineRow[]> = computed(() => {
     const previousVisitMs: number | null = this.lastSeen.previousVisitAt()?.getTime() ?? null;
     const startOfTodayMs: number = this.startOfTodayMs();
     const children: ChildRow[] = this.householdService.children();
     const memberNamesByUserId: Record<string, string> = this.householdService.memberNamesByUserId();
-    return this.timelineService
-      .finishedEntries()
-      .map((entry: TimelineEntryRow) =>
-        toTimelineRow(entry, children, previousVisitMs, startOfTodayMs, memberNamesByUserId),
-      );
+    const entries: TimelineEntryRow[] = this.timelineService.finishedEntries();
+    const sleepEntries: SleepEntryRow[] = entries.flatMap(
+      (entry: TimelineEntryRow): SleepEntryRow[] =>
+        entry.sleeps ? [{ ...entry, sleeps: entry.sleeps }] : [],
+    );
+    const nowMs: number = Date.now();
+    const rows: TimelineRow[] = entries.flatMap((entry: TimelineEntryRow) =>
+      toTimelineRows(
+        entry,
+        children,
+        previousVisitMs,
+        startOfTodayMs,
+        memberNamesByUserId,
+        sleepEntries,
+        nowMs,
+      ),
+    );
+    return rows.sort((a: TimelineRow, b: TimelineRow) => b.happenedAtMs - a.happenedAtMs);
   });
   protected readonly daysSinceLastCheck: Signal<TimelineDay[]> = computed(() =>
     groupByDay(this.rows().filter((row: TimelineRow) => row.isNew)),
@@ -92,9 +120,12 @@ export class Timeline {
 
   /** Delete was tapped on an entry: "Delete Baby A's wet diaper at 11:07 AM?", then delete it. */
   protected async deleteEntry(row: TimelineRow): Promise<void> {
+    const hasWakeUpLine: boolean = row.kind === 'sleep' && row.wokeUpAtMs !== null;
     const isConfirmed: boolean = await this.confirmDialog.ask({
       header: `Delete ${getEntryDescription(row)} at ${row.timeText}?`,
-      message: "It's removed for everyone in your household.",
+      message: hasWakeUpLine
+        ? 'Both its Fell asleep and Woke up lines are removed for everyone in your household.'
+        : "It's removed for everyone in your household.",
       confirmText: 'Delete',
     });
     if (!isConfirmed) return;
@@ -102,15 +133,19 @@ export class Timeline {
   }
 }
 
-/** The entry as the timeline shows it: what every row has, then its kind's own fields. */
-/** The entry as the timeline shows it: what every row has, then its kind's own fields. */
-function toTimelineRow(
+/**
+ * The entry as the timeline shows it: what every line has, then its kind's own fields. Every entry
+ * is one line, except a sleep that has ended, which is two (fell asleep and woke up).
+ */
+function toTimelineRows(
   entry: TimelineEntryRow,
   children: ChildRow[],
   previousVisitMs: number | null,
   startOfTodayMs: number,
   memberNamesByUserId: Record<string, string>,
-): TimelineRow {
+  sleepEntries: SleepEntryRow[],
+  nowMs: number,
+): TimelineRow[] {
   // "New" = happened OR was logged after this device last looked (catches back-dated entries too).
   const isNew: boolean =
     previousVisitMs !== null &&
@@ -118,54 +153,117 @@ function toTimelineRow(
   const loggedBy: string | null = entry.created_by
     ? (memberNamesByUserId[entry.created_by] ?? null)
     : null;
+  const happenedAtMs: number = Date.parse(entry.happened_at);
   const shared: Omit<TimelineRowBase, 'kind'> = {
     id: entry.id,
-    happenedAtMs: Date.parse(entry.happened_at),
+    key: entry.id,
+    happenedAtMs,
     timeText: formatTime(entry.happened_at),
     dayText: formatDayHeading(entry.happened_at, startOfTodayMs),
     isNew,
     note: entry.note,
     loggedBy,
     gapAboveText: null,
+    sleepLanes: getSleepLanes(happenedAtMs, sleepEntries, children, nowMs),
   };
-  // A bottle, breastfeed or diaper entry is saved with its kind's row in one transaction
-  // (save_bottles, save_breastfeed, save_diaper_changes), so a missing one means the data is
-  // broken, not still on its way.
+  // A bottle, breastfeed, diaper or sleep entry is saved with its kind's row in one transaction
+  // (save_bottles, save_breastfeed, save_diaper_changes, save_sleeps), so a missing one means the
+  // data is broken, not still on its way.
   switch (entry.kind) {
     case 'note':
       // The Note tab won't save an empty note, but the database allows one: it shows as blank.
-      return { ...shared, kind: 'note', note: entry.note ?? '' };
+      return [{ ...shared, kind: 'note', note: entry.note ?? '' }];
     case 'bottle': {
       if (!entry.bottle_feeds) throw new Error(`Bottle entry ${entry.id} has no bottle_feeds row`);
-      return {
-        ...shared,
-        kind: 'bottle',
-        baby: getTimelineBaby(entry, children),
-        oz: entry.bottle_feeds.oz,
-        milk: entry.bottle_feeds.milk,
-      };
+      return [
+        {
+          ...shared,
+          kind: 'bottle',
+          baby: getTimelineBaby(entry, children),
+          oz: entry.bottle_feeds.oz,
+          milk: entry.bottle_feeds.milk,
+        },
+      ];
     }
     case 'breast': {
       if (!entry.breastfeeds)
         throw new Error(`Breastfeed entry ${entry.id} has no breastfeeds row`);
-      return {
-        ...shared,
-        kind: 'breast',
-        baby: getTimelineBaby(entry, children),
-        minutes: getBreastfeedMinutes(entry.happened_at, entry.breastfeeds, Date.now()),
-      };
+      return [
+        {
+          ...shared,
+          kind: 'breast',
+          baby: getTimelineBaby(entry, children),
+          minutes: getBreastfeedMinutes(entry.happened_at, entry.breastfeeds, nowMs),
+        },
+      ];
     }
     case 'diaper': {
       if (!entry.diaper_changes)
         throw new Error(`Diaper entry ${entry.id} has no diaper_changes row`);
-      return {
+      return [
+        {
+          ...shared,
+          kind: 'diaper',
+          baby: getTimelineBaby(entry, children),
+          contents: entry.diaper_changes.contents,
+        },
+      ];
+    }
+    case 'sleep': {
+      if (!entry.sleeps) throw new Error(`Sleep entry ${entry.id} has no sleeps row`);
+      const endedAt: string | null = entry.sleeps.ended_at;
+      const fellAsleepLine: SleepTimelineRow = {
         ...shared,
-        kind: 'diaper',
+        kind: 'sleep',
         baby: getTimelineBaby(entry, children),
-        contents: entry.diaper_changes.contents,
+        isWakeUp: false,
+        fellAsleepAtMs: happenedAtMs,
+        wokeUpAtMs: endedAt === null ? null : Date.parse(endedAt),
       };
+      if (endedAt === null) return [fellAsleepLine];
+      const wokeUpAtMs: number = Date.parse(endedAt);
+      // The note is shown once, on the fell-asleep line.
+      const wakeUpLine: SleepTimelineRow = {
+        ...fellAsleepLine,
+        key: `${entry.id}-woke-up`,
+        happenedAtMs: wokeUpAtMs,
+        timeText: formatTime(endedAt),
+        dayText: formatDayHeading(endedAt, startOfTodayMs),
+        isNew: previousVisitMs !== null && wokeUpAtMs > previousVisitMs,
+        note: null,
+        sleepLanes: getSleepLanes(wokeUpAtMs, sleepEntries, children, nowMs),
+        isWakeUp: true,
+      };
+      return [wakeUpLine, fellAsleepLine];
     }
   }
+}
+
+/**
+ * Each baby's sleep lane at a moment, in household order. A sleep covers [fell asleep, woke up],
+ * or up to now while it's running. Above is just after the moment, below is just before it.
+ */
+function getSleepLanes(
+  timeMs: number,
+  sleepEntries: SleepEntryRow[],
+  children: ChildRow[],
+  nowMs: number,
+): SleepLane[] {
+  return children.map((child: ChildRow, index: number): SleepLane => {
+    const childSleeps: SleepEntryRow[] = sleepEntries.filter(
+      (sleepEntry: SleepEntryRow) => sleepEntry.sleeps.child_id === child.id,
+    );
+    let isAsleepAbove: boolean = false;
+    let isAsleepBelow: boolean = false;
+    for (const sleepEntry of childSleeps) {
+      const fellAsleepAtMs: number = Date.parse(sleepEntry.happened_at);
+      const endedAt: string | null = sleepEntry.sleeps.ended_at;
+      const endMs: number = endedAt === null ? nowMs : Date.parse(endedAt);
+      if (fellAsleepAtMs <= timeMs && timeMs < endMs) isAsleepAbove = true;
+      if (fellAsleepAtMs < timeMs && timeMs <= endMs) isAsleepBelow = true;
+    }
+    return { color: getChildColors(child, index).color, isAsleepAbove, isAsleepBelow };
+  });
 }
 
 /** The baby an entry is for: their name and color ("?" and grey if they're not loaded). */
@@ -189,7 +287,9 @@ function groupByDay(rows: TimelineRow[]): TimelineDay[] {
   for (const row of rows) {
     const rowWithGap: TimelineRow = {
       ...row,
-      gapAboveText: rowAbove ? formatGap(rowAbove.happenedAtMs - row.happenedAtMs) : null,
+      gapAboveText: rowAbove
+        ? formatGap(rowAbove.happenedAtMs - row.happenedAtMs, row.sleepLanes)
+        : null,
     };
     const currentDay: TimelineDay | undefined = days.at(-1);
     if (currentDay && currentDay.dayText === row.dayText) {
@@ -202,7 +302,10 @@ function groupByDay(rows: TimelineRow[]): TimelineDay[] {
   return days;
 }
 
-/** "Baby A's wet diaper", "Baby A's 4 oz formula bottle", "Baby A's 14 min breastfeed" or "the note". */
+/**
+ * "Baby A's wet diaper", "Baby A's 4 oz formula bottle", "Baby A's 14 min breastfeed",
+ * "Baby A's sleep" or "the note".
+ */
 function getEntryDescription(row: TimelineRow): string {
   switch (row.kind) {
     case 'note':
@@ -213,14 +316,23 @@ function getEntryDescription(row: TimelineRow): string {
       return `${row.baby.name}'s ${row.minutes} min breastfeed`;
     case 'diaper':
       return `${row.baby.name}'s ${describeDiaperChange(row.contents)}`;
+    case 'sleep':
+      return `${row.baby.name}'s sleep`;
   }
 }
 
 const oneHourMs: number = 60 * 60 * 1000;
 
-/** "~1 hour", "~2 hours", ... rounded to the nearest hour; none for a gap under an hour. */
-function formatGap(gapMs: number): string | null {
+/**
+ * "~1 hour", "~2 hours", ... rounded to the nearest hour; none for a gap under an hour. When every
+ * baby (two or more) is asleep across the gap, adds " · both asleep" (" · all asleep" for three+).
+ */
+function formatGap(gapMs: number, sleepLanes: SleepLane[]): string | null {
   if (gapMs < oneHourMs) return null;
   const hours: number = Math.round(gapMs / oneHourMs);
-  return hours === 1 ? '~1 hour' : `~${hours} hours`;
+  const gapText: string = hours === 1 ? '~1 hour' : `~${hours} hours`;
+  const isEveryoneAsleep: boolean =
+    sleepLanes.length >= 2 && sleepLanes.every((lane: SleepLane) => lane.isAsleepAbove);
+  if (!isEveryoneAsleep) return gapText;
+  return `${gapText} · ${sleepLanes.length === 2 ? 'both' : 'all'} asleep`;
 }

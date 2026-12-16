@@ -11,6 +11,9 @@
   <ion-item lines="none" class="[--min-height:0]">
     <div slot="start" class="my-0 me-2 flex self-stretch">
       <span class="w-16"></span>
+      @if (hasSleepLanes()) {
+        <app-sleep-lanes [lanes]="entry.sleepLanes" part="gap" />
+      }
       <span class="flex w-6 justify-center">
         <span class="border-s-2 border-dashed border-line"></span>
       </span>
@@ -23,13 +26,17 @@
     <!-- pt-3 and mt-3.5 line the time and the dot up with the text's first line (the label's my-2). -->
     <div slot="start" class="my-0 me-2 flex self-stretch">
       <ion-note class="w-16 pt-3 text-end text-xs tabular-nums">{{ entry.timeText }}</ion-note>
-      <!-- The rail, with the baby's colored dot on it (a hollow one for a note). The ring,
+      @if (hasSleepLanes()) {
+        <app-sleep-lanes [lanes]="entry.sleepLanes" part="line" />
+      }
+      <!-- The rail, with the baby's colored dot on it (a hollow one for a note, grey, and for falling
+           asleep, in the baby's color). The ring,
            in the item's color, leaves a little space between the dot and the rail. -->
       <span class="relative flex w-6 justify-center">
         <span class="absolute inset-y-0 border-s-2 border-line"></span>
         <span
           class="relative mt-3.5 size-2.5 rounded-full ring-3 ring-card"
-          [class]="entry.kind === 'note' ? 'border-2 border-muted bg-card' : 'bg-child'"
+          [class]="dotClass()"
           [style.--c]="entry.kind === 'note' ? null : entry.baby.color"
         ></span>
       </span>
@@ -45,6 +52,9 @@
         }
         @case ('diaper') {
           <app-diaper-change-entry-body [row]="entry" />
+        }
+        @case ('sleep') {
+          <app-sleep-entry-body [row]="entry" />
         }
         @case ('note') {
           <app-note-entry-body [row]="entry" />
