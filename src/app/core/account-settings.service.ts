@@ -21,6 +21,7 @@ const DEFAULT_BABY_CARD_SETTINGS: BabyCardSettingsRow = {
   shows_last_feed_on_cards: true,
   shows_last_pee_on_cards: true,
   shows_last_poop_on_cards: true,
+  shows_sleep_on_cards: true,
 };
 
 /**
@@ -81,7 +82,7 @@ export class AccountSettingsService implements SaveState {
         await this.supabase
           .from('account_settings')
           .select(
-            'appearance, shows_last_feed_on_cards, shows_last_pee_on_cards, shows_last_poop_on_cards',
+            'appearance, shows_last_feed_on_cards, shows_last_pee_on_cards, shows_last_poop_on_cards, shows_sleep_on_cards',
           )
           .maybeSingle(),
       );
@@ -92,6 +93,7 @@ export class AccountSettingsService implements SaveState {
               shows_last_feed_on_cards: settings.shows_last_feed_on_cards,
               shows_last_pee_on_cards: settings.shows_last_pee_on_cards,
               shows_last_poop_on_cards: settings.shows_last_poop_on_cards,
+              shows_sleep_on_cards: settings.shows_sleep_on_cards,
             }
           : DEFAULT_BABY_CARD_SETTINGS,
       );

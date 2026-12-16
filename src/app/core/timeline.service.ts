@@ -75,7 +75,7 @@ export class TimelineService implements SaveState, HouseholdFeature {
       ] = await Promise.all([
         this.supabase
           .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*)', { count: 'exact' })
+          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', { count: 'exact' })
           .eq('household_id', householdId)
           .order('happened_at', { ascending: false })
           .order('id')
@@ -111,7 +111,7 @@ export class TimelineService implements SaveState, HouseholdFeature {
     try {
       const result: PostgrestSingleResponse<TimelineEntryRow[]> = await this.supabase
         .from('timeline_entries')
-        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*)', { count: 'exact' })
+        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', { count: 'exact' })
         .eq('household_id', householdId)
         .order('happened_at', { ascending: false })
         .order('id')
@@ -250,7 +250,7 @@ export class TimelineService implements SaveState, HouseholdFeature {
       await Promise.all([
         this.supabase
           .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*)')
+          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
           .eq('child_id', childId)
           .in('kind', ['bottle', 'breast'])
           .order('happened_at', { ascending: false })
@@ -258,7 +258,7 @@ export class TimelineService implements SaveState, HouseholdFeature {
           .then(getDataOrThrow),
         this.supabase
           .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*)')
+          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
           .eq('child_id', childId)
           .eq('kind', 'bottle')
           .order('happened_at', { ascending: false })
@@ -282,7 +282,7 @@ export class TimelineService implements SaveState, HouseholdFeature {
     return getDataOrThrow(
       await this.supabase
         .from('timeline_entries')
-        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*)')
+        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
         .eq('child_id', childId)
         .in('diaper_changes.contents', contents)
         .not('diaper_changes', 'is', null)

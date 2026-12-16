@@ -7,17 +7,24 @@ export type ChildRow = Tables<'children'>;
 export type BottleFeedRow = Tables<'bottle_feeds'>;
 export type BreastfeedRow = Tables<'breastfeeds'>;
 export type DiaperChangeRow = Tables<'diaper_changes'>;
+export type SleepRow = Tables<'sleeps'>;
 
-/** select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*)') */
+/** select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)') */
 export type TimelineEntryRow = Tables<'timeline_entries'> & {
   bottle_feeds: BottleFeedRow | null;
   breastfeeds: BreastfeedRow | null;
   diaper_changes: DiaperChangeRow | null;
+  sleeps: SleepRow | null;
 };
 
 /** select('*, breastfeeds!inner(*)') */
 export type RunningBreastfeedRow = Tables<'timeline_entries'> & {
   breastfeeds: BreastfeedRow;
+};
+
+/** select('*, sleeps!inner(*)') */
+export type SleepEntryRow = Tables<'timeline_entries'> & {
+  sleeps: SleepRow;
 };
 
 export type HouseholdInviteRow = Pick<Tables<'household_invites'>, 'code' | 'expires_at'>;
@@ -41,6 +48,10 @@ export type HouseholdMemberIdRow = Pick<Tables<'household_members'>, 'user_id'>;
 
 export type AccountSettingsRow = Pick<
   Tables<'account_settings'>,
-  'appearance' | 'shows_last_feed_on_cards' | 'shows_last_pee_on_cards' | 'shows_last_poop_on_cards'
+  | 'appearance'
+  | 'shows_last_feed_on_cards'
+  | 'shows_last_pee_on_cards'
+  | 'shows_last_poop_on_cards'
+  | 'shows_sleep_on_cards'
 >;
 export type BabyCardSettingsRow = Omit<AccountSettingsRow, 'appearance'>;
