@@ -6,9 +6,12 @@ import { DiaperContents, Milk, TimelineEntryKind } from '../../core/models';
  * a switch) tells TypeScript which kind of row it is.
  */
 export interface TimelineRowBase {
-  /** "bottle", "breast", "diaper" or "note" (the database's timeline_entry_kind). */
+  /** "bottle", "breast", "diaper", "note" or "sleep" (the database's timeline_entry_kind). */
   kind: TimelineEntryKind;
+  /** The entry's id, which delete uses. A sleep's two lines share it. */
   id: string;
+  /** Unique per line: the entry's id, or `${id}-woke-up` for a sleep's wake-up line. */
+  key: string;
   /** When it happened, in milliseconds. */
   happenedAtMs: number;
   /** "2:40 PM" */
@@ -22,6 +25,8 @@ export interface TimelineRowBase {
   loggedBy: string | null;
   /** "~2 hours": the time since the entry above it, also across midnight; none when it's under an hour. */
   gapAboveText: string | null;
+  /** One per baby, in household order: whether they were asleep just after and just before this line. */
+  sleepLanes: SleepLane[];
 }
 
 /** A note on its own, with no baby. Its note is its whole text, so it always has one. */
@@ -52,9 +57,32 @@ export interface DiaperChangeTimelineRow extends TimelineRowBase {
   contents: DiaperContents;
 }
 
-/** One entry in the timeline: exactly one of the kinds above. */
+/** One line of a baby's sleep: when they fell asleep, or (once it has ended) when they woke up. */
+export interface SleepTimelineRow extends TimelineRowBase {
+  kind: 'sleep';
+  baby: TimelineBaby;
+  isWakeUp: boolean;
+  fellAsleepAtMs: number;
+  /** Null while they're still asleep. */
+  wokeUpAtMs: number | null;
+}
+
+/** One line in the timeline: exactly one of the kinds above. */
 export type TimelineRow =
-  NoteTimelineRow | BottleFeedTimelineRow | BreastfeedTimelineRow | DiaperChangeTimelineRow;
+  | NoteTimelineRow
+  | BottleFeedTimelineRow
+  | BreastfeedTimelineRow
+  | DiaperChangeTimelineRow
+  | SleepTimelineRow;
+
+/** One baby's thin column beside the rail, filled in their color while they're asleep. */
+export interface SleepLane {
+  color: string;
+  /** Asleep just after the line's time (the top half of the line, newest first). */
+  isAsleepAbove: boolean;
+  /** Asleep just before the line's time (the bottom half). */
+  isAsleepBelow: boolean;
+}
 
 /** The baby an entry is for, as the timeline shows them. */
 export interface TimelineBaby {

@@ -1,8 +1,16 @@
 import { Browser, expect, Page } from '@playwright/test';
 
 /** The two test parents in supabase/seed.sql. */
-export const PARENT_A = { email: 'parent-a@example.com', password: 'password123', name: 'Parent A' };
-export const PARENT_B = { email: 'parent-b@example.com', password: 'password123', name: 'Parent B' };
+export const PARENT_A = {
+  email: 'parent-a@example.com',
+  password: 'password123',
+  name: 'Parent A',
+};
+export const PARENT_B = {
+  email: 'parent-b@example.com',
+  password: 'password123',
+  name: 'Parent B',
+};
 
 export type Parent = typeof PARENT_A;
 

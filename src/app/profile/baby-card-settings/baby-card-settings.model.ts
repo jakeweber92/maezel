@@ -10,4 +10,5 @@ export const BABY_CARD_LINE_CHOICES: BabyCardLineChoice[] = [
   { setting: 'shows_last_feed_on_cards', label: 'Last feed' },
   { setting: 'shows_last_pee_on_cards', label: 'Last wet diaper' },
   { setting: 'shows_last_poop_on_cards', label: 'Last dirty diaper' },
+  { setting: 'shows_sleep_on_cards', label: 'Sleep' },
 ];

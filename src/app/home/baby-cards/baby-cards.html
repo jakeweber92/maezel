@@ -16,10 +16,14 @@
                  time out in the grid's two columns. -->
             @for (line of card.lines; track line.label) {
               <div class="contents text-sm">
-                <span class="@max-narrow-card:mt-2">{{ line.label }} </span>
+                <span class="@max-narrow-card:mt-2" [class.text-child]="line.isHighlighted"
+                  >{{ line.label }}
+                </span>
                 @if (line.timeSinceText) {
                   <span
-                    class="justify-self-end text-base font-semibold text-ink @max-narrow-card:justify-self-start"
+                    class="justify-self-end text-base font-semibold @max-narrow-card:justify-self-start"
+                    [class.text-ink]="!line.isHighlighted"
+                    [class.text-child]="line.isHighlighted"
                     >{{ line.timeSinceText }}</span
                   >
                 } @else {

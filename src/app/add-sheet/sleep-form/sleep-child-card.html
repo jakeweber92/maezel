@@ -1,0 +1,78 @@
+<!-- The group named after the baby is a plain div: ion-card moves an aria-label from its host
+     onto its own inner element, so the card itself can't carry the name. -->
+<div role="group" [attr.aria-label]="child().name" class="min-w-0">
+  <ion-card
+    class="border-t-4 border-child text-ink"
+    [style.--c]="colors().color"
+    [style.--c-soft]="colors().soft"
+    [style.--c-rgb]="colors().rgb"
+  >
+    <ion-item lines="none">
+      <ion-label>{{ child().name }}</ion-label>
+    </ion-item>
+    <ion-card-content class="ion-text-center">
+      @if (runningSleep(); as runningSleep) {
+        <p>
+          <span class="me-1">Fell asleep</span>
+          <app-date-time-picker
+            title="Fell asleep at"
+            [value]="fellAsleepValue()"
+            [disabled]="sleepService.isSaving()"
+            (valueChange)="setFellAsleepAt($event)"
+          />
+        </p>
+        <p>
+          <span class="me-1">Woke up</span>
+          <app-date-time-picker
+            title="Woke up at"
+            placeholder="Set time"
+            [value]="''"
+            [min]="fellAsleepValue()"
+            [disabled]="sleepService.isSaving()"
+            (valueChange)="setWokeUpAt($event)"
+          />
+        </p>
+        <p class="my-4 text-4xl font-bold tabular-nums">
+          {{ formatTimeSince(runningSleep.happened_at, clock.nowMs()) }}
+        </p>
+        <ion-button
+          expand="block"
+          size="large"
+          color="child"
+          fill="outline"
+          [disabled]="sleepService.isSaving()"
+          (click)="wakeUpNow()"
+        >
+          Woke up
+        </ion-button>
+      } @else {
+        <p>
+          <span class="me-1">Fell asleep</span>
+          <app-date-time-picker
+            title="Fell asleep at"
+            placeholder="Set time"
+            [formField]="entry().fellAsleepAt"
+          />
+        </p>
+        <p>
+          <span class="me-1">Woke up</span>
+          <app-date-time-picker
+            title="Woke up at"
+            placeholder="Set time"
+            [formField]="entry().wokeUpAt"
+          />
+        </p>
+        <p class="muted my-4 text-4xl font-bold">Awake</p>
+        <ion-button
+          expand="block"
+          size="large"
+          color="child"
+          [disabled]="sleepService.isSaving()"
+          (click)="fallAsleepNow()"
+        >
+          Asleep now
+        </ion-button>
+      }
+    </ion-card-content>
+  </ion-card>
+</div>

@@ -1,26 +1,6 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never;
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      graphql: {
-        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
-        Returns: Json;
-      };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
   public: {
     Tables: {
       account_settings: {
@@ -29,6 +9,7 @@ export type Database = {
           shows_last_feed_on_cards: boolean;
           shows_last_pee_on_cards: boolean;
           shows_last_poop_on_cards: boolean;
+          shows_sleep_on_cards: boolean;
           updated_at: string;
           user_id: string;
         };
@@ -38,6 +19,7 @@ export type Database = {
           shows_last_feed_on_cards?: boolean;
           shows_last_pee_on_cards?: boolean;
           shows_last_poop_on_cards?: boolean;
+          shows_sleep_on_cards?: boolean;
           updated_at?: string;
           user_id: string;
         };
@@ -46,6 +28,7 @@ export type Database = {
           shows_last_feed_on_cards?: boolean;
           shows_last_pee_on_cards?: boolean;
           shows_last_poop_on_cards?: boolean;
+          shows_sleep_on_cards?: boolean;
           updated_at?: string;
           user_id?: string;
         };
@@ -272,6 +255,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      sleeps: {
+        Row: {
+          child_id: string;
+          ended_at: string | null;
+          timeline_entry_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          child_id: string;
+          ended_at?: string | null;
+          timeline_entry_id: string;
+        };
+        Update: {
+          child_id?: string;
+          ended_at?: string | null;
+          timeline_entry_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sleeps_timeline_entry_fkey';
+            columns: ['timeline_entry_id', 'child_id'];
+            isOneToOne: true;
+            referencedRelation: 'timeline_entries';
+            referencedColumns: ['id', 'child_id'];
+          },
+        ];
+      };
       timeline_entries: {
         Row: {
           child_id: string | null;
@@ -327,12 +337,12 @@ export type Database = {
     };
     Functions: {
       accept_invite: { Args: { display_name: string; invite_code: string }; Returns: Json };
+      delete_household_invite: { Args: { invite_code: string }; Returns: undefined };
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       finish_breastfeed: {
         Args: { ended_at: string; note: string; timeline_entry_id: string };
         Returns: undefined;
       };
-      delete_household_invite: { Args: { invite_code: string }; Returns: undefined };
-      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       get_household_invite: { Args: { invite_code: string }; Returns: Json };
       leave_household: { Args: Record<PropertyKey, never>; Returns: undefined };
       my_household_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -374,12 +384,16 @@ export type Database = {
           expires_at: string;
         }[];
       };
+      save_sleeps: {
+        Args: { child_ids: string[]; fell_asleep_at: string; woke_up_at?: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       appearance: 'system' | 'light' | 'dark';
       diaper_contents: 'pee' | 'poop' | 'both';
       milk: 'formula' | 'breast_milk';
-      timeline_entry_kind: 'bottle' | 'breast' | 'note' | 'diaper';
+      timeline_entry_kind: 'bottle' | 'breast' | 'note' | 'diaper' | 'sleep';
     };
     CompositeTypes: {
       baby_to_save: {
@@ -503,15 +517,12 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       appearance: ['system', 'light', 'dark'],
       diaper_contents: ['pee', 'poop', 'both'],
       milk: ['formula', 'breast_milk'],
-      timeline_entry_kind: ['bottle', 'breast', 'note', 'diaper'],
+      timeline_entry_kind: ['bottle', 'breast', 'note', 'diaper', 'sleep'],
     },
   },
 } as const;

@@ -106,6 +106,21 @@ timeline: their own time, their own Delete. Done & save / Save still saves every
 | 4 | Each baby is their own entry | Save | One line per baby, each with only their own amount | `bottle-feed.spec.ts`: each baby's bottle is its own entry |
 | 5 | Four babies, different bottles | Each baby's amount and milk, Save; later only B and D | Every line matches its baby; A and C keep only their first bottle | `household-babies.spec.ts`: four babies' bottles each land on their own line |
 
+## Sleep
+
+Each baby's sleep is their own entry: it starts when they fell asleep and ends when they woke up.
+At most one sleep is going per baby.
+
+| # | What's going on | What you do | What you get | Test |
+|---|---|---|---|---|
+| 1 | Who's asleep right now? | Look at the baby cards | "Asleep 40m ●" in the baby's color, or "Awake 1h 5m" | No end-to-end test yet |
+| 2 | Baby A just went down | Sleep tab, Asleep now on Baby A | Baby A's card counts the time asleep; the timeline shows "Baby A: Fell asleep" | No end-to-end test yet |
+| 3 | Both went down at once | Both asleep now | Each baby has their own sleep going | No end-to-end test yet |
+| 4 | Baby B woke up, Baby A is still asleep | Woke up on Baby B | Only Baby B's sleep ends: "Baby B: Woke up · slept 1h 40m" | No end-to-end test yet |
+| 5 | Both are up | Both awake | Every baby's sleep ends | No end-to-end test yet |
+| 6 | Forgot to log a nap: 1:00 to 2:30 | Fell asleep and Woke up on that baby, then Save | One finished sleep at those times | No end-to-end test yet |
+| 7 | Both phones tap Asleep now for the same baby | Either phone | One sleep, not two | No end-to-end test yet |
+
 ## Notes
 
 | # | What's going on | What you do | What you get | Test |

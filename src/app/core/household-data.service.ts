@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, Signal } from '@angular/core';
 import { BreastfeedService } from './breastfeed.service';
 import { HouseholdService } from './household.service';
+import { SleepService } from './sleep.service';
 import { TimelineService } from './timeline.service';
 
 /** What every feature service in the household has (TimelineService, BreastfeedService, ...). */
@@ -21,10 +22,11 @@ export interface HouseholdFeature {
 @Injectable({ providedIn: 'root' })
 export class HouseholdDataService {
   private readonly householdService: HouseholdService = inject(HouseholdService);
-  /** A new feature (sleep, pumping, ...) is a line here. */
+  /** A new feature (pumping, ...) is a line here. */
   private readonly features: HouseholdFeature[] = [
     inject(TimelineService),
     inject(BreastfeedService),
+    inject(SleepService),
   ];
 
   readonly isLoading: Signal<boolean> = computed(

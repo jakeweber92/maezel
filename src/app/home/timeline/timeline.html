@@ -15,10 +15,11 @@
           <ion-item-divider role="heading" aria-level="3">
             <ion-label>{{ day.dayText }}</ion-label>
           </ion-item-divider>
-          @for (row of day.rows; track row.id) {
+          @for (row of day.rows; track row.key) {
             <app-timeline-entry
               [row]="row"
               [isBusy]="timelineService.isSaving()"
+              [hasSleepLanes]="hasSleepLanes()"
               (deleteRequested)="deleteEntry(row)"
             />
           }
@@ -40,10 +41,11 @@
         <ion-item-divider role="heading" aria-level="3">
           <ion-label>{{ day.dayText }}</ion-label>
         </ion-item-divider>
-        @for (row of day.rows; track row.id) {
+        @for (row of day.rows; track row.key) {
           <app-timeline-entry
             [row]="row"
             [isBusy]="timelineService.isSaving()"
+            [hasSleepLanes]="hasSleepLanes()"
             (deleteRequested)="deleteEntry(row)"
           />
         }

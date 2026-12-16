@@ -14,7 +14,7 @@ export function getAddSheet(page: Page): Locator {
 /** Opens the "+ Add" sheet on a tab and returns the sheet. */
 export async function openAddSheet(
   page: Page,
-  tab: 'Bottle' | 'Breast' | 'Diaper' | 'Note',
+  tab: 'Bottle' | 'Breast' | 'Diaper' | 'Note' | 'Sleep',
 ): Promise<Locator> {
   await page.getByRole('button', { name: '+ Add' }).click();
   const sheet: Locator = getAddSheet(page);
