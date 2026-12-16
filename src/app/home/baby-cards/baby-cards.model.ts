@@ -9,8 +9,10 @@ export interface BabyCard {
 
 /** "Feed  1h 5m" or "Wet  40m", under "Since last". */
 export interface BabyCardLine {
-  /** "Feed", "Wet" or "Dirty" */
+  /** "Feed", "Wet", "Dirty", or "Asleep" / "Awake" / "Sleep" */
   label: string;
   /** "1h 5m", or null if there hasn't been one yet ("Wet none"). */
   timeSinceText: string | null;
+  /** Shown in the baby's color (asleep now). */
+  isHighlighted: boolean;
 }
