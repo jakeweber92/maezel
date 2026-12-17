@@ -276,8 +276,8 @@ while I was asleep?"
   - **Sleep lanes:** a thin column per baby beside the rail, filled while that baby was asleep.
     They're drawn only when the loaded entries include a sleep. Each line works out its piece from
     the lines next to it (asleep from the line below up to this one, and from this one up to the
-    line above), to the minute, so pieces join into one bar and babies who fell asleep in the same
-    minute start together. Gap lines and day headings carry the lanes and the rail too
+    line above), to the minute, so pieces join into one bar. Twins who fall asleep or wake up in the
+    same minute get lanes that start or end together, across both of their lines. Gap lines and day headings carry the lanes and the rail too
     (`rail-stretch.ts`), so a night's sleep runs straight through "Yesterday". A gap line adds
     "· both asleep" when every baby was asleep across it.
   - **Rows by kind** (`timeline/timeline.model.ts`): `TimelineRow` is a union of one interface per

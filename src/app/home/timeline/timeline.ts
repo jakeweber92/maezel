@@ -254,8 +254,8 @@ function toTimelineRows(
 /**
  * Each baby's sleep lane on a line, in household order: the top half is whether they slept from
  * this line up to the line above (or now), the bottom half from the line below up to this one. Times
- * are to the minute, as the lines show them, so babies who fell asleep in the same minute get lanes
- * that start together.
+ * are to the minute, as the lines show them, so twins who fall asleep or wake up in the same minute
+ * get lanes that start or end together, across both of their lines.
  */
 function getSleepLanes(
   aboveMs: number,
@@ -281,7 +281,10 @@ function getSleepLanes(
   });
 }
 
-/** Asleep the whole time from `fromMs` to `toMs` (or just after `fromMs` when they're the same minute). */
+/**
+ * Asleep the whole time from `fromMs` to `toMs`. Between two lines in the same minute, asleep at that
+ * minute, falling asleep and waking up included.
+ */
 function isAsleepBetween(
   sleeps: SleepEntryRow[],
   fromMs: number,
@@ -293,6 +296,7 @@ function isAsleepBetween(
   return sleeps.some((sleep: SleepEntryRow) => {
     const fellAsleep: number = toMinute(Date.parse(sleep.happened_at));
     const end: number = toMinute(getSleepEndMs(sleep, nowMs));
+    if (from === to) return fellAsleep <= from && end >= from;
     return fellAsleep <= from && end > from && end >= to;
   });
 }
