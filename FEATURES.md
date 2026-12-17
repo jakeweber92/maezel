@@ -91,7 +91,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | "Start Both" / "End Both" for twins, "Start All" / "End All" for 3 or 4 babies | `e2e/sleep.spec.ts`: Start Both, then End Both, updates both babies; `e2e/household-babies.spec.ts`: Start All and End All control all four, and one baby's End Sleep ends only theirs |
 | Log a past sleep: pick Fell asleep (it starts), pick Woke up, End Sleep; picking Woke up alone ends nothing, and it must be after Fell asleep | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
-| A sleep shows in the timeline as "Fell asleep" (with "Asleep 40m" while it's going) and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| A sleep shows in the timeline as "Fell asleep" (with "Asleep 40m" while it's going) and "Woke up" (with "Slept 1h 40m" under it) | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | A wake-up counts as new in "Since you last checked" | No end-to-end test yet |
 | Sleep lanes: a thin column per baby beside the rail, filled while they were asleep | No end-to-end test yet |
 | A gap line says "· both asleep" when every baby was asleep across it | `e2e/sleep.spec.ts`: a gap both babies slept through says so |

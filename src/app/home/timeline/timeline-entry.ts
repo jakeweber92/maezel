@@ -18,6 +18,7 @@ import { BreastfeedEntryBody } from './breastfeed-entry-body';
 import { DiaperChangeEntryBody } from './diaper-change-entry-body';
 import { NoteEntryBody } from './note-entry-body';
 import { SleepEntryBody } from './sleep-entry-body';
+import { RailStretch } from './rail-stretch';
 import { SleepLanes } from './sleep-lanes';
 import { TimelineRow } from './timeline.model';
 
@@ -41,6 +42,7 @@ import { TimelineRow } from './timeline.model';
     IonLabel,
     IonNote,
     NoteEntryBody,
+    RailStretch,
     SleepEntryBody,
     SleepLanes,
   ],

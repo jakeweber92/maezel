@@ -8,7 +8,7 @@ import { SleepTimelineRow } from './timeline.model';
 
 /**
  * A sleep line's text: "Fell asleep" (with "Asleep 40m" under it while the sleep is running) or
- * "Woke up · slept 1h 40m", its note under it, and who logged it after the last.
+ * "Woke up" (with "Slept 1h 40m" under it), its note under that, and who logged it after the last.
  */
 @Component({
   selector: 'app-sleep-entry-body',
@@ -19,14 +19,14 @@ import { SleepTimelineRow } from './timeline.model';
     <div [style.--c]="row().baby.color">
       <span>
         <span class="font-medium text-child">{{ row().baby.name }}</span>
-        <span>: {{ sleepText() }}</span>
+        <span>: {{ row().isWakeUp ? 'Woke up' : 'Fell asleep' }}</span>
       </span>
       @if (!row().note) {
         <app-logged-by [name]="row().loggedBy" />
       }
     </div>
-    @if (isAsleep()) {
-      <ion-note class="block text-sm">Asleep {{ asleepForText() }}</ion-note>
+    @if (durationText(); as durationText) {
+      <ion-note class="block text-sm">{{ durationText }}</ion-note>
     }
     @if (row().note; as note) {
       <app-timeline-note [note]="note">
@@ -40,20 +40,15 @@ export class SleepEntryBody {
 
   readonly row: InputSignal<SleepTimelineRow> = input.required<SleepTimelineRow>();
 
-  /** A fell-asleep line whose sleep hasn't ended yet. */
-  protected readonly isAsleep: Signal<boolean> = computed(
-    () => !this.row().isWakeUp && this.row().wokeUpAtMs === null,
-  );
-
-  /** "Fell asleep" or "Woke up · slept 1h 40m" */
-  protected readonly sleepText: Signal<string> = computed(() => {
+  /** "Slept 1h 40m" under a wake-up, "Asleep 40m" (ticking) under a sleep that's still going. */
+  protected readonly durationText: Signal<string | null> = computed(() => {
     const row: SleepTimelineRow = this.row();
-    if (!row.isWakeUp || row.wokeUpAtMs === null) return 'Fell asleep';
-    return `Woke up · slept ${formatTimeSince(new Date(row.fellAsleepAtMs), row.wokeUpAtMs)}`;
+    if (row.isWakeUp && row.wokeUpAtMs !== null) {
+      return `Slept ${formatTimeSince(new Date(row.fellAsleepAtMs), row.wokeUpAtMs)}`;
+    }
+    if (row.wokeUpAtMs === null) {
+      return `Asleep ${formatTimeSince(new Date(row.fellAsleepAtMs), this.clock.nowMs())}`;
+    }
+    return null;
   });
-
-  /** "40m", ticking with the clock. */
-  protected readonly asleepForText: Signal<string> = computed(() =>
-    formatTimeSince(new Date(this.row().fellAsleepAtMs), this.clock.nowMs()),
-  );
 }

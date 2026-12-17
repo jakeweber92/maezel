@@ -22,9 +22,9 @@ async function closeSheet(sheet: Locator): Promise<void> {
   await expect(sheet).toBeHidden();
 }
 
-/** The timeline line for when a baby woke up, e.g. "Baby A: Woke up · slept 1h". */
+/** The timeline line for when a baby woke up, "Baby A: Woke up", with "Slept 1h 5m" under it. */
 function wokeUpLine(page: Page, childName: string): Locator {
-  return page.getByText(new RegExp(`^${childName}: Woke up · slept \\S`));
+  return page.getByText(`${childName}: Woke up`, { exact: true });
 }
 
 test.describe('on one phone', () => {

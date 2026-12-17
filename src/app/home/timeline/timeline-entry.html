@@ -9,15 +9,11 @@
        entries' text goes. Muted and italic, so it doesn't read as an entry; the time column stays
        empty. -->
   <ion-item lines="none" class="[--min-height:0]">
-    <div slot="start" class="my-0 me-2 flex self-stretch">
-      <span class="w-16"></span>
-      @if (hasSleepLanes()) {
-        <app-sleep-lanes [lanes]="entry.sleepLanes" part="gap" />
-      }
-      <span class="flex w-6 justify-center">
-        <span class="border-s-2 border-dashed border-line"></span>
-      </span>
-    </div>
+    <app-rail-stretch
+      slot="start"
+      [lanes]="hasSleepLanes() ? entry.sleepLanes : null"
+      [isDashed]="true"
+    />
     <ion-note class="py-1 text-xs italic opacity-60">{{ entry.gapAboveText }}</ion-note>
   </ion-item>
 }

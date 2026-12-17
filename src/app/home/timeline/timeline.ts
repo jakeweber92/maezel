@@ -7,6 +7,7 @@ import { describeBottle, describeDiaperChange, getChildColors } from '../../core
 import { getBreastfeedMinutes } from '../../core/breastfeed.service';
 import { formatDayAndTime, formatDayHeading, formatTime, getStartOfDayMs } from '../../core/time';
 import { ChildRow, SleepEntryRow, TimelineEntryRow } from '../../database/database-rows';
+import { RailStretch } from './rail-stretch';
 import { TimelineEntry } from './timeline-entry';
 import {
   SleepLane,
@@ -44,6 +45,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
     IonList,
     IonListHeader,
     IonNote,
+    RailStretch,
     TimelineEntry,
   ],
   templateUrl: './timeline.html',
@@ -92,18 +94,30 @@ export class Timeline {
         entry.sleeps ? [{ ...entry, sleeps: entry.sleeps }] : [],
     );
     const nowMs: number = Date.now();
-    const rows: TimelineRow[] = entries.flatMap((entry: TimelineEntryRow) =>
-      toTimelineRows(
-        entry,
-        children,
-        previousVisitMs,
-        startOfTodayMs,
-        memberNamesByUserId,
+    const rows: TimelineRow[] = entries
+      .flatMap((entry: TimelineEntryRow) =>
+        toTimelineRows(
+          entry,
+          children,
+          previousVisitMs,
+          startOfTodayMs,
+          memberNamesByUserId,
+          nowMs,
+        ),
+      )
+      .sort((a: TimelineRow, b: TimelineRow) => b.happenedAtMs - a.happenedAtMs);
+    // Each line's lanes come from the lines next to it, so a lane runs unbroken from line to line.
+    return rows.map((row: TimelineRow, index: number): TimelineRow => ({
+      ...row,
+      sleepLanes: getSleepLanes(
+        rows[index - 1]?.happenedAtMs ?? nowMs,
+        row.happenedAtMs,
+        rows[index + 1]?.happenedAtMs ?? null,
         sleepEntries,
+        children,
         nowMs,
       ),
-    );
-    return rows.sort((a: TimelineRow, b: TimelineRow) => b.happenedAtMs - a.happenedAtMs);
+    }));
   });
   protected readonly daysSinceLastCheck: Signal<TimelineDay[]> = computed(() =>
     groupByDay(this.rows().filter((row: TimelineRow) => row.isNew)),
@@ -143,7 +157,6 @@ function toTimelineRows(
   previousVisitMs: number | null,
   startOfTodayMs: number,
   memberNamesByUserId: Record<string, string>,
-  sleepEntries: SleepEntryRow[],
   nowMs: number,
 ): TimelineRow[] {
   // "New" = happened OR was logged after this device last looked (catches back-dated entries too).
@@ -164,7 +177,7 @@ function toTimelineRows(
     note: entry.note,
     loggedBy,
     gapAboveText: null,
-    sleepLanes: getSleepLanes(happenedAtMs, sleepEntries, children, nowMs),
+    sleepLanes: [],
   };
   // A bottle, breastfeed, diaper or sleep entry is saved with its kind's row in one transaction
   // (save_bottles, save_breastfeed, save_diaper_changes, save_sleeps), so a missing one means the
@@ -231,7 +244,6 @@ function toTimelineRows(
         dayText: formatDayHeading(endedAt, startOfTodayMs),
         isNew: previousVisitMs !== null && wokeUpAtMs > previousVisitMs,
         note: null,
-        sleepLanes: getSleepLanes(wokeUpAtMs, sleepEntries, children, nowMs),
         isWakeUp: true,
       };
       return [wakeUpLine, fellAsleepLine];
@@ -240,11 +252,15 @@ function toTimelineRows(
 }
 
 /**
- * Each baby's sleep lane at a moment, in household order. A sleep covers [fell asleep, woke up],
- * or up to now while it's running. Above is just after the moment, below is just before it.
+ * Each baby's sleep lane on a line, in household order: the top half is whether they slept from
+ * this line up to the line above (or now), the bottom half from the line below up to this one. Times
+ * are to the minute, as the lines show them, so babies who fell asleep in the same minute get lanes
+ * that start together.
  */
 function getSleepLanes(
+  aboveMs: number,
   timeMs: number,
+  belowMs: number | null,
   sleepEntries: SleepEntryRow[],
   children: ChildRow[],
   nowMs: number,
@@ -253,17 +269,50 @@ function getSleepLanes(
     const childSleeps: SleepEntryRow[] = sleepEntries.filter(
       (sleepEntry: SleepEntryRow) => sleepEntry.sleeps.child_id === child.id,
     );
-    let isAsleepAbove: boolean = false;
-    let isAsleepBelow: boolean = false;
-    for (const sleepEntry of childSleeps) {
-      const fellAsleepAtMs: number = Date.parse(sleepEntry.happened_at);
-      const endedAt: string | null = sleepEntry.sleeps.ended_at;
-      const endMs: number = endedAt === null ? nowMs : Date.parse(endedAt);
-      if (fellAsleepAtMs <= timeMs && timeMs < endMs) isAsleepAbove = true;
-      if (fellAsleepAtMs < timeMs && timeMs <= endMs) isAsleepBelow = true;
-    }
-    return { color: getChildColors(child, index).color, isAsleepAbove, isAsleepBelow };
+    return {
+      color: getChildColors(child, index).color,
+      isAsleepAbove: isAsleepBetween(childSleeps, timeMs, aboveMs, nowMs),
+      // The oldest line loaded: asleep just before it.
+      isAsleepBelow:
+        belowMs === null
+          ? isAsleepJustBefore(childSleeps, timeMs, nowMs)
+          : isAsleepBetween(childSleeps, belowMs, timeMs, nowMs),
+    };
   });
+}
+
+/** Asleep the whole time from `fromMs` to `toMs` (or just after `fromMs` when they're the same minute). */
+function isAsleepBetween(
+  sleeps: SleepEntryRow[],
+  fromMs: number,
+  toMs: number,
+  nowMs: number,
+): boolean {
+  const from: number = toMinute(fromMs);
+  const to: number = toMinute(toMs);
+  return sleeps.some((sleep: SleepEntryRow) => {
+    const fellAsleep: number = toMinute(Date.parse(sleep.happened_at));
+    const end: number = toMinute(getSleepEndMs(sleep, nowMs));
+    return fellAsleep <= from && end > from && end >= to;
+  });
+}
+
+function isAsleepJustBefore(sleeps: SleepEntryRow[], timeMs: number, nowMs: number): boolean {
+  const time: number = toMinute(timeMs);
+  return sleeps.some(
+    (sleep: SleepEntryRow) =>
+      toMinute(Date.parse(sleep.happened_at)) < time &&
+      toMinute(getSleepEndMs(sleep, nowMs)) >= time,
+  );
+}
+
+/** When it ended, or now while it's still going. */
+function getSleepEndMs(sleep: SleepEntryRow, nowMs: number): number {
+  return sleep.sleeps.ended_at === null ? nowMs : Date.parse(sleep.sleeps.ended_at);
+}
+
+function toMinute(ms: number): number {
+  return Math.floor(ms / 60_000);
 }
 
 /** The baby an entry is for: their name and color ("?" and grey if they're not loaded). */
