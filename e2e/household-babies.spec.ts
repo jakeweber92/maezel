@@ -132,7 +132,7 @@ test('removing a baby takes away their card and their entries', async ({ page })
   await expect(page.getByText('Baby A: 3 oz breast milk')).toBeVisible();
 });
 
-test("four babies' bottles each land on their own line", async ({ page }) => {
+test("four babies' bottles each get their own row", async ({ page }) => {
   await addBabies(page, 2);
 
   let sheet: Locator = await openAddSheet(page, 'Bottle');
@@ -164,7 +164,7 @@ test("four babies' bottles each land on their own line", async ({ page }) => {
   await expect(page.getByText(/^Baby D:/)).toHaveCount(2);
 });
 
-test("four babies' diapers each land on their own line", async ({ page }) => {
+test("four babies' diapers each get their own row", async ({ page }) => {
   await addBabies(page, 2);
 
   // Every baby starts left out with nothing picked. Switching Baby A on isn't enough to save until
@@ -188,7 +188,7 @@ test("four babies' diapers each land on their own line", async ({ page }) => {
   await expect(page.getByText('Dirty none')).toHaveCount(2);
 });
 
-test("four babies' breastfeeds each land on their own line", async ({ page }) => {
+test("four babies' breastfeeds each get their own row", async ({ page }) => {
   await addBabies(page, 2);
 
   const sheet: Locator = await openAddSheet(page, 'Breast');
@@ -243,7 +243,7 @@ test("Start all and Pause all control all four, and one baby's × takes only the
   }
 });
 
-test("four babies' sleeps each land on their own line", async ({ page }) => {
+test("four babies' sleeps each get their own row", async ({ page }) => {
   await addBabies(page, 2);
   const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
 
