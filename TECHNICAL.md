@@ -295,12 +295,10 @@ while I was asleep?"
     its `kind`. Checking `kind` tells TypeScript which one a row is. A line's `babies` holds one item
     per baby, in household order: the entry's `id` (for Delete), the baby, and its kind's details.
     The entry (`timeline-entry`) is the frame every kind shares: time, rail, gap and swipe to
-    Delete. Its text is the kind's own body (`bottle-feed-entry-body.ts`,
-    `breastfeed-entry-body.ts`, `diaper-change-entry-body.ts`, `note-entry-body.ts`,
-    `sleep-entry-body.ts`), which lays out its own line and who logged it, drawn the same for every
-    kind by `BabyLines` and `LoggedBy`. A new kind
-    (e.g. pumping) is a new interface, case and body, and the exhaustive `switch` in
-    `toTimelineRow` won't compile until it's handled.
+    Delete. Its text is a row per baby (`getBabyLines` in `timeline-entry.ts`, drawn by
+    `BabyLines` with `LoggedBy`), or for a note, `note-entry-body.ts`. A new kind (e.g. pumping) is
+    a new interface and a case in `toTimelineRow` and `getBabyLines`, and their exhaustive `switch`es
+    won't compile until it's handled.
 - **Delete:** swipe a line left (Ionic's `ion-item-sliding`) to show its Delete, then confirm
   ("Delete Baby A and Baby B's bottles at 6:48 AM?"). It deletes every entry on the line
   (`deleteTimelineEntries`), which cascades to their bottle, breastfeed, diaper, sleep or

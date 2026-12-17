@@ -39,8 +39,8 @@ import { personCircleOutline } from 'ionicons/icons';
 import { Timeline } from './timeline/timeline';
 
 /**
- * The home page: lays out the running banners (Breastfeeding, Sleeping), the baby cards, timeline, the Add sheet and the Profile (opened
- * from the header).
+ * The home page: lays out the running banners (Breastfeeding, Sleeping), the baby cards, the
+ * timeline, the Add sheet and the Profile (opened from the header).
  * It loads the household and feeds, starts live sync, and when it goes away (sign-out, here or
  * from another device) stops live sync and clears the state, since those services are global.
  */

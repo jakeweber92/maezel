@@ -116,7 +116,7 @@ At most one sleep is going per baby.
 | 1 | Who's asleep right now? | Look at the baby cards | "Asleep 40m ●" in the baby's color, or "Awake 1h 5m" | No end-to-end test yet |
 | 2 | Baby A just went down | Sleep tab, Start Sleep on Baby A | Baby A's card counts the time asleep; the timeline shows "Baby A: Fell asleep" | No end-to-end test yet |
 | 3 | Both went down at once | Start Both | Each baby has their own sleep going | No end-to-end test yet |
-| 4 | Baby B woke up, Baby A is still asleep | End Sleep on Baby B | Only Baby B's sleep ends: "Baby B: Woke up", "Slept 1h 40m" under it | No end-to-end test yet |
+| 4 | Baby B woke up, Baby A is still asleep | End Sleep on Baby B | Only Baby B's sleep ends: "Baby B: Woke up (1h 40m)" | No end-to-end test yet |
 | 5 | Both are up | End Both | Every baby's sleep ends | No end-to-end test yet |
 | 6 | Forgot to log a nap: 1:00 to 2:30 | Pick Fell asleep 1:00 (it starts), pick Woke up 2:30, then End Sleep | One finished sleep at those times | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | 7 | Both phones tap Start Sleep for the same baby | Either phone | One sleep, not two | No end-to-end test yet |

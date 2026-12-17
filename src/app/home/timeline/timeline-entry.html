@@ -48,24 +48,12 @@
         </span>
       </span>
     </div>
-    <!-- The text is the entry's kind's own body: it lays out its line, note and who logged it. -->
+    <!-- The text: a row per baby with who logged it, or a note. -->
     <ion-label class="ion-text-wrap my-2">
-      @switch (entry.kind) {
-        @case ('bottle') {
-          <app-bottle-feed-entry-body [row]="entry" />
-        }
-        @case ('breast') {
-          <app-breastfeed-entry-body [row]="entry" />
-        }
-        @case ('diaper') {
-          <app-diaper-change-entry-body [row]="entry" />
-        }
-        @case ('sleep') {
-          <app-sleep-entry-body [row]="entry" />
-        }
-        @case ('note') {
-          <app-note-entry-body [row]="entry" />
-        }
+      @if (entry.kind === 'note') {
+        <app-note-entry-body [row]="entry" />
+      } @else {
+        <app-baby-lines [babyLines]="babyLines()" [loggedBy]="entry.loggedBy" />
       }
     </ion-label>
   </ion-item>
