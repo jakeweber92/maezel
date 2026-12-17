@@ -4,6 +4,13 @@
       <ion-label>Time</ion-label>
       <app-date-time-picker slot="end" title="Time" [formField]="noteForm.happenedAt" />
     </ion-item>
+    @if (hasSeveralBabies) {
+      @for (child of noteForm.children; track $index; let index = $index) {
+        <ion-item>
+          <ion-checkbox [formField]="child.isIncluded">{{ children[index].name }}</ion-checkbox>
+        </ion-item>
+      }
+    }
     <ion-item>
       <ion-textarea
         aria-label="Note"

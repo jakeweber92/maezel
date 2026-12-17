@@ -17,8 +17,8 @@ const PEE_CONTENTS: DiaperContents[] = ['pee', 'both'];
 const POOP_CONTENTS: DiaperContents[] = ['poop', 'both'];
 
 /**
- * The finished timeline entries (bottles, breastfeeds, diaper changes and notes), newest first, a
- * page at a time; saves bottles, diaper changes and notes.
+ * The finished timeline entries (bottles, breastfeeds, diaper changes, sleeps and notes), newest
+ * first, a page at a time; saves bottles, diaper changes and notes, and deletes entries.
  */
 // TODO(offline): writes go straight to Supabase and fail without signal.
 @Injectable({ providedIn: 'root' })
@@ -75,7 +75,10 @@ export class TimelineService implements SaveState, HouseholdFeature {
       ] = await Promise.all([
         this.supabase
           .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', { count: 'exact' })
+          .select(
+            '*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*), note_children(*)',
+            { count: 'exact' },
+          )
           .eq('household_id', householdId)
           .order('happened_at', { ascending: false })
           .order('id')
@@ -111,7 +114,10 @@ export class TimelineService implements SaveState, HouseholdFeature {
     try {
       const result: PostgrestSingleResponse<TimelineEntryRow[]> = await this.supabase
         .from('timeline_entries')
-        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', { count: 'exact' })
+        .select(
+          '*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*), note_children(*)',
+          { count: 'exact' },
+        )
         .eq('household_id', householdId)
         .order('happened_at', { ascending: false })
         .order('id')
@@ -192,25 +198,27 @@ export class TimelineService implements SaveState, HouseholdFeature {
     });
   }
 
-  saveNote(happenedAt: Date, text: string): Promise<boolean> {
+  /** A note, for these babies (none: for the whole household). */
+  saveNote(happenedAt: Date, text: string, childIds: string[]): Promise<boolean> {
     return this.runSave(async () => {
       const householdId: string | null = this.householdService.householdId();
       if (!householdId) throw new Error('Not loaded yet');
       getDataOrThrow(
-        await this.supabase.from('timeline_entries').insert({
+        await this.supabase.rpc('save_note', {
           household_id: householdId,
-          kind: 'note',
           happened_at: happenedAt.toISOString(),
-          note: toNullIfBlank(text),
+          text,
+          child_ids: childIds,
         }),
       );
     });
   }
 
-  deleteTimelineEntry(timelineEntryId: string): Promise<boolean> {
+  /** Deletes these entries (every baby's entry on one timeline line). */
+  deleteTimelineEntries(timelineEntryIds: string[]): Promise<boolean> {
     return this.runSave(async () => {
       getDataOrThrow(
-        await this.supabase.from('timeline_entries').delete().eq('id', timelineEntryId),
+        await this.supabase.from('timeline_entries').delete().in('id', timelineEntryIds),
       );
     });
   }
@@ -250,7 +258,9 @@ export class TimelineService implements SaveState, HouseholdFeature {
       await Promise.all([
         this.supabase
           .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
+          .select(
+            '*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*), note_children(*)',
+          )
           .eq('child_id', childId)
           .in('kind', ['bottle', 'breast'])
           .order('happened_at', { ascending: false })
@@ -258,7 +268,9 @@ export class TimelineService implements SaveState, HouseholdFeature {
           .then(getDataOrThrow),
         this.supabase
           .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
+          .select(
+            '*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*), note_children(*)',
+          )
           .eq('child_id', childId)
           .eq('kind', 'bottle')
           .order('happened_at', { ascending: false })
@@ -282,7 +294,9 @@ export class TimelineService implements SaveState, HouseholdFeature {
     return getDataOrThrow(
       await this.supabase
         .from('timeline_entries')
-        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
+        .select(
+          '*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*), note_children(*)',
+        )
         .eq('child_id', childId)
         .in('diaper_changes.contents', contents)
         .not('diaper_changes', 'is', null)
@@ -298,8 +312,4 @@ export class TimelineService implements SaveState, HouseholdFeature {
 
 function isFinishedEntry(row: TimelineEntryRow): boolean {
   return !row.breastfeeds || row.breastfeeds.ended_at !== null;
-}
-
-function toNullIfBlank(text: string): string | null {
-  return text.trim() || null;
 }

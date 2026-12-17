@@ -8,13 +8,17 @@ export type BottleFeedRow = Tables<'bottle_feeds'>;
 export type BreastfeedRow = Tables<'breastfeeds'>;
 export type DiaperChangeRow = Tables<'diaper_changes'>;
 export type SleepRow = Tables<'sleeps'>;
+/** A baby a note is for. */
+export type NoteChildRow = Tables<'note_children'>;
 
-/** select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)') */
+/** select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*), note_children(*)') */
 export type TimelineEntryRow = Tables<'timeline_entries'> & {
   bottle_feeds: BottleFeedRow | null;
   breastfeeds: BreastfeedRow | null;
   diaper_changes: DiaperChangeRow | null;
   sleeps: SleepRow | null;
+  /** A note's babies; empty for a note for the whole household, and for every other kind. */
+  note_children: NoteChildRow[];
 };
 
 /** select('*, breastfeeds!inner(*)') */

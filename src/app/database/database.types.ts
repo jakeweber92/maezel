@@ -1,6 +1,26 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       account_settings: {
@@ -255,6 +275,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      note_children: {
+        Row: {
+          child_id: string;
+          household_id: string;
+          kind: Database['public']['Enums']['timeline_entry_kind'];
+          timeline_entry_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          child_id: string;
+          household_id: string;
+          kind?: Database['public']['Enums']['timeline_entry_kind'];
+          timeline_entry_id: string;
+        };
+        Update: {
+          child_id?: string;
+          household_id?: string;
+          kind?: Database['public']['Enums']['timeline_entry_kind'];
+          timeline_entry_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'note_children_child_fkey';
+            columns: ['child_id', 'household_id'];
+            isOneToOne: false;
+            referencedRelation: 'children';
+            referencedColumns: ['id', 'household_id'];
+          },
+          {
+            foreignKeyName: 'note_children_timeline_entry_fkey';
+            columns: ['timeline_entry_id', 'household_id', 'kind'];
+            isOneToOne: false;
+            referencedRelation: 'timeline_entries';
+            referencedColumns: ['id', 'household_id', 'kind'];
+          },
+        ];
+      };
       sleeps: {
         Row: {
           child_id: string;
@@ -383,6 +440,10 @@ export type Database = {
           code: string;
           expires_at: string;
         }[];
+      };
+      save_note: {
+        Args: { child_ids: string[]; happened_at: string; household_id: string; text: string };
+        Returns: undefined;
       };
       save_sleeps: {
         Args: { child_ids: string[]; fell_asleep_at: string; woke_up_at?: string };
@@ -517,6 +578,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       appearance: ['system', 'light', 'dark'],

@@ -20,7 +20,7 @@ import { NoteEntryBody } from './note-entry-body';
 import { SleepEntryBody } from './sleep-entry-body';
 import { RailStretch } from './rail-stretch';
 import { SleepLanes } from './sleep-lanes';
-import { TimelineRow } from './timeline.model';
+import { TimelineBaby, TimelineRow } from './timeline.model';
 
 /**
  * One timeline entry, as an Ionic list item. The entry is the frame every kind shares: its time,
@@ -59,12 +59,29 @@ export class TimelineEntry {
   /** Delete was tapped (after swiping the entry left). The timeline asks "Are you sure?". */
   readonly deleteRequested: OutputEmitterRef<void> = output<void>();
 
-  /** The dot on the rail: hollow grey for a note, hollow in the baby's color for falling asleep. */
-  protected readonly dotClass: Signal<string> = computed(() => {
+  /**
+   * The dot on the rail, in the line's babies' colors, split in equal slices when there are several
+   * (grey for a note for the whole household).
+   */
+  protected readonly dotBackground: Signal<string> = computed(() => {
     const row: TimelineRow = this.row();
-    if (row.kind === 'note') return 'border-2 border-muted bg-card';
-    if (row.kind === 'sleep' && !row.isWakeUp) return 'border-2 border-child bg-card';
-    return 'bg-child';
+    const babies: TimelineBaby[] =
+      row.kind === 'note' ? row.babies : row.babies.map(({ baby }: { baby: TimelineBaby }) => baby);
+    const colors: string[] = babies.map((baby: TimelineBaby) => baby.color);
+    if (colors.length === 0) return 'var(--muted)';
+    if (colors.length === 1) return colors[0];
+    const slicePercent: number = 100 / colors.length;
+    const slices: string[] = colors.map(
+      (color: string, index: number) =>
+        `${color} ${index * slicePercent}% ${(index + 1) * slicePercent}%`,
+    );
+    return `conic-gradient(${slices.join(', ')})`;
+  });
+
+  /** A hollow dot for a note and for falling asleep. */
+  protected readonly isDotHollow: Signal<boolean> = computed(() => {
+    const row: TimelineRow = this.row();
+    return row.kind === 'note' || (row.kind === 'sleep' && !row.isWakeUp);
   });
 
   /** Slides the entry back closed, then asks for the delete. */

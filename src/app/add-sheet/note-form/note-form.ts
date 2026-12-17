@@ -9,31 +9,56 @@ import {
   SchemaPathTree,
   validate,
 } from '@angular/forms/signals';
+import { IonCheckbox } from '@ionic/angular/ion-checkbox';
 import { IonTextarea } from '@ionic/angular/ion-textarea';
+import { HouseholdService } from '../../core/household.service';
 import { TimelineService } from '../../core/timeline.service';
 import { toDateTimeValue } from '../../core/time';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
-import { NoteFormModel } from './note-form.model';
+import { ChildRow } from '../../database/database-rows';
+import { NoteChildModel, NoteFormModel } from './note-form.model';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
 
-/** Note only: a timestamped note with no feed. */
+/**
+ * A timestamped note with no feed. With several babies, a checkbox per baby says who it's for;
+ * none checked, it's for the whole household.
+ */
 @Component({
   selector: 'app-note-form',
-  imports: [DateTimePicker, FormField, FormRoot, IonTextarea, SaveBar, IonItem, IonLabel, IonList],
+  imports: [
+    DateTimePicker,
+    FormField,
+    FormRoot,
+    IonCheckbox,
+    IonTextarea,
+    SaveBar,
+    IonItem,
+    IonLabel,
+    IonList,
+  ],
   templateUrl: './note-form.html',
 })
 export class NoteForm {
+  private readonly householdService: HouseholdService = inject(HouseholdService);
   private readonly timelineService: TimelineService = inject(TimelineService);
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
+
+  // Built once when the form opens (the Add button is disabled until data has loaded).
+  protected readonly children: ChildRow[] = this.householdService.children();
+  protected readonly hasSeveralBabies: boolean = this.children.length > 1;
 
   /** The form's data. Signal Forms reads and writes this signal as the user edits. */
   private readonly model: WritableSignal<NoteFormModel> = signal<NoteFormModel>({
     happenedAt: toDateTimeValue(new Date()),
     text: '',
+    children: this.children.map((child: ChildRow): NoteChildModel => ({
+      childId: child.id,
+      isIncluded: false,
+    })),
   });
 
   /** The Signal Form over `model`: validation, plus what Save does (runs only when valid). */
@@ -48,8 +73,13 @@ export class NoteForm {
   );
 
   private async save(): Promise<void> {
-    const { happenedAt, text }: NoteFormModel = this.model();
+    const { happenedAt, text, children }: NoteFormModel = this.model();
+    const childIds: string[] = children
+      .filter((child: NoteChildModel) => child.isIncluded)
+      .map((child: NoteChildModel) => child.childId);
     // On failure the sheet stays open and shows timelineService.error in a toast.
-    if (await this.timelineService.saveNote(new Date(happenedAt), text)) this.saved.emit();
+    if (await this.timelineService.saveNote(new Date(happenedAt), text, childIds)) {
+      this.saved.emit();
+    }
   }
 }
