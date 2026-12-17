@@ -12,7 +12,11 @@
     <ion-list [inset]="true">
       @for (day of daysSinceLastCheck(); track day.dayText) {
         <ion-item-group>
-          <ion-item-divider role="heading" aria-level="3">
+          <ion-item-divider
+            role="heading"
+            aria-level="3"
+            class="[--inner-padding-end:0.5rem] [--padding-start:0.5rem]"
+          >
             <app-rail-stretch
               slot="start"
               [lanes]="hasSleepLanes() ? day.rows[0].sleepLanes : null"
@@ -42,7 +46,11 @@
   <ion-list [inset]="true">
     @for (day of daysBeforeLastCheck(); track day.dayText) {
       <ion-item-group>
-        <ion-item-divider role="heading" aria-level="3">
+        <ion-item-divider
+          role="heading"
+          aria-level="3"
+          class="[--inner-padding-end:0.5rem] [--padding-start:0.5rem]"
+        >
           <app-rail-stretch
             slot="start"
             [lanes]="hasSleepLanes() ? day.rows[0].sleepLanes : null"

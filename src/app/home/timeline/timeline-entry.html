@@ -8,7 +8,10 @@
   <!-- The gap since the entry above: a dashed stretch of the rail, labelled beside it, where the
        entries' text goes. Muted and italic, so it doesn't read as an entry; the time column stays
        empty. -->
-  <ion-item lines="none" class="[--min-height:0]">
+  <ion-item
+    lines="none"
+    class="[--inner-padding-end:0.5rem] [--min-height:0] [--padding-start:0.5rem]"
+  >
     <app-rail-stretch
       slot="start"
       [lanes]="hasSleepLanes() ? entry.sleepLanes : null"
@@ -18,10 +21,13 @@
   </ion-item>
 }
 <ion-item-sliding #sliding>
-  <ion-item lines="none" class="[--min-height:2.5rem]">
+  <ion-item
+    lines="none"
+    class="[--inner-padding-end:0.5rem] [--min-height:2.5rem] [--padding-start:0.5rem]"
+  >
     <!-- The time and the dot sit in the middle of the line's text, between a line's babies' rows. -->
     <div slot="start" class="my-0 me-2 flex self-stretch">
-      <ion-note class="w-16 self-center text-end text-xs tabular-nums">{{
+      <ion-note class="w-14 self-center text-end text-xs tabular-nums">{{
         entry.timeText
       }}</ion-note>
       @if (hasSleepLanes()) {

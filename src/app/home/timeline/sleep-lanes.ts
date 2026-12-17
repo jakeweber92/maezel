@@ -20,7 +20,7 @@ import { SleepLane } from './timeline.model';
       </span>
     }
   `,
-  host: { class: 'ms-2 flex gap-0.75', 'aria-hidden': 'true' },
+  host: { class: 'ms-1 flex gap-0.75', 'aria-hidden': 'true' },
 })
 export class SleepLanes {
   readonly lanes: InputSignal<SleepLane[]> = input.required<SleepLane[]>();
