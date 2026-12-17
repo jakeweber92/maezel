@@ -34,8 +34,9 @@
         <app-sleep-lanes [lanes]="entry.sleepLanes" part="line" />
       }
       <!-- The rail, with the dot in the line's babies' colors on it (hollow for a note and for falling
-           asleep: the inner circle, in the item's color, leaves a 2px ring). The ring around it, in
-           the item's color, leaves a little space between the dot and the rail. -->
+           asleep: the inner circle, in the item's color, leaves a 3px ring, thick enough to show
+           both colors of a split dot). The ring around it, in the item's color, leaves a little
+           space between the dot and the rail. -->
       <span class="relative flex w-6 items-center justify-center">
         <span class="absolute inset-y-0 border-s-2 border-line"></span>
         <span
@@ -43,7 +44,7 @@
           [style.background]="dotBackground()"
         >
           @if (isDotHollow()) {
-            <span class="absolute inset-0.5 rounded-full bg-card"></span>
+            <span class="absolute inset-[3px] rounded-full bg-card"></span>
           }
         </span>
       </span>
