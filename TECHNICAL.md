@@ -274,13 +274,14 @@ while I was asleep?"
   a dot per line, in the line's babies' colors (split in equal slices for several), hollow for a
   note or falling asleep (grey for a household note). The time and the dot sit in the middle of the
   line's text. The text is a row per baby, "Baby A: 3 oz formula" (the name in the baby's color),
-  with a muted row under it when there's more ("Slept 1h 24m"), and " · <name>" of who logged it
-  after the first row (`BabyLines`; `household_members.display_name` / `timeline_entries.created_by`). A note shows the babies it's
+  and a muted detail after it when there's one ("Woke up (1h 24m)"). " · <name>" of who logged it
+  follows a single row; beside several rows it sits in the middle of them, or under them when
+  there's no room (`BabyLines`; `household_members.display_name` / `timeline_entries.created_by`). A note shows the babies it's
   for, then the note in italics. A gap of an hour or more since the line above shows as "~2 hours"
   in the time column, on a dashed stretch of the rail.
-  - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot, with "Asleep 40m" under it
-    while they're still asleep) at its start, and "Baby A: Woke up" (with "Slept 1h 40m" under it)
-    at its end. A wake-up counts as new in "Since you last
+  - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot) at its start, and
+    "Baby A: Woke up (1h 40m)", with how long they slept, at its end. How long a sleep has been going
+    is on the Sleeping banner and the baby card. A wake-up counts as new in "Since you last
     checked". Deleting either line deletes the sleep.
   - **Sleep lanes:** a thin column per baby beside the rail, filled while that baby was asleep.
     They're drawn only when the loaded entries include a sleep. Each line works out its piece from

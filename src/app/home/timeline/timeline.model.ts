@@ -98,11 +98,11 @@ export type TimelineRow =
   | DiaperChangeTimelineRow
   | SleepTimelineRow;
 
-/** One baby's row of a line's text: "Baby A: Woke up", with "Slept 1h 24m" under it. */
+/** One baby's row of a line's text: "Baby A: Woke up (1h 24m)". */
 export interface BabyLine {
   baby: TimelineBaby;
   text: string;
-  /** The muted row under it, if any. */
+  /** Muted, in brackets after the text ("1h 24m"), if any. */
   detail: string | null;
 }
 
