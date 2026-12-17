@@ -283,10 +283,10 @@ while I was asleep?"
     is on the Sleeping banner and the baby card. A wake-up counts as new in "Since you last
     checked". Deleting either line deletes the sleep.
   - **Sleep lanes:** a thin column per baby beside the rail, filled while that baby was asleep.
-    They're drawn only when the loaded entries include a sleep. Each line works out its piece from
-    the lines next to it (asleep from the line below up to this one, and from this one up to the
-    line above), to the minute, so pieces join into one bar. Twins who fall asleep or wake up in the
-    same minute share a line, so their lanes start or end together. Gap lines and day headings carry the lanes and the rail too
+    They're drawn only when the loaded entries include a sleep. Going up from the oldest line
+    (`addSleepLanes`), a baby's lane fills from their Fell asleep line to their Woke up line, or up
+    to now while the sleep is going, so it starts and ends exactly at those dots, whatever else
+    happened in the same minute. Gap lines and day headings carry the lanes and the rail too
     (`rail-stretch.ts`), so a night's sleep runs straight through "Yesterday". A gap line adds
     "· both asleep" when every baby was asleep across it.
   - **Rows by kind** (`timeline/timeline.model.ts`): `TimelineRow` is a union of one interface per

@@ -84,6 +84,8 @@ export interface SleepTimelineRow extends TimelineRowBase {
 
 export interface SleepTimelineBaby {
   id: string;
+  /** Which baby's sleep lane it fills. */
+  childId: string;
   baby: TimelineBaby;
   fellAsleepAtMs: number;
   /** Null while they're still asleep. */
