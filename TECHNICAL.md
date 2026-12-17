@@ -222,9 +222,13 @@ while I was asleep?"
   toast above every modal, so it also shows over the add sheet and the Profile and its pages. OK,
   or 6 seconds, dismisses it and clears the error (`clearError()`). Offline at startup, the
   loading ends anyway: the screen shows what it has, with the toast; pull to refresh tries again.
-- **Running breastfeed banner:** shown while any baby has a breastfeed going (`hasRunningBreastfeed`). One line per child, e.g.
-  `Baby A 12:03 ●` (● means that child's timer is running). Tapping it opens the add sheet on the
-  Breast tab.
+- **Running banners** (`running-banner/`, one component given a title and its lines; `Home` works
+  out the lines):
+  - **Breastfeeding**, while any baby has a breastfeed going: one line per feeding child, e.g.
+    `Baby A 12:03 ●` (● means that child's timer is running). Tapping it opens the Breast tab.
+  - **Sleeping**, while any baby is asleep: one line per sleeping child, e.g. `Baby B 1h 31m`.
+    Tapping it opens the Sleep tab.
+  - With both going, both banners show, Breastfeeding first.
 - **Baby cards** (`baby-cards/`): one per child, under their name. Under a small "Since last"
   caption, a table of Feed, Wet and Dirty, each with the time since in bold ("4h 8m", "2d 3h";
   ticks every second via `ClockService.nowMs`; a "both" change counts for Wet and Dirty), or

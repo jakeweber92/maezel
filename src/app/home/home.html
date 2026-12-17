@@ -15,8 +15,19 @@
   </ion-refresher>
 
   <main class="page ion-padding-top">
-    @if (breastfeedService.hasRunningBreastfeed()) {
-      <app-running-banner (opened)="openAddSheet('breast')" />
+    @if (breastfeedingLines().length) {
+      <app-running-banner
+        title="Breastfeeding"
+        [lines]="breastfeedingLines()"
+        (opened)="openAddSheet('breast')"
+      />
+    }
+    @if (sleepingLines().length) {
+      <app-running-banner
+        title="Sleeping"
+        [lines]="sleepingLines()"
+        (opened)="openAddSheet('sleep')"
+      />
     }
 
     @if (isLoading()) {

@@ -87,6 +87,25 @@ test.describe('on one phone', () => {
     await expect(page.getByText(/^Asleep\s*[678]m\s*●$/)).toBeVisible();
   });
 
+  test('a Sleeping banner shows while a baby sleeps, and opens the Sleep tab', async ({ page }) => {
+    const banner: Locator = page.getByRole('button', { name: /Sleeping/ });
+    await expect(banner).toHaveCount(0);
+
+    const sheet: Locator = await openAddSheet(page, 'Sleep');
+    await childCard(sheet, 'Baby A').getByRole('button', { name: 'Start Sleep' }).click();
+    await closeSheet(sheet);
+    await expect(banner).toHaveAccessibleName(/Baby A/);
+    await expect(banner).not.toHaveAccessibleName(/Baby B/);
+
+    await banner.click();
+    await expect(sheet.getByRole('tab', { name: 'Sleep', selected: true })).toBeVisible();
+    await childCard(sheet, 'Baby A')
+      .getByRole('button', { name: 'End Sleep', exact: true })
+      .click();
+    await closeSheet(sheet);
+    await expect(banner).toHaveCount(0);
+  });
+
   test('Start Both, then End Both, updates both babies', async ({ page }) => {
     const sheet: Locator = await openAddSheet(page, 'Sleep');
     const babyA: Locator = childCard(sheet, 'Baby A');
