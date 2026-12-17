@@ -275,8 +275,7 @@ while I was asleep?"
   note or falling asleep (grey for a household note). The time and the dot sit in the middle of the
   line's text. The text is a row per baby, "Baby A: 3 oz formula" (the name in the baby's color),
   and a muted detail after it when there's one ("Woke up (1h 24m)"). " · <name>" of who logged it
-  follows a single row; beside several rows it sits in the middle of them, or under them when
-  there's no room (`BabyLines`; `household_members.display_name` / `timeline_entries.created_by`). A note shows the babies it's
+  sits beside the rows, in the middle of them, or under them when there's no room (`BabyLines`; `household_members.display_name` / `timeline_entries.created_by`). A note shows the babies it's
   for, then the note in italics. A gap of an hour or more since the line above shows as "~2 hours"
   in the time column, on a dashed stretch of the rail.
   - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot) at its start, and
