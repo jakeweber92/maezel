@@ -436,13 +436,19 @@ outside. It stays open when a save fails (the error shows in the toast).
   its stopwatches go back to Start (the saved entries show in the timeline).
 
 ### Sleep (`add-sheet/sleep-form/`)
-- A card per child with Fell asleep and Woke up times and "Start Sleep" (from the picked Fell
-  asleep time, or now). While a baby is asleep (their running sleep in `SleepService`), the card
-  shows the time asleep and "End Sleep", which sets `sleeps.ended_at` (`setSleepsEndedAt`).
-- "Start Both" / "End Both" ("Start All" / "End All" for 3 or 4) do every baby at once.
-- Save logs a sleep after the fact: Fell asleep and Woke up for each included baby
-  (`SleepService.saveSleeps`, the database's `save_sleeps`), each their own entry, all in one
-  transaction.
+- One rule: starting a sleep saves right away; ending one takes a button. There's no Save bar on
+  this tab (the one tab without `SaveBar`): a start can always be fixed or deleted, an end can't
+  be undone.
+- An awake baby's card: Fell asleep "Set time ▾" and "Start Sleep". Start Sleep starts the sleep
+  now; picking a Fell asleep time (Done on the wheels) starts it at that time
+  (`SleepService.saveSleeps`, the database's `save_sleeps`).
+- An asleep baby's card (their running sleep in `SleepService`): Fell asleep (a new pick moves the
+  start right away, `setSleepStartTime`), Woke up "Set time ▾", the time asleep, and "End Sleep".
+  Picking Woke up only fills in the time (the form's one field, checked to be after Fell asleep);
+  End Sleep ends the sleep at it, or now (`setSleepsEndedAt` sets `sleeps.ended_at`).
+- A past nap is the same two steps: pick Fell asleep (it starts), pick Woke up, End Sleep.
+- "Start Both" / "End Both" ("Start All" / "End All" for 3 or 4): Start starts every awake baby now
+  (one `save_sleeps`, all or none); End ends each baby at their picked Woke up time, or now.
 - A partial unique index `sleeps_one_going_per_child` allows **at most one sleep going per baby**
   (`sleeps` repeats the entry's `child_id` for it, like `breastfeeds`). If both phones put the
   same baby to sleep at once, the second `save_sleeps` fails with `23505`, which is taken as done.

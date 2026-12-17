@@ -79,13 +79,12 @@ export class SleepService implements SaveState, HouseholdFeature {
     return latestSleep && latestSleep.sleeps.ended_at === null ? latestSleep : null;
   }
 
-  /** Start Sleep (wokeUpAt null), or a sleep logged after the fact. */
-  saveSleeps(childIds: string[], fellAsleepAt: string, wokeUpAt: string | null): Promise<boolean> {
+  /** Starts a sleep for each of these babies (Start Sleep, Start Both / Start All). */
+  saveSleeps(childIds: string[], fellAsleepAt: string): Promise<boolean> {
     return this.runSave(async () => {
       const { error }: PostgrestSingleResponse<undefined> = await this.supabase.rpc('save_sleeps', {
         fell_asleep_at: new Date(fellAsleepAt).toISOString(),
         child_ids: childIds,
-        woke_up_at: wokeUpAt ? new Date(wokeUpAt).toISOString() : undefined,
       });
       if (error && error.code !== UNIQUE_VIOLATION) throw error;
     });

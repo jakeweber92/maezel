@@ -10,24 +10,14 @@
   </ion-button>
 }
 
-<form class="contents" [formRoot]="sleepForm">
-  <app-child-card-grid [count]="children.length">
-    @for (entry of sleepForm.children; track $index; let index = $index) {
-      <app-sleep-child-card
-        [child]="children[index]"
-        [colors]="getChildColors(children[index], index)"
-        [entry]="entry"
-      />
-    } @empty {
-      <ion-item lines="none"
-        ><ion-label color="medium">No children set up yet.</ion-label></ion-item
-      >
-    }
-  </app-child-card-grid>
-  <div class="grow"></div>
-  <app-save-bar
-    label="Save"
-    [disabled]="sleepForm().invalid() || sleepForm().submitting() || sleepService.isSaving()"
-    [message]="saveBlockedMessage()"
-  />
-</form>
+<app-child-card-grid [count]="children.length">
+  @for (entry of sleepForm.children; track $index; let index = $index) {
+    <app-sleep-child-card
+      [child]="children[index]"
+      [colors]="getChildColors(children[index], index)"
+      [entry]="entry"
+    />
+  } @empty {
+    <ion-item lines="none"><ion-label color="medium">No children set up yet.</ion-label></ion-item>
+  }
+</app-child-card-grid>
