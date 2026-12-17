@@ -272,15 +272,15 @@ while I was asleep?"
   one line (`groupSameMinuteLines` in `timeline.ts`; sleeps also need both falling asleep or both
   waking up), so twins fed together show as one line. The rail is a vertical line down the day with
   a dot per line, in the line's babies' colors (split in equal slices for several), hollow for a
-  note or falling asleep (grey for a household note). The text names the babies in their colors:
-  "Baby A · Baby B: 3 oz formula" when their details match, "Baby A: 3 oz formula · Baby B: 3.5 oz
-  formula" when they don't (`BabiesLineText`), then " · <name>" of who logged it
-  (`household_members.display_name` / `timeline_entries.created_by`). A note shows the babies it's
+  note or falling asleep (grey for a household note). The time and the dot sit in the middle of the
+  line's text. The text is a row per baby, "Baby A: 3 oz formula" (the name in the baby's color),
+  with a muted row under it when there's more ("Slept 1h 24m"), and " · <name>" of who logged it
+  after the first row (`BabyLines`; `household_members.display_name` / `timeline_entries.created_by`). A note shows the babies it's
   for, then the note in italics. A gap of an hour or more since the line above shows as "~2 hours"
   in the time column, on a dashed stretch of the rail.
   - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot, with "Asleep 40m" under it
     while they're still asleep) at its start, and "Baby A: Woke up" (with "Slept 1h 40m" under it)
-    at its end; each baby's time when they differ. A wake-up counts as new in "Since you last
+    at its end. A wake-up counts as new in "Since you last
     checked". Deleting either line deletes the sleep.
   - **Sleep lanes:** a thin column per baby beside the rail, filled while that baby was asleep.
     They're drawn only when the loaded entries include a sleep. Each line works out its piece from
@@ -298,7 +298,7 @@ while I was asleep?"
     Delete. Its text is the kind's own body (`bottle-feed-entry-body.ts`,
     `breastfeed-entry-body.ts`, `diaper-change-entry-body.ts`, `note-entry-body.ts`,
     `sleep-entry-body.ts`), which lays out its own line and who logged it, drawn the same for every
-    kind by `BabiesLineText` and `LoggedBy`. A new kind
+    kind by `BabyLines` and `LoggedBy`. A new kind
     (e.g. pumping) is a new interface, case and body, and the exhaustive `switch` in
     `toTimelineRow` won't compile until it's handled.
 - **Delete:** swipe a line left (Ionic's `ion-item-sliding`) to show its Delete, then confirm

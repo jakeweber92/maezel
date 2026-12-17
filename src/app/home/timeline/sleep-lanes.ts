@@ -3,7 +3,7 @@ import { SleepLane } from './timeline.model';
 
 /**
  * One thin column per baby beside the rail, filled in the baby's color while they're asleep. On a
- * line, the top piece runs down to the dot and the bottom piece from the dot down. On a gap or a
+ * line, the top half runs down to the dot (in the middle of the line) and the bottom half from the dot down. On a gap or a
  * day heading, the whole height shows whether they slept across it.
  */
 @Component({
@@ -12,8 +12,7 @@ import { SleepLane } from './timeline.model';
     @for (lane of lanes(); track $index) {
       <span class="flex w-1 flex-col" [style.--c]="lane.color">
         @if (part() === 'line') {
-          <!-- Down to the middle of the dot (its mt-3.5 plus half its size-2.5). -->
-          <span class="h-[1.1875rem] shrink-0" [class.bg-child]="lane.isAsleepAbove"></span>
+          <span class="flex-1" [class.bg-child]="lane.isAsleepAbove"></span>
           <span class="flex-1" [class.bg-child]="lane.isAsleepBelow"></span>
         } @else {
           <span class="flex-1" [class.bg-child]="lane.isAsleepAbove"></span>

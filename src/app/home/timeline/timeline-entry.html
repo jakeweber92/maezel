@@ -19,19 +19,21 @@
 }
 <ion-item-sliding #sliding>
   <ion-item lines="none" class="[--min-height:2.5rem]">
-    <!-- pt-3 and mt-3.5 line the time and the dot up with the text's first line (the label's my-2). -->
+    <!-- The time and the dot sit in the middle of the line's text, between a line's babies' rows. -->
     <div slot="start" class="my-0 me-2 flex self-stretch">
-      <ion-note class="w-16 pt-3 text-end text-xs tabular-nums">{{ entry.timeText }}</ion-note>
+      <ion-note class="w-16 self-center text-end text-xs tabular-nums">{{
+        entry.timeText
+      }}</ion-note>
       @if (hasSleepLanes()) {
         <app-sleep-lanes [lanes]="entry.sleepLanes" part="line" />
       }
       <!-- The rail, with the dot in the line's babies' colors on it (hollow for a note and for falling
            asleep: the inner circle, in the item's color, leaves a 2px ring). The ring around it, in
            the item's color, leaves a little space between the dot and the rail. -->
-      <span class="relative flex w-6 justify-center">
+      <span class="relative flex w-6 items-center justify-center">
         <span class="absolute inset-y-0 border-s-2 border-line"></span>
         <span
-          class="relative mt-3.5 size-2.5 rounded-full ring-3 ring-card"
+          class="relative size-2.5 rounded-full ring-3 ring-card"
           [style.background]="dotBackground()"
         >
           @if (isDotHollow()) {

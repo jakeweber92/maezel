@@ -98,20 +98,12 @@ export type TimelineRow =
   | DiaperChangeTimelineRow
   | SleepTimelineRow;
 
-/**
- * A piece of a line's text: "Baby A · Baby B: 3 oz formula" when their details match, or one piece
- * per baby ("Baby A: 3 oz formula", "Baby B: 3.5 oz formula") when they don't.
- */
-export interface BabiesText {
-  babies: TimelineBaby[];
-  /** Empty for just the names (a note's babies). */
-  text: string;
-}
-
-/** One baby's piece of a line's text, before matching pieces are put together (getBabiesTexts). */
-export interface BabyText {
+/** One baby's row of a line's text: "Baby A: Woke up", with "Slept 1h 24m" under it. */
+export interface BabyLine {
   baby: TimelineBaby;
   text: string;
+  /** The muted row under it, if any. */
+  detail: string | null;
 }
 
 /** One baby's thin column beside the rail, filled in their color while they're asleep. */
