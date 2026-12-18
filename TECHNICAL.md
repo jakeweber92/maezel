@@ -266,11 +266,16 @@ while I was asleep?"
   feed is its own entry, so two babies fed together show as two lines, each with its own Delete. A gap of an hour or more since the entry above shows as "~2 hours" in the time column,
   on a dashed stretch of the rail.
   - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot, with "Asleep 40m" under it
-    while they're still asleep) at its start, and "Baby A: Woke up · slept 1h 40m" at its end. A
-    wake-up counts as new in "Since you last checked". Deleting either line deletes the sleep.
+    while they're still asleep) at its start, and "Baby A: Woke up" (with "Slept 1h 40m" under it)
+    at its end. A wake-up counts as new in "Since you last checked". Deleting either line deletes
+    the sleep.
   - **Sleep lanes:** a thin column per baby beside the rail, filled while that baby was asleep.
-    They're drawn only when the loaded entries include a sleep. A gap line adds "· both asleep"
-    when every baby was asleep across it.
+    They're drawn only when the loaded entries include a sleep. Each line works out its piece from
+    the lines next to it (asleep from the line below up to this one, and from this one up to the
+    line above), to the minute, so pieces join into one bar. Twins who fall asleep or wake up in the
+    same minute get lanes that start or end together, across both of their lines. Gap lines and day headings carry the lanes and the rail too
+    (`rail-stretch.ts`), so a night's sleep runs straight through "Yesterday". A gap line adds
+    "· both asleep" when every baby was asleep across it.
   - **Rows by kind** (`timeline/timeline.model.ts`): `TimelineRow` is a union of one interface per
     kind (`NoteTimelineRow`, `BottleFeedTimelineRow`, `BreastfeedTimelineRow`,
     `DiaperChangeTimelineRow`, and the sleep rows), each extending

@@ -78,9 +78,9 @@ export type TimelineRow =
 /** One baby's thin column beside the rail, filled in their color while they're asleep. */
 export interface SleepLane {
   color: string;
-  /** Asleep just after the line's time (the top half of the line, newest first). */
+  /** Asleep from this line up to the line above (the top half of the line, newest first). */
   isAsleepAbove: boolean;
-  /** Asleep just before the line's time (the bottom half). */
+  /** Asleep from the line below up to this one (the bottom half). */
   isAsleepBelow: boolean;
 }
 
