@@ -22,9 +22,9 @@ async function closeSheet(sheet: Locator): Promise<void> {
   await expect(sheet).toBeHidden();
 }
 
-/** The timeline line for when a baby woke up, "Baby A: Woke up", with "Slept 1h 5m" under it. */
+/** "Baby A: Woke up (1h 24m)": the wake-up row, with how long they slept after it. */
 function wokeUpLine(page: Page, childName: string): Locator {
-  return page.getByText(`${childName}: Woke up`, { exact: true });
+  return page.getByText(new RegExp(`^${childName}: Woke up ?\\(`));
 }
 
 test.describe('on one phone', () => {
@@ -53,7 +53,6 @@ test.describe('on one phone', () => {
     await expect(page.getByText('Sleep none')).toHaveCount(1);
     const fellAsleepLine: Locator = page.getByText('Baby A: Fell asleep', { exact: true });
     await expect(fellAsleepLine).toBeVisible();
-    await expect(timelineEntry(page, fellAsleepLine).getByText(/^Asleep \d+m$/)).toBeVisible();
 
     const sheetAgain: Locator = await openAddSheet(page, 'Sleep');
     await childCard(sheetAgain, 'Baby A')

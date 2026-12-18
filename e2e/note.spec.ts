@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, Locator, test } from '@playwright/test';
 import { openAddSheet, selectTab, textBoxWithPlaceholder } from './support/add-sheet';
 import { timelineEntry } from './support/timeline';
 import { resetEntriesAndNames } from './support/local-database';
@@ -44,7 +44,7 @@ test('notes go on the Note tab: the other tabs have no note boxes', async ({ pag
 
 test('a note can be for some of the babies: their names go with it', async ({ page }) => {
   const sheet = await openAddSheet(page, 'Note');
-  await sheet.getByRole('checkbox', { name: 'Baby B' }).check();
+  await checkBaby(sheet, 'Baby B');
   await textBoxWithPlaceholder(sheet, NOTE_PLACEHOLDER).fill('Spit up after the bottle');
   await sheet.getByRole('button', { name: 'Save Note' }).click();
 
@@ -56,8 +56,8 @@ test('a note can be for some of the babies: their names go with it', async ({ pa
 
 test('a note for both babies names both; with none checked, it names no baby', async ({ page }) => {
   let sheet = await openAddSheet(page, 'Note');
-  await sheet.getByRole('checkbox', { name: 'Baby A' }).check();
-  await sheet.getByRole('checkbox', { name: 'Baby B' }).check();
+  await checkBaby(sheet, 'Baby A');
+  await checkBaby(sheet, 'Baby B');
   await textBoxWithPlaceholder(sheet, NOTE_PLACEHOLDER).fill('Both woke at 2am');
   await sheet.getByRole('button', { name: 'Save Note' }).click();
   await expect(sheet).toBeHidden();
@@ -73,3 +73,10 @@ test('a note for both babies names both; with none checked, it names no baby', a
   const householdLine = timelineEntry(page, page.getByText('Ordered more formula'));
   await expect(householdLine.getByText(/^Baby [AB]$/)).toHaveCount(0);
 });
+
+/** Ticks the baby's checkbox, then waits for Ionic to show it ticked. */
+async function checkBaby(sheet: Locator, childName: string): Promise<void> {
+  const checkbox: Locator = sheet.getByRole('checkbox', { name: childName });
+  await checkbox.click();
+  await expect(checkbox).toBeChecked();
+}
