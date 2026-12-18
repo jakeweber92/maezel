@@ -203,8 +203,8 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
   `getDataOrThrow` (`database/supabase-result.ts`), whose `NoInfer` makes the compiler check the
   annotation against the type supabase-js reads off the select string. Column names in filters and
   sorts (`.order('happened_at')`) aren't checked. `core/models.ts` holds the app's own objects, built from those.
-  - `household_members`: you can read the rows for your own households, which is how the
-    app shows "· Parent A" after each entry.
+  - `household_members`: you can read the rows for your own households (the Household page lists
+    the members by name).
   - `account_settings`: you can read and write only your own row (`user_id = auth.uid()`).
 - The `anon` role (not logged in) has **no grants and no policies**, so it sees nothing.
 - A login that isn't linked to a household gets zero rows, and the guards send it to `/welcome`.
@@ -274,8 +274,8 @@ while I was asleep?"
   a dot per line, in the line's babies' colors (split in equal slices for several), hollow for a
   note or falling asleep (grey for a household note). The time and the dot sit in the middle of the
   line's text. The text is a row per baby, "Baby A: 3 oz formula" (the name in the baby's color),
-  and a muted detail after it when there's one ("Woke up (1h 24m)"). " · <name>" of who logged it
-  sits beside the rows, in the middle of them, or under them when there's no room (`BabyLines`; `household_members.display_name` / `timeline_entries.created_by`). A note shows the babies it's
+  and a muted detail after it when there's one ("Woke up (1h 24m)") (`BabyLines`). The timeline
+  doesn't show who logged an entry (`created_by` is still saved). A note shows the babies it's
   for, then the note in italics. A gap of an hour or more since the line above shows as "~2 hours"
   in the time column, on a dashed stretch of the rail.
   - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot) at its start, and
@@ -296,7 +296,7 @@ while I was asleep?"
     per baby, in household order: the entry's `id` (for Delete), the baby, and its kind's details.
     The entry (`timeline-entry`) is the frame every kind shares: time, rail, gap and swipe to
     Delete. Its text is a row per baby (`getBabyLines` in `timeline-entry.ts`, drawn by
-    `BabyLines` with `LoggedBy`), or for a note, `note-entry-body.ts`. A new kind (e.g. pumping) is
+    `BabyLines`), or for a note, `note-entry-body.ts`. A new kind (e.g. pumping) is
     a new interface and a case in `toTimelineRow` and `getBabyLines`, and their exhaustive `switch`es
     won't compile until it's handled.
 - **Delete:** swipe a line left (Ionic's `ion-item-sliding`) to show its Delete, then confirm
@@ -534,7 +534,8 @@ Future features (pumping, ...) get their own service next to `TimelineService`.
   and time pickers are disabled while it's on, so nothing acts on a stale copy.
 - **Who logged it:** `timeline_entries.created_by` defaults to `auth.uid()` in the database when an entry
   is created. The one exception is a stopwatch breastfeed: Done & Save sets `created_by` to the
-  parent who pressed it, since the running feed was created by whoever started it.
+  parent who pressed it, since the running feed was created by whoever started it. The timeline
+  doesn't show it yet; editing a saved entry is where it's meant to show.
 - **Clock:** `ClockService.nowMs` is a 1-second interval signal that drives the "ago" labels,
   stopwatches and the date headings.
 - **Offline:** no offline write queue. Writes fail without signal (see `TODO(offline)`).
@@ -630,7 +631,7 @@ src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ion
   fonts, sizes, spacing and corners; the app doesn't:
   - rows are `ion-list` (`[inset]="true"` for a group of rows on the page background, as in
     Settings) with `ion-item` / `ion-label`, and `ion-note` for secondary text (the time of an
-    entry, "by Parent B");
+    entry);
   - section headings are `ion-list-header` ("Since you last checked", "Appearance"), and headings
     inside a list are `ion-item-divider` (the timeline's days);
   - cards are `ion-card` with `ion-card-header` / `ion-card-title` / `ion-card-subtitle` /

@@ -22,8 +22,8 @@ test('logs a bottle for both babies, with their own amount and milk', async ({ p
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 4 oz formula')).toBeVisible();
   await expect(page.getByText('Baby B: 2 oz breast milk')).toBeVisible();
-  // Saved together, both babies' bottles share one line, with who logged it (Parent A) once.
-  await expect(page.getByText('Parent A', { exact: true })).toHaveCount(1);
+  // The timeline doesn't say who logged it.
+  await expect(page.getByText('Parent A', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Feed none')).toHaveCount(0);
 
   // The other way round: Baby A on breast milk, Baby B on formula.

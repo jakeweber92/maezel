@@ -106,7 +106,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Feature | Tests |
 |---|---|
 | Entries are grouped by day, with "Today" for today | `e2e/timeline.spec.ts`: today's entries are listed under a Today heading |
-| Each entry shows who logged it | `e2e/bottle-feed.spec.ts`: logs a bottle for both babies, with their own amount and milk |
+| The timeline doesn't show who logged an entry (it's saved, for editing a saved entry later) | `e2e/bottle-feed.spec.ts`: logs a bottle for both babies, with their own amount and milk |
 | A card per baby: "Since last" Feed / Wet / Dirty, each as the time since (e.g. "4h 8m") or "none" | `e2e/bottle-feed.spec.ts`: the baby cards say how long since the last feed, under "Since last"; `e2e/diaper.spec.ts`: logs a diaper for both babies, each with what was in it |
 | Pick which lines the cards show (Profile → Baby cards); each parent picks their own | `e2e/baby-card-settings.spec.ts`: turning off Last dirty diaper takes it off the cards, and it stays off; each parent picks their own lines |
 | Scrolling to the bottom loads older entries (30 at a time) | `e2e/timeline.spec.ts`: scrolling to the bottom loads the older entries |

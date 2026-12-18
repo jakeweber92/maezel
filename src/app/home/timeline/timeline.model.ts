@@ -20,8 +20,6 @@ export interface TimelineRowBase {
   dayText: string;
   /** Any of its entries happened or was logged after this device last looked. */
   isNew: boolean;
-  /** Display names of the parents who logged it, if known ("Parent A", or "Parent A, Parent B"). */
-  loggedBy: string | null;
   /** "~2 hours": the time since the line above it, also across midnight; none when it's under an hour. */
   gapAboveText: string | null;
   /** One per baby, in household order: whether they were asleep just after and just before this line. */

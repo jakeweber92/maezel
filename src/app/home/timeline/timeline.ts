@@ -91,12 +91,11 @@ export class Timeline {
     const previousVisitMs: number | null = this.lastSeen.previousVisitAt()?.getTime() ?? null;
     const startOfTodayMs: number = this.startOfTodayMs();
     const children: ChildRow[] = this.householdService.children();
-    const memberNamesByUserId: Record<string, string> = this.householdService.memberNamesByUserId();
     const entries: TimelineEntryRow[] = this.timelineService.finishedEntries();
     const nowMs: number = Date.now();
     const rows: TimelineRow[] = groupSameMinuteLines(getEntryLines(entries)).map(
       (lines: EntryLine[]) =>
-        toTimelineRow(lines, children, previousVisitMs, startOfTodayMs, memberNamesByUserId, nowMs),
+        toTimelineRow(lines, children, previousVisitMs, startOfTodayMs, nowMs),
     );
     return addSleepLanes(rows, children);
   });
@@ -177,27 +176,15 @@ function toTimelineRow(
   children: ChildRow[],
   previousVisitMs: number | null,
   startOfTodayMs: number,
-  memberNamesByUserId: Record<string, string>,
   nowMs: number,
 ): TimelineRow {
   const newestLine: EntryLine = lines[0];
-  const loggedByNames: string[] = [
-    ...new Set(
-      lines.flatMap((line: EntryLine): string[] => {
-        const name: string | undefined = line.entry.created_by
-          ? memberNamesByUserId[line.entry.created_by]
-          : undefined;
-        return name ? [name] : [];
-      }),
-    ),
-  ];
   const shared: Omit<TimelineRowBase, 'kind'> = {
     key: newestLine.isWakeUp ? `${newestLine.entry.id}-woke-up` : newestLine.entry.id,
     happenedAtMs: Date.parse(newestLine.happenedAt),
     timeText: formatTime(newestLine.happenedAt),
     dayText: formatDayHeading(newestLine.happenedAt, startOfTodayMs),
     isNew: lines.some((line: EntryLine) => isNewLine(line, previousVisitMs)),
-    loggedBy: loggedByNames.join(', ') || null,
     gapAboveText: null,
     sleepLanes: [],
   };

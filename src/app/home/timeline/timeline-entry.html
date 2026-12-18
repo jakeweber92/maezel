@@ -49,12 +49,12 @@
         </span>
       </span>
     </div>
-    <!-- The text: a row per baby with who logged it, or a note. -->
+    <!-- The text: a row per baby, or a note. -->
     <ion-label class="ion-text-wrap my-2">
       @if (entry.kind === 'note') {
         <app-note-entry-body [row]="entry" />
       } @else {
-        <app-baby-lines [babyLines]="babyLines()" [loggedBy]="entry.loggedBy" />
+        <app-baby-lines [babyLines]="babyLines()" />
       }
     </ion-label>
   </ion-item>

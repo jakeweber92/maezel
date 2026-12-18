@@ -1,12 +1,11 @@
 import { Component, input, InputSignal } from '@angular/core';
-import { LoggedBy } from './logged-by';
 import { TimelineNote } from './timeline-note';
 import { NoteTimelineRow } from './timeline.model';
 
-/** A note line's text: the babies it's for (if any), the note, then who logged it. */
+/** A note line's text: the babies it's for (if any), then the note. */
 @Component({
   selector: 'app-note-entry-body',
-  imports: [LoggedBy, TimelineNote],
+  imports: [TimelineNote],
   template: `
     <!-- " · " keeps its spaces: Angular only drops text that's all spaces. -->
     @if (row().babies.length) {
@@ -19,9 +18,7 @@ import { NoteTimelineRow } from './timeline.model';
         }
       </div>
     }
-    <app-timeline-note [note]="row().note">
-      <app-logged-by [name]="row().loggedBy" />
-    </app-timeline-note>
+    <app-timeline-note [note]="row().note" />
   `,
 })
 export class NoteEntryBody {

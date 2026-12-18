@@ -94,7 +94,7 @@ timeline: their own time, their own Delete. Done & Save / Save still saves every
 | 18 | Tandem feed, but Baby B latched later | Start Both, move each Started back, then Done & Save | Each entry is at that baby's own start | `breastfeed-timer.spec.ts`: a paused and resumed breastfeed is saved at the time it first started |
 | 19 | Baby A is feeding now; Baby B's feed from earlier still needs logging | Baby A: Start. Baby B: Started ▾ and the time, then Done & Save | Two separate entries, each at its own time; removing Baby A's timer leaves Baby B's untouched | `breastfeed-timer.spec.ts`: one baby's running timer doesn't touch the other baby's feed |
 | 20 | Delete one baby's feed but not the other's | Open the line's entry, remove that baby (editing a saved entry, not built yet) | Only that baby's entry goes. For now, swiping a line saved for both deletes both, after one confirm naming both | Not yet (needs editing). `bottle-feed.spec.ts`: swiping a combined line deletes both babies' bottles |
-| 21 | Both parents on their phones | Either phone starts, fixes or saves any baby | Each baby's entry is shared live, and saved by whoever taps Done & Save | `two-phones-breastfeed.spec.ts` (both phones tapping Start for the same baby at the same moment: no end-to-end test) |
+| 21 | Both parents on their phones | Either phone starts, fixes or saves any baby | Each baby's entry is shared live, and saved by whoever taps Done & Save | `two-phones-breastfeed.spec.ts` (who saved it isn't shown until editing a saved entry, so not checked end to end; both phones tapping Start for the same baby at the same moment: no end-to-end test) |
 
 ## Bottles
 
