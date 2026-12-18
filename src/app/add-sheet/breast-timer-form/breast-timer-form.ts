@@ -77,33 +77,42 @@ export class BreastTimerForm {
         max(entry.unsavedMinutes, ({ valueOf }: FieldContext<number, PathKind.Child>) =>
           getMaxBreastfeedMinutes(valueOf(entry.unsavedStartedAt), this.clock.nowMs()),
         );
-        validate(entry, ({ value }: FieldContext<UnsavedBreastfeed, PathKind.Item>) =>
-          this.getRunningMinutes(value().childId) > MAX_BREASTFEED_MINUTES
-            ? {
-                kind: 'tooLong',
-                message: this.breastfeedService.getTooLongMessage(value().childId),
-              }
-            : null,
-        );
+        validate(entry, ({ value }: FieldContext<UnsavedBreastfeed, PathKind.Item>) => {
+          if (this.getRunningMinutes(value().childId) > MAX_BREASTFEED_MINUTES) {
+            return {
+              kind: 'tooLong',
+              message: this.breastfeedService.getTooLongMessage(value().childId),
+            };
+          }
+          return null;
+        });
       });
-      validate(path.children, ({ value }: FieldContext<UnsavedBreastfeed[], PathKind.Child>) =>
-        this.breastfeedService.hasRunningBreastfeed() ||
-        value().some((entry: UnsavedBreastfeed) => entry.unsavedMinutes > 0)
-          ? null
-          : { kind: 'nothingToSave', message: 'Start a timer or pick how long' },
-      );
-      validate(path.children, ({ value }: FieldContext<UnsavedBreastfeed[], PathKind.Child>) =>
-        this.breastfeedService.hasRunningBreastfeed() &&
-        this.breastfeedService
-          .runningBreastfeeds()
-          .every(
-            (runningBreastfeed: RunningBreastfeedRow) =>
-              this.getRunningMinutes(runningBreastfeed.breastfeeds.child_id) === 0,
-          ) &&
-        !value().some((entry: UnsavedBreastfeed) => entry.unsavedMinutes > 0)
-          ? { kind: 'underAMinute', message: "Feeds under a minute aren't saved." }
-          : null,
-      );
+      validate(path.children, ({ value }: FieldContext<UnsavedBreastfeed[], PathKind.Child>) => {
+        const hasPickedMinutes: boolean = value().some(
+          (entry: UnsavedBreastfeed) => entry.unsavedMinutes > 0,
+        );
+        if (!this.breastfeedService.hasRunningBreastfeed() && !hasPickedMinutes) {
+          return { kind: 'nothingToSave', message: 'Start a timer or pick how long' };
+        }
+        return null;
+      });
+      validate(path.children, ({ value }: FieldContext<UnsavedBreastfeed[], PathKind.Child>) => {
+        const hasPickedMinutes: boolean = value().some(
+          (entry: UnsavedBreastfeed) => entry.unsavedMinutes > 0,
+        );
+        const isEveryRunningFeedUnderAMinute: boolean =
+          this.breastfeedService.hasRunningBreastfeed() &&
+          this.breastfeedService
+            .runningBreastfeeds()
+            .every(
+              (runningBreastfeed: RunningBreastfeedRow) =>
+                this.getRunningMinutes(runningBreastfeed.breastfeeds.child_id) === 0,
+            );
+        if (isEveryRunningFeedUnderAMinute && !hasPickedMinutes) {
+          return { kind: 'underAMinute', message: "Feeds under a minute aren't saved." };
+        }
+        return null;
+      });
     },
     { submission: { action: () => this.saveFinishedBreastfeeds() } },
   );

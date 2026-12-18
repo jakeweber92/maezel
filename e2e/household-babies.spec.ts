@@ -5,7 +5,8 @@ import { deleteAddedBabies, resetEntriesAndNames, saveSleeps } from './support/l
 import { PARENT_A, signIn } from './support/parents';
 import { getProfile, openProfile } from './support/profile';
 import { moveStartBack, pickStopwatchMinutes, savedFeedLine } from './support/stopwatch';
-import { pickAmount } from './support/wheels';
+import { moveFellAsleepBack } from './support/sleep';
+import { pickAmount, pickDateTime } from './support/wheels';
 
 test.beforeEach(async ({ page }) => {
   await deleteAddedBabies();
@@ -264,6 +265,8 @@ test("four babies' sleeps each get their own row", async ({ page }) => {
 test("Start All and End All control all four, and one baby's End Sleep ends only theirs", async ({
   page,
 }) => {
+  // Six picks on the time wheels take longer than the usual 30 seconds.
+  test.slow();
   await addBabies(page, 2);
   const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
 
@@ -271,8 +274,14 @@ test("Start All and End All control all four, and one baby's End Sleep ends only
   await sheet.getByRole('button', { name: 'Start All' }).click();
   for (const name of names) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+    await moveFellAsleepBack(childCard(sheet, name), 5);
   }
 
+  // Baby B woke up 3 minutes ago, so their next sleep can start 2 minutes ago without overlapping.
+  await pickDateTime(
+    childCard(sheet, 'Baby B').getByRole('button', { name: 'Woke up at' }),
+    new Date(Date.now() - 3 * 60_000),
+  );
   await childCard(sheet, 'Baby B').getByRole('button', { name: 'End Sleep' }).click();
   await expect(
     childCard(sheet, 'Baby B').getByRole('button', { name: 'Start Sleep' }),
@@ -284,6 +293,8 @@ test("Start All and End All control all four, and one baby's End Sleep ends only
   await expect(sheet.getByRole('button', { name: 'Start All' })).toBeVisible();
 
   await sheet.getByRole('button', { name: 'Start All' }).click();
+  await expect(childCard(sheet, 'Baby B').getByRole('button', { name: 'End Sleep' })).toBeVisible();
+  await moveFellAsleepBack(childCard(sheet, 'Baby B'), 2);
   await sheet.getByRole('button', { name: 'End All' }).click();
   for (const name of names) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'Start Sleep' })).toBeVisible();

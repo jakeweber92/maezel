@@ -5,7 +5,13 @@ import { HouseholdService } from '../../core/household.service';
 import { LastSeenService } from '../last-seen.service';
 import { describeBottle, describeDiaperChange, getChildColors } from '../../core/child-display';
 import { getBreastfeedMinutes } from '../../core/breastfeed.service';
-import { formatDayAndTime, formatDayHeading, formatTime, getStartOfDayMs } from '../../core/time';
+import {
+  formatDayAndTime,
+  formatDayHeading,
+  formatTime,
+  getStartOfDayMs,
+  toMinute,
+} from '../../core/time';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { RailStretch } from './rail-stretch';
 import { TimelineEntry } from './timeline-entry';
@@ -140,13 +146,32 @@ function getEntryLines(entries: TimelineEntryRow[]): EntryLine[] {
       const fellAsleepOrOnlyLine: EntryLine = {
         entry,
         isWakeUp: false,
-        happenedAt: entry.happened_at,
+        happenedAtMs: Date.parse(entry.happened_at),
       };
       const endedAt: string | null = entry.sleeps?.ended_at ?? null;
       if (endedAt === null) return [fellAsleepOrOnlyLine];
-      return [{ entry, isWakeUp: true, happenedAt: endedAt }, fellAsleepOrOnlyLine];
+      return [{ entry, isWakeUp: true, happenedAtMs: Date.parse(endedAt) }, fellAsleepOrOnlyLine];
     })
-    .sort((a: EntryLine, b: EntryLine) => Date.parse(b.happenedAt) - Date.parse(a.happenedAt));
+    .sort(compareNewestFirst);
+}
+
+/**
+ * Newest first. In the same minute, falling asleep goes on top and waking up at the bottom: a feed
+ * at the minute they woke up came after it, and one at the minute they fell asleep came before. The
+ * time wheels save whole minutes and End Sleep saves the second, so the seconds can't tell.
+ */
+function compareNewestFirst(a: EntryLine, b: EntryLine): number {
+  const isSameMinute: boolean = toMinute(a.happenedAtMs) === toMinute(b.happenedAtMs);
+  if (isSameMinute && getOrderInMinute(a) !== getOrderInMinute(b)) {
+    return getOrderInMinute(b) - getOrderInMinute(a);
+  }
+  return b.happenedAtMs - a.happenedAtMs;
+}
+
+/** Lower is earlier within the minute: waking up, then anything else, then falling asleep. */
+function getOrderInMinute(line: EntryLine): number {
+  if (line.entry.kind !== 'sleep') return 1;
+  return line.isWakeUp ? 0 : 2;
 }
 
 /**
@@ -157,7 +182,7 @@ function groupSameMinuteLines(lines: EntryLine[]): EntryLine[][] {
   const groups: Map<string, EntryLine[]> = new Map<string, EntryLine[]>();
   for (const line of lines) {
     const sameNote: string = line.entry.kind === 'note' ? (line.entry.note ?? '') : '';
-    const groupKey: string = `${line.entry.kind}-${toMinute(Date.parse(line.happenedAt))}-${line.isWakeUp}-${sameNote}`;
+    const groupKey: string = `${line.entry.kind}-${toMinute(line.happenedAtMs)}-${line.isWakeUp}-${sameNote}`;
     const group: EntryLine[] | undefined = groups.get(groupKey);
     if (group) group.push(line);
     else groups.set(groupKey, [line]);
@@ -179,9 +204,9 @@ function toTimelineRow(
   const newestLine: EntryLine = lines[0];
   const shared: Omit<TimelineRowBase, 'kind'> = {
     key: newestLine.isWakeUp ? `${newestLine.entry.id}-woke-up` : newestLine.entry.id,
-    happenedAtMs: Date.parse(newestLine.happenedAt),
-    timeText: formatTime(newestLine.happenedAt),
-    dayText: formatDayHeading(newestLine.happenedAt, startOfTodayMs),
+    happenedAtMs: newestLine.happenedAtMs,
+    timeText: formatTime(newestLine.happenedAtMs),
+    dayText: formatDayHeading(newestLine.happenedAtMs, startOfTodayMs),
     isNew: lines.some((line: EntryLine) => isNewLine(line, previousVisitMs)),
     gapAboveText: null,
     sleepLanes: [],
@@ -274,7 +299,7 @@ function toTimelineRow(
  */
 function isNewLine(line: EntryLine, previousVisitMs: number | null): boolean {
   if (previousVisitMs === null) return false;
-  if (line.isWakeUp) return Date.parse(line.happenedAt) > previousVisitMs;
+  if (line.isWakeUp) return line.happenedAtMs > previousVisitMs;
   return (
     Math.max(Date.parse(line.entry.happened_at), Date.parse(line.entry.created_at)) >
     previousVisitMs
@@ -305,10 +330,6 @@ function addSleepLanes(rows: TimelineRow[], children: ChildRow[]): TimelineRow[]
     rowsWithLanes.unshift({ ...row, sleepLanes });
   }
   return rowsWithLanes;
-}
-
-function toMinute(ms: number): number {
-  return Math.floor(ms / 60_000);
 }
 
 /** The baby an entry is for: their name and color ("?" and grey if they're not loaded). */

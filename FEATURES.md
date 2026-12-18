@@ -89,10 +89,12 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | An awake baby's card on the Sleep tab has a Fell asleep time and "Start Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | Start Sleep starts the sleep now; picking a Fell asleep time starts it at that time | `e2e/sleep.spec.ts`: picking a Fell asleep time starts the sleep then |
 | While a baby is asleep, their card shows the time asleep, a Woke up time and "End Sleep", which ends it at the picked Woke up time or now | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| End Sleep is disabled in the minute the sleep started, so no sleep is 0 minutes | `e2e/sleep.spec.ts`: End Sleep waits until the sleep is a minute old, so no sleep is 0 minutes |
 | "Start Both" / "End Both" for twins, "Start All" / "End All" for 3 or 4 babies | `e2e/sleep.spec.ts`: Start Both, then End Both, updates both babies; `e2e/household-babies.spec.ts`: Start All and End All control all four, and one baby's End Sleep ends only theirs |
 | Log a past sleep: pick Fell asleep (it starts), pick Woke up, End Sleep; picking Woke up alone ends nothing, and it must be after Fell asleep | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
 | A sleep shows in the timeline as "Fell asleep" and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| In the minute a baby wakes up, anything else logged shows above (after) the Woke up line; in the minute they fall asleep, below (before) the Fell asleep line | `e2e/sleep.spec.ts`: a bottle logged at the minute a baby woke up shows above their Woke up line |
 | A Sleeping banner shows while a baby sleeps ("Baby B 1h 31m"), and tapping it opens the Sleep tab | `e2e/sleep.spec.ts`: a Sleeping banner shows while a baby sleeps, and opens the Sleep tab |
 | A wake-up counts as new in "Since you last checked" | No end-to-end test yet |
 | Sleep lanes: a thin column per baby beside the rail, filled while they were asleep | No end-to-end test yet |

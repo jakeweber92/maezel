@@ -80,18 +80,21 @@ export class DiaperForm {
     this.model,
     (path: SchemaPathTree<DiaperFormModel>) => {
       applyEach(path.children, (entry: SchemaPathTree<DiaperChangeEntryModel, PathKind.Item>) => {
-        validate(entry, ({ value }: FieldContext<DiaperChangeEntryModel, PathKind.Item>) =>
-          value().isIncluded && value().contents === null
-            ? { kind: 'noContents', message: 'Pick Wet, Dirty or Both' }
-            : null,
-        );
+        validate(entry, ({ value }: FieldContext<DiaperChangeEntryModel, PathKind.Item>) => {
+          if (value().isIncluded && value().contents === null) {
+            return { kind: 'noContents', message: 'Pick Wet, Dirty or Both' };
+          }
+          return null;
+        });
       });
       validate(
         path.children,
-        ({ value }: FieldContext<DiaperChangeEntryModel[], PathKind.Child>) =>
-          value().some((entry: DiaperChangeEntryModel) => entry.isIncluded)
-            ? null
-            : { kind: 'noChildIncluded', message: 'Include at least one baby' },
+        ({ value }: FieldContext<DiaperChangeEntryModel[], PathKind.Child>) => {
+          if (!value().some((entry: DiaperChangeEntryModel) => entry.isIncluded)) {
+            return { kind: 'noChildIncluded', message: 'Include at least one baby' };
+          }
+          return null;
+        },
       );
     },
     { submission: { action: () => this.save() } },

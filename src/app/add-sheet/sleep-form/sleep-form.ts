@@ -12,8 +12,10 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { getChildColors } from '../../core/child-display';
+import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { SleepService } from '../../core/sleep.service';
+import { toMinute } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { SleepChildCard } from './sleep-child-card';
@@ -31,6 +33,7 @@ import { SleepEntryModel, SleepFormModel } from './sleep-form.model';
 export class SleepForm {
   private readonly householdService: HouseholdService = inject(HouseholdService);
   protected readonly sleepService: SleepService = inject(SleepService);
+  private readonly clock: ClockService = inject(ClockService);
 
   protected readonly getChildColors: typeof getChildColors = getChildColors;
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
@@ -56,14 +59,30 @@ export class SleepForm {
     this.model,
     (path: SchemaPathTree<SleepFormModel>) => {
       applyEach(path.children, (entry: SchemaPathTree<SleepEntryModel, PathKind.Item>) => {
+        // A sleep ends in a later minute than it started, so it never shows as 0m. Without a picked
+        // Woke up time, End Sleep ends it now: that waits for the next minute.
         validate(entry, ({ value }: FieldContext<SleepEntryModel, PathKind.Item>) => {
           const { childId, wokeUpAt }: SleepEntryModel = value();
           const runningSleep: SleepEntryRow | null =
             this.sleepService.getRunningSleepForChild(childId);
-          if (!runningSleep || !wokeUpAt) return null;
-          return Date.parse(wokeUpAt) <= Date.parse(runningSleep.happened_at)
-            ? { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' }
-            : null;
+          if (
+            runningSleep &&
+            wokeUpAt &&
+            toMinute(Date.parse(wokeUpAt)) <= toMinute(Date.parse(runningSleep.happened_at))
+          ) {
+            return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
+          }
+          if (
+            runningSleep &&
+            !wokeUpAt &&
+            toMinute(this.clock.nowMs()) <= toMinute(Date.parse(runningSleep.happened_at))
+          ) {
+            return {
+              kind: 'asleepUnderAMinute',
+              message: 'End Sleep works once a minute has passed',
+            };
+          }
+          return null;
         });
       });
     },

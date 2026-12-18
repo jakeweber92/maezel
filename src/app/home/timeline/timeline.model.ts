@@ -132,10 +132,10 @@ export interface TimelineDay {
 
 /**
  * One entry's line before same-minute lines are combined: an entry, or for a sleep that has ended,
- * its wake-up (at `happenedAt`, the time it ended).
+ * its wake-up (at `happenedAtMs`, the time it ended).
  */
 export interface EntryLine {
   entry: TimelineEntryRow;
   isWakeUp: boolean;
-  happenedAt: string;
+  happenedAtMs: number;
 }

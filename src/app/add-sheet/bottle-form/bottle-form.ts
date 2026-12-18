@@ -82,11 +82,12 @@ export class BottleForm {
       applyEach(path.children, (entry: SchemaPathTree<BottleEntryModel, PathKind.Item>) => {
         max(entry.oz, MAX_BOTTLE_OZ);
       });
-      validate(path.children, ({ value }: FieldContext<BottleEntryModel[], PathKind.Child>) =>
-        value().some((entry: BottleEntryModel) => entry.isIncluded)
-          ? null
-          : { kind: 'noChildIncluded', message: 'Include at least one baby' },
-      );
+      validate(path.children, ({ value }: FieldContext<BottleEntryModel[], PathKind.Child>) => {
+        if (!value().some((entry: BottleEntryModel) => entry.isIncluded)) {
+          return { kind: 'noChildIncluded', message: 'Include at least one baby' };
+        }
+        return null;
+      });
     },
     { submission: { action: () => this.save() } },
   );

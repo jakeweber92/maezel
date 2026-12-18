@@ -278,7 +278,10 @@ while I was asleep?"
   - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot) at its start, and
     "Baby A: Woke up · slept 1h 40m" at its end. How long a sleep has been going
     is on the Sleeping banner and the baby card. A wake-up counts as new in "Since you last
-    checked". Deleting either line deletes the sleep.
+    checked". Deleting either line deletes the sleep. Within a minute, a Woke up line sorts below
+    every other kind and a Fell asleep line above them (`compareNewestFirst`): a feed at the minute
+    they woke up came after it, and one at the minute they fell asleep came before. The time wheels
+    save whole minutes and End Sleep saves the second, so going by seconds would get it backwards.
   - **Sleep lanes:** a thin column per baby beside the rail, filled while that baby was asleep.
     They're drawn only when the loaded entries include a sleep. Going up from the oldest line
     (`addSleepLanes`), a baby's lane fills from their Fell asleep line to their Woke up line, or up
@@ -461,7 +464,9 @@ outside. It stays open when a save fails (the error shows in the toast).
 - An asleep baby's card (their running sleep in `SleepService`): Fell asleep (a new pick moves the
   start right away, `setSleepStartTime`), Woke up "Set time ▾", the time asleep, and "End Sleep".
   Picking Woke up only fills in the time (the form's one field, checked to be after Fell asleep);
-  End Sleep ends the sleep at it, or now (`setSleepsEndedAt` sets `sleeps.ended_at`).
+  End Sleep ends the sleep at it, or now (`setSleepsEndedAt` sets `sleeps.ended_at`). A sleep
+  ends in a later minute than it started, so none is 0 minutes: in the minute it started, End
+  Sleep is disabled ("End Sleep works once a minute has passed"), and End Both skips that baby.
 - A past nap is the same two steps: pick Fell asleep (it starts), pick Woke up, End Sleep.
 - "Start Both" / "End Both" ("Start All" / "End All" for 3 or 4): Start starts every awake baby now
   (one `save_sleeps`, all or none); End ends each baby at their picked Woke up time, or now.

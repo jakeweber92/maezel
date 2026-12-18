@@ -65,9 +65,10 @@ export class NoteForm {
   protected readonly noteForm: FieldTree<NoteFormModel> = form(
     this.model,
     (path: SchemaPathTree<NoteFormModel>) => {
-      validate(path.text, ({ value }: FieldContext<string, PathKind.Child>) =>
-        value().trim() ? null : { kind: 'emptyNote', message: 'Write a note' },
-      );
+      validate(path.text, ({ value }: FieldContext<string, PathKind.Child>) => {
+        if (!value().trim()) return { kind: 'emptyNote', message: 'Write a note' };
+        return null;
+      });
     },
     { submission: { action: () => this.save() } },
   );
