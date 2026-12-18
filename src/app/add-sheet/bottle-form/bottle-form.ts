@@ -114,7 +114,6 @@ export class BottleForm {
         child_id: entry.childId,
         milk: entry.milk,
         oz: entry.oz,
-        note: null,
       }));
     // On failure the sheet stays open and shows timelineService.error in a toast.
     if (await this.timelineService.saveBottles(new Date(happenedAt), bottles)) this.saved.emit();

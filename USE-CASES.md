@@ -93,8 +93,8 @@ timeline: their own time, their own Delete. Done & Save / Save still saves every
 | 17b | Four babies, some fed | Start A and C, pause C, add D after the fact, Done & Save, "Finish all" | A, C and D are saved with their own minutes; B has nothing | `household-babies.spec.ts`: four babies' breastfeeds each land on their own line |
 | 18 | Tandem feed, but Baby B latched later | Start Both, move each Started back, then Done & Save | Each entry is at that baby's own start | `breastfeed-timer.spec.ts`: a paused and resumed breastfeed is saved at the time it first started |
 | 19 | Baby A is feeding now; Baby B's feed from earlier still needs logging | Baby A: Start. Baby B: Started ▾ and the time, then Done & Save | Two separate entries, each at its own time; removing Baby A's timer leaves Baby B's untouched | `breastfeed-timer.spec.ts`: one baby's running timer doesn't touch the other baby's feed |
-| 20 | Delete one baby's feed but not the other's | Swipe that entry, Delete | Only that baby's entry goes | `bottle-feed.spec.ts`: deleting one baby's bottle keeps the other's |
-| 21 | Both parents on their phones | Either phone starts, fixes or saves any baby | Each baby's entry is shared live, and saved by whoever taps Done & Save | `two-phones-breastfeed.spec.ts` (both phones tapping Start for the same baby at the same moment: no end-to-end test) |
+| 20 | Delete one baby's feed but not the other's | Open the line's entry, remove that baby (editing a saved entry, not built yet) | Only that baby's entry goes. For now, swiping a line saved for both deletes both, after one confirm naming both | Not yet (needs editing). `bottle-feed.spec.ts`: swiping a combined line deletes both babies' bottles |
+| 21 | Both parents on their phones | Either phone starts, fixes or saves any baby | Each baby's entry is shared live, and saved by whoever taps Done & Save | `two-phones-breastfeed.spec.ts` (who saved it isn't shown until editing a saved entry, so not checked end to end; both phones tapping Start for the same baby at the same moment: no end-to-end test) |
 
 ## Bottles
 
@@ -116,7 +116,7 @@ At most one sleep is going per baby.
 | 1 | Who's asleep right now? | Look at the baby cards | "Asleep 40m ●" in the baby's color, or "Awake 1h 5m" | No end-to-end test yet |
 | 2 | Baby A just went down | Sleep tab, Start Sleep on Baby A | Baby A's card counts the time asleep; the timeline shows "Baby A: Fell asleep" | No end-to-end test yet |
 | 3 | Both went down at once | Start Both | Each baby has their own sleep going | No end-to-end test yet |
-| 4 | Baby B woke up, Baby A is still asleep | End Sleep on Baby B | Only Baby B's sleep ends: "Baby B: Woke up", "Slept 1h 40m" under it | No end-to-end test yet |
+| 4 | Baby B woke up, Baby A is still asleep | End Sleep on Baby B | Only Baby B's sleep ends: "Baby B: Woke up · slept 1h 40m" | No end-to-end test yet |
 | 5 | Both are up | End Both | Every baby's sleep ends | No end-to-end test yet |
 | 6 | Forgot to log a nap: 1:00 to 2:30 | Pick Fell asleep 1:00 (it starts), pick Woke up 2:30, then End Sleep | One finished sleep at those times | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | 7 | Both phones tap Start Sleep for the same baby | Either phone | One sleep, not two | No end-to-end test yet |

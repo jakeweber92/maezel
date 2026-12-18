@@ -22,8 +22,8 @@ test('logs a bottle for both babies, with their own amount and milk', async ({ p
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 4 oz formula')).toBeVisible();
   await expect(page.getByText('Baby B: 2 oz breast milk')).toBeVisible();
-  // Each baby's bottle is its own line, each with who logged it (Parent A) after it.
-  await expect(page.getByText('Parent A', { exact: true })).toHaveCount(2);
+  // The timeline doesn't say who logged it.
+  await expect(page.getByText('Parent A', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Feed none')).toHaveCount(0);
 
   // The other way round: Baby A on breast milk, Baby B on formula.
@@ -71,7 +71,9 @@ test('Save stays disabled until at least one baby is included', async ({ page })
   // Every baby starts switched off. (The Diaper tab, out of sight, has the same message.)
   const sheet = await openAddSheet(page, 'Bottle');
   await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
-  await expect(sheet.getByText('Include at least one baby').filter({ visible: true })).toBeVisible();
+  await expect(
+    sheet.getByText('Include at least one baby').filter({ visible: true }),
+  ).toBeVisible();
 
   // Tapping a baby's milk switches them on.
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Formula' }).click();
@@ -118,20 +120,21 @@ test("each baby's amount and milk pre-fill from their last bottle", async ({ pag
   await expect(page.getByText('Baby B: 2 oz breast milk')).toHaveCount(2);
 });
 
-test("each baby's bottle is its own entry", async ({ page }) => {
+test("both babies' bottles saved together share one line, a row per baby", async ({ page }) => {
   const sheet = await openAddSheet(page, 'Bottle');
   await pickAmount(childCard(sheet, 'Baby A'), 4, 'oz');
   await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
   await sheet.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(sheet).toBeHidden();
-  const babyAEntry = timelineEntry(page, page.getByText('Baby A: 4 oz breast milk'));
-  const babyBEntry = timelineEntry(page, page.getByText('Baby B: 2 oz breast milk'));
-  await expect(babyAEntry.getByText(/^Baby B:/)).toHaveCount(0);
-  await expect(babyBEntry.getByText(/^Baby A:/)).toHaveCount(0);
+  const line = timelineEntry(page, page.getByText('Baby A: 4 oz breast milk'));
+  await expect(line.getByText('Baby B: 2 oz breast milk')).toBeVisible();
 });
 
-test("deleting one baby's bottle keeps the other's", async ({ page }) => {
+// Deleting just one baby out of a combined line waits for editing a saved entry (USE-CASES #20).
+test("swiping a combined line deletes both babies' bottles, after one confirm naming both", async ({
+  page,
+}) => {
   const sheet = await openAddSheet(page, 'Bottle');
   await pickAmount(childCard(sheet, 'Baby A'), 4, 'oz');
   await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
@@ -140,11 +143,11 @@ test("deleting one baby's bottle keeps the other's", async ({ page }) => {
 
   await swipeEntryLeft(page, timelineEntry(page, page.getByText('Baby A: 4 oz breast milk')));
   await page.getByRole('button', { name: 'Delete' }).click();
-  await answerDeleteEntryAlert(page, "Baby A's 4 oz breast milk bottle", 'Delete');
+  await answerDeleteEntryAlert(page, "Baby A and Baby B's bottles", 'Delete');
 
   await expect(page.getByText('Baby A: 4 oz breast milk')).toBeHidden();
-  await expect(page.getByText('Baby B: 2 oz breast milk')).toBeVisible();
-  await expect(page.getByText('Parent A', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Baby B: 2 oz breast milk')).toBeHidden();
+  await expect(page.getByText('Feed none')).toHaveCount(2);
 });
 
 test('the baby cards say how long since the last feed, under "Since last"', async ({ page }) => {

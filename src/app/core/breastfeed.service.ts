@@ -260,7 +260,6 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
       await this.supabase.rpc('finish_breastfeed', {
         timeline_entry_id: runningBreastfeed.id,
         ended_at: endedAt,
-        note: '',
       }),
     );
   }

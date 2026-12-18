@@ -1,67 +1,91 @@
 import { DiaperContents, Milk, TimelineEntryKind } from '../../core/models';
+import { TimelineEntryRow } from '../../database/database-rows';
 
 /**
- * What every entry in the timeline ("Since you last checked" / "Earlier") has, whatever its kind.
- * Each kind of entry extends it and narrows `kind` to its own value, so checking `kind` (e.g. in
- * a switch) tells TypeScript which kind of row it is.
+ * What every line in the timeline ("Since you last checked" / "Earlier") has, whatever its kind.
+ * Each kind of line extends it and narrows `kind` to its own value, so checking `kind` (e.g. in a
+ * switch) tells TypeScript which kind of line it is. Babies' entries of the same kind in the same
+ * minute share one line (e.g. both bottles, or both falling asleep), one item per baby.
  */
 export interface TimelineRowBase {
   /** "bottle", "breast", "diaper", "note" or "sleep" (the database's timeline_entry_kind). */
   kind: TimelineEntryKind;
-  /** The entry's id, which delete uses. A sleep's two lines share it. */
-  id: string;
-  /** Unique per line: the entry's id, or `${id}-woke-up` for a sleep's wake-up line. */
+  /** Unique per line: its first entry's id, or `${id}-woke-up` for a wake-up line. */
   key: string;
-  /** When it happened, in milliseconds. */
+  /** When it happened, in milliseconds (the newest of its entries). */
   happenedAtMs: number;
   /** "2:40 PM" */
   timeText: string;
-  /** "Today", "Yesterday" or "Thursday, Nov 26": the calendar day the entry is grouped under. */
+  /** "Today", "Yesterday" or "Thursday, Nov 26": the calendar day the line is grouped under. */
   dayText: string;
-  /** Happened or was logged after this device last looked. */
+  /** Any of its entries happened or was logged after this device last looked. */
   isNew: boolean;
-  note: string | null;
-  /** Display name of the parent who logged it, if known. */
-  loggedBy: string | null;
-  /** "~2 hours": the time since the entry above it, also across midnight; none when it's under an hour. */
+  /** "~2 hours": the time since the line above it, also across midnight; none when it's under an hour. */
   gapAboveText: string | null;
   /** One per baby, in household order: whether they were asleep just after and just before this line. */
   sleepLanes: SleepLane[];
 }
 
-/** A note on its own, with no baby. Its note is its whole text, so it always has one. */
+/** A note: one entry per baby it's for, or one with no baby for the whole household. */
 export interface NoteTimelineRow extends TimelineRowBase {
   kind: 'note';
+  /** Its entries' ids, which delete uses. */
+  ids: string[];
   note: string;
+  /** None for a note for the whole household. */
+  babies: TimelineBaby[];
 }
 
-/** One baby's bottle. */
+/** Bottles, one per baby. */
 export interface BottleFeedTimelineRow extends TimelineRowBase {
   kind: 'bottle';
+  babies: BottleFeedTimelineBaby[];
+}
+
+export interface BottleFeedTimelineBaby {
+  /** The baby's entry id, which delete uses. */
+  id: string;
   baby: TimelineBaby;
   oz: number;
   milk: Milk;
 }
 
-/** One baby's breastfeed. */
+/** Breastfeeds, one per baby. */
 export interface BreastfeedTimelineRow extends TimelineRowBase {
   kind: 'breast';
+  babies: BreastfeedTimelineBaby[];
+}
+
+export interface BreastfeedTimelineBaby {
+  id: string;
   baby: TimelineBaby;
   minutes: number;
 }
 
-/** One baby's diaper change. */
+/** Diaper changes, one per baby. */
 export interface DiaperChangeTimelineRow extends TimelineRowBase {
   kind: 'diaper';
+  babies: DiaperChangeTimelineBaby[];
+}
+
+export interface DiaperChangeTimelineBaby {
+  id: string;
   baby: TimelineBaby;
   contents: DiaperContents;
 }
 
-/** One line of a baby's sleep: when they fell asleep, or (once it has ended) when they woke up. */
+/** Babies falling asleep, or (once their sleeps have ended) waking up. */
 export interface SleepTimelineRow extends TimelineRowBase {
   kind: 'sleep';
-  baby: TimelineBaby;
   isWakeUp: boolean;
+  babies: SleepTimelineBaby[];
+}
+
+export interface SleepTimelineBaby {
+  id: string;
+  /** Which baby's sleep lane it fills. */
+  childId: string;
+  baby: TimelineBaby;
   fellAsleepAtMs: number;
   /** Null while they're still asleep. */
   wokeUpAtMs: number | null;
@@ -74,6 +98,14 @@ export type TimelineRow =
   | BreastfeedTimelineRow
   | DiaperChangeTimelineRow
   | SleepTimelineRow;
+
+/** One baby's row of a line's text: "Baby A: Woke up · slept 1h 24m". */
+export interface BabyLine {
+  baby: TimelineBaby;
+  text: string;
+  /** Muted, after a dot following the text ("slept 1h 24m"), if any. */
+  detail: string | null;
+}
 
 /** One baby's thin column beside the rail, filled in their color while they're asleep. */
 export interface SleepLane {
@@ -96,4 +128,14 @@ export interface TimelineDay {
   /** "Thursday, Nov 26" */
   dayText: string;
   rows: TimelineRow[];
+}
+
+/**
+ * One entry's line before same-minute lines are combined: an entry, or for a sleep that has ended,
+ * its wake-up (at `happenedAt`, the time it ended).
+ */
+export interface EntryLine {
+  entry: TimelineEntryRow;
+  isWakeUp: boolean;
+  happenedAt: string;
 }

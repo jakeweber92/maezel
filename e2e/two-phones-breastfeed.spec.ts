@@ -131,9 +131,6 @@ test('one parent starts a feed, the other joins in and saves it', async ({ page,
         exact: true,
       }),
     ).toBeVisible();
-    // Both logged by the parent who pressed Done & save, not the one who started Baby A.
-    await expect(phone.getByText('Parent B', { exact: true })).toHaveCount(2);
-    await expect(phone.getByText('Parent A', { exact: true })).toHaveCount(0);
   }
 });
 
@@ -206,9 +203,6 @@ test('the other parent pauses and resumes the stopwatches', async ({ page, brows
         exact: true,
       }),
     ).toBeVisible();
-    // Parent B started them, but Parent A pressed Done & save.
-    await expect(phone.getByText('Parent A', { exact: true })).toHaveCount(2);
-    await expect(phone.getByText('Parent B', { exact: true })).toHaveCount(0);
   }
 });
 

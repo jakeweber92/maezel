@@ -19,8 +19,6 @@ test("the other parent's phone shows a new feed without reloading", async ({ pag
 
   await expect(otherPhone.getByText('Baby A: 4 oz breast milk')).toBeVisible();
   await expect(otherPhone.getByText('Baby B: 2 oz breast milk')).toBeVisible();
-  // Each baby's bottle is its own line, each with who logged it (Parent A) after it.
-  await expect(otherPhone.getByText('Parent A', { exact: true })).toHaveCount(2);
 });
 
 test("the other parent's phone sees a breastfeed start", async ({ page, browser }) => {

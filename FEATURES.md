@@ -29,7 +29,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Feature | Tests |
 |---|---|
 | Log a bottle for every baby at once, each with their own amount and milk type | `e2e/bottle-feed.spec.ts`: logs a bottle for both babies, with their own amount and milk |
-| Each baby's bottle is their own entry | `e2e/bottle-feed.spec.ts`: each baby's bottle is its own entry; `e2e/household-babies.spec.ts`: four babies' bottles each land on their own line |
+| Each baby's bottle is their own entry; bottles saved together share one timeline line, a row per baby | `e2e/bottle-feed.spec.ts`: both babies' bottles saved together share one line, a row per baby; `e2e/household-babies.spec.ts`: four babies' bottles each get their own row |
 | Leave a baby out of a feed | `e2e/bottle-feed.spec.ts`: a baby can be left out of a feed |
 | Save needs at least one baby | `e2e/bottle-feed.spec.ts`: Save stays disabled until at least one baby is included |
 | − / + change the amount by 0.5 oz (the wheel picks whole ounces; no quick-pick chips) | `e2e/bottle-feed.spec.ts`: − and + change the amount by half an ounce |
@@ -50,7 +50,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Log a breastfeed after the fact: a start and how long, in either order | `e2e/breastfeed-timer.spec.ts`: a feed can be logged after the fact: the start, then how long; a feed can be logged after the fact: how long, then the start |
 | Before Start, how long alone is saved as just finished | `e2e/breastfeed-timer.spec.ts`: with no start set, how long alone is saved as just finished |
 | Done & Save logs each baby's minutes | `e2e/breastfeed-timer.spec.ts`: Done & save logs the minutes for each baby who fed |
-| Each baby's breastfeed is their own entry, at their own start | `e2e/breastfeed-timer.spec.ts`: each baby's breastfeed is its own entry; a paused and resumed breastfeed is saved at the time it first started; `e2e/household-babies.spec.ts`: four babies' breastfeeds each land on their own line |
+| Each baby's breastfeed is their own entry, at their own start | `e2e/breastfeed-timer.spec.ts`: each baby's breastfeed is its own entry; a paused and resumed breastfeed is saved at the time it first started; `e2e/household-babies.spec.ts`: four babies' breastfeeds each get their own row |
 | With a baby still feeding and another added after the fact, Done & Save asks: save the added baby and keep the timer going, finish everyone, or cancel | `e2e/breastfeed-timer.spec.ts`: with a baby still feeding, a baby added after the fact can be saved on their own; Cancel on the still feeding question saves nothing; one baby's running timer doesn't touch the other baby's feed |
 | A paused baby isn't still feeding: Done & Save saves everyone without asking | `e2e/breastfeed-timer.spec.ts`: a paused baby isn't still feeding, so Done & save saves everyone without asking |
 | One baby's running timer doesn't touch the other baby's feed (removing it, saving both) | `e2e/breastfeed-timer.spec.ts`: one baby's running timer doesn't touch the other baby's feed |
@@ -69,6 +69,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Feature | Tests |
 |---|---|
 | Log a timestamped note with no feed | `e2e/note.spec.ts`: logs a note with no feed |
+| A note can be for some of the babies (a checkbox per baby), or with none checked for the household; the timeline names its babies | `e2e/note.spec.ts`: a note can be for some of the babies; a note for both babies names both, with none checked it names no baby |
 | A blank note can't be saved | `e2e/note.spec.ts`: Save note stays disabled until something is written |
 | Notes go on the Note tab; the Bottle, Breast, Diaper and Sleep tabs have no note boxes | `e2e/note.spec.ts`: notes go on the Note tab: the other tabs have no note boxes |
 
@@ -79,7 +80,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Log a diaper for every baby at once: Wet, Dirty or Both; each baby starts left out, and picking one turns them on | `e2e/diaper.spec.ts`: logs a diaper for both babies, each with what was in it; a baby can be left out of a change |
 | Save needs at least one baby | `e2e/diaper.spec.ts`: Save stays disabled until at least one baby is included |
 | Deleting a baby's last dirty diaper takes it off their card | `e2e/diaper.spec.ts`: deleting a baby's last dirty diaper takes it off their card |
-| Each baby's diaper is their own entry | `e2e/household-babies.spec.ts`: four babies' diapers each land on their own line |
+| Each baby's diaper is their own entry | `e2e/household-babies.spec.ts`: four babies' diapers each get their own row |
 
 ## Sleep
 
@@ -91,7 +92,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | "Start Both" / "End Both" for twins, "Start All" / "End All" for 3 or 4 babies | `e2e/sleep.spec.ts`: Start Both, then End Both, updates both babies; `e2e/household-babies.spec.ts`: Start All and End All control all four, and one baby's End Sleep ends only theirs |
 | Log a past sleep: pick Fell asleep (it starts), pick Woke up, End Sleep; picking Woke up alone ends nothing, and it must be after Fell asleep | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
-| A sleep shows in the timeline as "Fell asleep" (with "Asleep 40m" while it's going) and "Woke up" (with "Slept 1h 40m" under it) | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| A sleep shows in the timeline as "Fell asleep" and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | A Sleeping banner shows while a baby sleeps ("Baby B 1h 31m"), and tapping it opens the Sleep tab | `e2e/sleep.spec.ts`: a Sleeping banner shows while a baby sleeps, and opens the Sleep tab |
 | A wake-up counts as new in "Since you last checked" | No end-to-end test yet |
 | Sleep lanes: a thin column per baby beside the rail, filled while they were asleep | No end-to-end test yet |
@@ -105,12 +106,13 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Feature | Tests |
 |---|---|
 | Entries are grouped by day, with "Today" for today | `e2e/timeline.spec.ts`: today's entries are listed under a Today heading |
-| Each entry shows who logged it | `e2e/bottle-feed.spec.ts`: logs a bottle for both babies, with their own amount and milk |
+| The timeline doesn't show who logged an entry (it's saved, for editing a saved entry later) | `e2e/bottle-feed.spec.ts`: logs a bottle for both babies, with their own amount and milk |
 | A card per baby: "Since last" Feed / Wet / Dirty, each as the time since (e.g. "4h 8m") or "none" | `e2e/bottle-feed.spec.ts`: the baby cards say how long since the last feed, under "Since last"; `e2e/diaper.spec.ts`: logs a diaper for both babies, each with what was in it |
 | Pick which lines the cards show (Profile → Baby cards); each parent picks their own | `e2e/baby-card-settings.spec.ts`: turning off Last dirty diaper takes it off the cards, and it stays off; each parent picks their own lines |
 | Scrolling to the bottom loads older entries (30 at a time) | `e2e/timeline.spec.ts`: scrolling to the bottom loads the older entries |
 | The last-fed card finds a feed older than the loaded entries | `e2e/timeline.spec.ts`: the last-fed card shows a feed older than the timeline's first page |
 | Swipe an entry left to delete it, after a confirm, or cancel | `e2e/timeline.spec.ts`: swiping an entry left offers Delete, which removes it once confirmed; Cancel on "Delete this entry?" keeps the entry |
+| Swiping a line saved for several babies deletes every baby's entry on it, after one confirm naming them | `e2e/bottle-feed.spec.ts`: swiping a combined line deletes both babies' bottles, after one confirm naming both |
 
 ## Household (in the Profile)
 

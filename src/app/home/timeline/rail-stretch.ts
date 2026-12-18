@@ -11,7 +11,7 @@ import { SleepLane } from './timeline.model';
   selector: 'app-rail-stretch',
   imports: [SleepLanes],
   template: `
-    <span class="w-16"></span>
+    <span class="w-14"></span>
     @if (lanes(); as lanes) {
       <app-sleep-lanes [lanes]="lanes" part="between" />
     }

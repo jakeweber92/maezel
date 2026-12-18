@@ -171,20 +171,22 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
   - `bottle_feeds`, `breastfeeds`, `diaper_changes`, `sleeps`: allowed only if their timeline entry belongs to one of your
     households.
 - **Timeline entries** (migration `20261009150000_timeline_entries`): every entry is one row in
-  `timeline_entries` (household, `kind`, baby, `happened_at`, note, who logged it and when). A bottle,
+  `timeline_entries` (household, `kind`, baby, `happened_at`, a note's text, who logged it and when). A bottle,
   breastfeed, diaper or sleep entry is one baby's (`child_id`); a note has none. Its kind's own columns are in a
   table of their own, one row per entry: `bottle_feeds` (`oz`, `milk`) and `breastfeeds` (the
   stopwatch: `ended_at`, `paused_seconds`, `paused_since`; it starts at the entry's `happened_at`) and
   `diaper_changes` (`contents`: pee, poop or both; migration `20261019120000_diaper_changes`) and
   `sleeps` (`ended_at`, when they woke up, null while asleep; it starts at the entry's
-  `happened_at`, when they fell asleep; migration `20261216120000_sleeps`). A note has nothing
-  more. New kinds (pumping, ...) get a new `kind` value and a table of their own. `kind` (`timeline_entry_kind`), `milk` and `diaper_contents` are Postgres enums.
+  `happened_at`, when they fell asleep; migration `20261216120000_sleeps`). A note is one entry
+  per baby it's for, its text in `note`, or one entry with no `child_id` for the whole household
+  (migration `20261217120000_notes_for_babies`). New kinds (pumping, ...) get a new `kind` value and a table of their own. `kind` (`timeline_entry_kind`), `milk` and `diaper_contents` are Postgres enums.
 - **Saving an entry with its kind's row is one database function**, so it's one transaction (both
   rows or neither): `save_bottles` (every baby's bottle, or none), `save_diaper_changes` (every
   baby's diaper change, or none), `save_breastfeed` (Start, or a
   feed logged after the fact), `finish_breastfeed` (Done & Save) and `save_sleeps(fell_asleep_at,
   child_ids, woke_up_at default null)` (every baby's sleep, or none; without `woke_up_at` they're
-  still asleep). Waking up is a plain update of `sleeps.ended_at`. They run as the signed-in
+  still asleep) and `save_notes(household_id, happened_at, text, child_ids)` (the note for each
+  baby, or once with no baby). Waking up is a plain update of `sleeps.ended_at`. They run as the signed-in
   parent (`security invoker`), so the policies above still apply inside them.
 - **Generated types:** `src/app/database/database.types.ts` is generated from the schema by the
   Supabase CLI (`npx supabase gen types typescript --local --schema public`, run against a local
@@ -198,8 +200,8 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
   `getDataOrThrow` (`database/supabase-result.ts`), whose `NoInfer` makes the compiler check the
   annotation against the type supabase-js reads off the select string. Column names in filters and
   sorts (`.order('happened_at')`) aren't checked. `core/models.ts` holds the app's own objects, built from those.
-  - `household_members`: you can read the rows for your own households, which is how the
-    app shows "· Parent A" after each entry.
+  - `household_members`: you can read the rows for your own households (the Household page lists
+    the members by name).
   - `account_settings`: you can read and write only your own row (`user_id = auth.uid()`).
 - The `anon` role (not logged in) has **no grants and no policies**, so it sees nothing.
 - A login that isn't linked to a household gets zero rows, and the guards send it to `/welcome`.
@@ -262,36 +264,41 @@ while I was asleep?"
     page's first row can repeat the last one already shown until the next reload.
 - **Day headings:** both lists are grouped by calendar day under a heading in the browser's locale:
   "Today", otherwise e.g. "Tuesday, March 5, 2026" (`formatDayHeading` in `core/time.ts`).
-- **Entry rows** (`timeline/timeline-entry.html`): one line per entry, laid out as time | rail |
-  text. The rail is a vertical line down the day with a dot per entry: the baby's color for a
-  feed or diaper change, hollow for a note or a baby falling asleep. The text is the baby's line (e.g. "Baby A: Breastfed 16 min", the name in
-  the baby's color), its note under it in italics, then " · <name>" of who logged it
-  (`household_members.display_name` / `timeline_entries.created_by`), on every line. Each baby's
-  feed is its own entry, so two babies fed together show as two lines, each with its own Delete. A gap of an hour or more since the entry above shows as "~2 hours" in the time column,
-  on a dashed stretch of the rail.
-  - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot, with "Asleep 40m" under it
-    while they're still asleep) at its start, and "Baby A: Woke up" (with "Slept 1h 40m" under it)
-    at its end. A wake-up counts as new in "Since you last checked". Deleting either line deletes
-    the sleep.
+- **Entry rows** (`timeline/timeline-entry.html`): laid out as time | rail | text. Each baby's
+  feed, diaper or sleep is its own entry, but entries of the same kind in the same minute share
+  one line (`groupSameMinuteLines` in `timeline.ts`; sleeps also need both falling asleep or both
+  waking up), so twins fed together show as one line. The rail is a vertical line down the day with
+  a dot per line, in the line's babies' colors (split in equal slices for several), hollow for a
+  note or falling asleep (grey for a household note). The time and the dot sit in the middle of the
+  line's text. The text is a row per baby, "Baby A: 3 oz formula" (the name in the baby's color),
+  and a muted detail after it when there's one ("Woke up · slept 1h 24m") (`BabyLines`). The timeline
+  doesn't show who logged an entry (`created_by` is still saved). A note shows the babies it's
+  for, then the note in italics. A gap of an hour or more since the line above shows as "~2 hours"
+  in the time column, on a dashed stretch of the rail.
+  - **Sleeps** show as two lines: "Baby A: Fell asleep" (a hollow dot) at its start, and
+    "Baby A: Woke up · slept 1h 40m" at its end. How long a sleep has been going
+    is on the Sleeping banner and the baby card. A wake-up counts as new in "Since you last
+    checked". Deleting either line deletes the sleep.
   - **Sleep lanes:** a thin column per baby beside the rail, filled while that baby was asleep.
-    They're drawn only when the loaded entries include a sleep. Each line works out its piece from
-    the lines next to it (asleep from the line below up to this one, and from this one up to the
-    line above), to the minute, so pieces join into one bar. Twins who fall asleep or wake up in the
-    same minute get lanes that start or end together, across both of their lines. Gap lines and day headings carry the lanes and the rail too
+    They're drawn only when the loaded entries include a sleep. Going up from the oldest line
+    (`addSleepLanes`), a baby's lane fills from their Fell asleep line to their Woke up line, or up
+    to now while the sleep is going, so it starts and ends exactly at those dots, whatever else
+    happened in the same minute. Gap lines and day headings carry the lanes and the rail too
     (`rail-stretch.ts`), so a night's sleep runs straight through "Yesterday". A gap line adds
     "· both asleep" when every baby was asleep across it.
   - **Rows by kind** (`timeline/timeline.model.ts`): `TimelineRow` is a union of one interface per
     kind (`NoteTimelineRow`, `BottleFeedTimelineRow`, `BreastfeedTimelineRow`,
-    `DiaperChangeTimelineRow`, and the sleep rows), each extending
-    `TimelineRowBase` and narrowing its `kind`. Checking `kind` tells TypeScript which one a row is.
+    `DiaperChangeTimelineRow`, `SleepTimelineRow`), each extending `TimelineRowBase` and narrowing
+    its `kind`. Checking `kind` tells TypeScript which one a row is. A line's `babies` holds one item
+    per baby, in household order: the entry's `id` (for Delete), the baby, and its kind's details.
     The entry (`timeline-entry`) is the frame every kind shares: time, rail, gap and swipe to
-    Delete. Its text is the kind's own body (`bottle-feed-entry-body.ts`,
-    `breastfeed-entry-body.ts`, `diaper-change-entry-body.ts`, `note-entry-body.ts`), which lays out its own line, then the note
-    and who logged it, drawn the same for every kind by `TimelineNote` and `LoggedBy`. A new kind
-    (e.g. pumping) is a new interface, case and body, and the exhaustive `switch` in
-    `toTimelineRow` won't compile until it's handled.
-- **Delete:** swipe an entry left (Ionic's `ion-item-sliding`) to show its Delete, then confirm
-  "Delete this entry?". Deleting an entry cascades to its bottle, breastfeed, diaper or sleep row.
+    Delete. Its text is a row per baby (`getBabyLines` in `timeline-entry.ts`, drawn by
+    `BabyLines`), or for a note, `note-entry-body.ts`. A new kind (e.g. pumping) is
+    a new interface and a case in `toTimelineRow` and `getBabyLines`, and their exhaustive `switch`es
+    won't compile until it's handled.
+- **Delete:** swipe a line left (Ionic's `ion-item-sliding`) to show its Delete, then confirm
+  ("Delete Baby A and Baby B's bottles at 6:48 AM?"). It deletes every entry on the line
+  (`deleteTimelineEntries`), which cascades to their bottle, breastfeed, diaper or sleep rows.
 - **Profile** (`src/app/profile/`, opened by the header's Profile button): a full-screen
   `ion-modal` whose root is an `ion-nav`, like a phone's Settings. Every section is an
   `ion-list-header` over an inset list; a row is either a control that saves on change or a door
@@ -463,8 +470,11 @@ outside. It stays open when a save fails (the error shows in the toast).
   same baby to sleep at once, the second `save_sleeps` fails with `23505`, which is taken as done.
 
 ### Note (`add-sheet/note-form/`)
-- A timestamped free-text note with no feed (e.g. "woke at 2am, soothed"). Stored as
-  a `timeline_entries` row with `kind='note'`, no baby, and nothing more.
+- A timestamped free-text note with no feed (e.g. "woke at 2am, soothed"). With several babies, a
+  checkbox per baby (`ion-checkbox`) says who it's for; none checked, it's for the household.
+  Stored by `save_notes`: a `timeline_entries` row with `kind='note'` per checked baby, or one
+  with no `child_id`. On the timeline, the same note for several babies is one line (same minute,
+  same text): "Baby A · Baby B", then the note.
 
 ## 5. Keeping both phones in sync (data layer)
 
@@ -475,7 +485,7 @@ app-wide (`providedIn: 'root'`):
 | Service | What it does |
 |---|---|
 | `HouseholdService` | The household feature: which household this login belongs to, its children, its parents' names and its open invites. Holds that state in signals, loads it, renames children, creates or joins a household, and makes and deletes invites. |
-| `TimelineService` | The timeline: the finished entries (bottles, breastfeeds, diapers, sleeps and notes). Holds them in signals, loads them, saves bottles (one entry per baby) and notes, and deletes entries. Reads the household and children from `HouseholdService`. |
+| `TimelineService` | The timeline: the finished entries (bottles, breastfeeds, diapers, sleeps and notes). Holds them in signals, loads them, saves bottles (one entry per baby) and notes (with their babies), and deletes entries. Reads the household and children from `HouseholdService`. |
 | `SleepService` | Each baby's newest sleep, going (asleep) or finished (awake since it ended), loaded live for the baby cards and the Sleep tab. Saves sleeps, wakes babies up and fixes when they fell asleep (then asks `TimelineService` to reload). |
 | `BreastfeedService` | The breastfeeds still going (the Breast tab's stopwatches, one entry per baby): holds them in a signal, loads them, and does every stopwatch action, fix and Done & Save (then asks `TimelineService` to reload). Also the stopwatch math (`getBreastfeedElapsedMs`, `getMaxBreastfeedMinutes`, `MAX_BREASTFEED_MINUTES`). |
 | `HouseholdDataService` | The household and every feature together: loads them in order, clears them, and sums up their loading and errors. |
@@ -521,7 +531,8 @@ Future features (pumping, ...) get their own service next to `TimelineService`.
   and time pickers are disabled while it's on, so nothing acts on a stale copy.
 - **Who logged it:** `timeline_entries.created_by` defaults to `auth.uid()` in the database when an entry
   is created. The one exception is a stopwatch breastfeed: Done & Save sets `created_by` to the
-  parent who pressed it, since the running feed was created by whoever started it.
+  parent who pressed it, since the running feed was created by whoever started it. The timeline
+  doesn't show it yet; editing a saved entry is where it's meant to show.
 - **Clock:** `ClockService.nowMs` is a 1-second interval signal that drives the "ago" labels,
   stopwatches and the date headings.
 - **Offline:** no offline write queue. Writes fail without signal (see `TODO(offline)`).
@@ -617,7 +628,7 @@ src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ion
   fonts, sizes, spacing and corners; the app doesn't:
   - rows are `ion-list` (`[inset]="true"` for a group of rows on the page background, as in
     Settings) with `ion-item` / `ion-label`, and `ion-note` for secondary text (the time of an
-    entry, "by Parent B");
+    entry);
   - section headings are `ion-list-header` ("Since you last checked", "Appearance"), and headings
     inside a list are `ion-item-divider` (the timeline's days);
   - cards are `ion-card` with `ion-card-header` / `ion-card-title` / `ion-card-subtitle` /
