@@ -133,7 +133,11 @@ export class Timeline {
   }
 }
 
-/** Each entry's line, newest first: one per entry, and a second for a sleep that has ended. */
+/**
+ * Each entry's line, newest first: one per entry, and a second for a sleep that has ended. Within a
+ * minute, a wake-up goes below everything else and falling asleep above it: a feed logged at the
+ * minute they woke up came after waking, and one at the minute they fell asleep came before.
+ */
 function getEntryLines(entries: TimelineEntryRow[]): EntryLine[] {
   return entries
     .flatMap((entry: TimelineEntryRow): EntryLine[] => {
@@ -146,7 +150,18 @@ function getEntryLines(entries: TimelineEntryRow[]): EntryLine[] {
       if (endedAt === null) return [fellAsleepOrOnlyLine];
       return [{ entry, isWakeUp: true, happenedAt: endedAt }, fellAsleepOrOnlyLine];
     })
-    .sort((a: EntryLine, b: EntryLine) => Date.parse(b.happenedAt) - Date.parse(a.happenedAt));
+    .sort(
+      (a: EntryLine, b: EntryLine) =>
+        toMinute(Date.parse(b.happenedAt)) - toMinute(Date.parse(a.happenedAt)) ||
+        getOrderInMinute(b) - getOrderInMinute(a) ||
+        Date.parse(b.happenedAt) - Date.parse(a.happenedAt),
+    );
+}
+
+/** Lower is earlier within the minute: waking up, then anything else, then falling asleep. */
+function getOrderInMinute(line: EntryLine): number {
+  if (line.entry.kind !== 'sleep') return 1;
+  return line.isWakeUp ? 0 : 2;
 }
 
 /**
@@ -288,13 +303,20 @@ function isNewLine(line: EntryLine, previousVisitMs: number | null): boolean {
  */
 function addSleepLanes(rows: TimelineRow[], children: ChildRow[]): TimelineRow[] {
   const asleepChildIds: Set<string> = new Set<string>();
+  // A sleep that ended in the minute it started shows its Woke up line below its Fell asleep line,
+  // so going up, it has already ended by the time its Fell asleep line comes.
+  const endedSleepIds: Set<string> = new Set<string>();
   const rowsWithLanes: TimelineRow[] = [];
   for (const row of [...rows].reverse()) {
     const asleepBelowChildIds: Set<string> = new Set<string>(asleepChildIds);
     if (row.kind === 'sleep') {
       for (const item of row.babies) {
-        if (row.isWakeUp) asleepChildIds.delete(item.childId);
-        else asleepChildIds.add(item.childId);
+        if (row.isWakeUp) {
+          asleepChildIds.delete(item.childId);
+          endedSleepIds.add(item.id);
+        } else if (!endedSleepIds.has(item.id)) {
+          asleepChildIds.add(item.childId);
+        }
       }
     }
     const sleepLanes: SleepLane[] = children.map((child: ChildRow, index: number): SleepLane => ({

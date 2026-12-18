@@ -1,5 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
-import { childCard, openAddSheet } from './support/add-sheet';
+import { childCard, includeBaby, openAddSheet } from './support/add-sheet';
 import { resetColorsAndSettings, resetEntriesAndNames, saveSleeps } from './support/local-database';
 import { PARENT_A, PARENT_B, signIn, signInOnAnotherPhone } from './support/parents';
 import { getProfile, openProfile } from './support/profile';
@@ -165,6 +165,31 @@ test.describe('on one phone', () => {
 
     await expect(babyB.getByText('Woke up must be after Fell asleep')).toBeVisible();
     await expect(babyB.getByRole('button', { name: 'End Sleep', exact: true })).toBeDisabled();
+  });
+
+  test('a bottle logged at the minute a baby woke up shows above their Woke up line', async ({
+    page,
+  }) => {
+    let sheet: Locator = await openAddSheet(page, 'Sleep');
+    const babyA: Locator = childCard(sheet, 'Baby A');
+    await pickDateTime(
+      babyA.getByRole('button', { name: 'Fell asleep at' }),
+      new Date(Date.now() - 30 * 60_000),
+    );
+    await babyA.getByRole('button', { name: 'End Sleep', exact: true }).click();
+    await closeSheet(sheet);
+
+    // The Time wheel is to the minute, so the bottle is saved a few seconds before the wake-up.
+    sheet = await openAddSheet(page, 'Bottle');
+    await includeBaby(childCard(sheet, 'Baby A'), 'Include in this feed');
+    await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(sheet).toBeHidden();
+
+    const lines: string[] = await page.getByRole('listitem').allTextContents();
+    const bottleIndex: number = lines.findIndex((line: string) => /Baby A: \d.* oz/.test(line));
+    const wokeUpIndex: number = lines.findIndex((line: string) => /Baby A: Woke up/.test(line));
+    expect(bottleIndex).toBeGreaterThanOrEqual(0);
+    expect(wokeUpIndex).toBeGreaterThan(bottleIndex);
   });
 
   test('deleting either line of a sleep removes both', async ({ page }) => {
