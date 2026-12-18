@@ -22,9 +22,9 @@ async function closeSheet(sheet: Locator): Promise<void> {
   await expect(sheet).toBeHidden();
 }
 
-/** "Baby A: Woke up (1h 24m)": the wake-up row, with how long they slept after it. */
+/** "Baby A: Woke up · slept 1h 24m": the wake-up row, with how long they slept. */
 function wokeUpLine(page: Page, childName: string): Locator {
-  return page.getByText(new RegExp(`^${childName}: Woke up ?\\(`));
+  return page.getByText(new RegExp(`^${childName}: Woke up ?· slept `));
 }
 
 test.describe('on one phone', () => {

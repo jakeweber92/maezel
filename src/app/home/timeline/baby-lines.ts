@@ -3,7 +3,7 @@ import { IonNote } from '@ionic/angular/ion-note';
 import { BabyLine } from './timeline.model';
 
 /**
- * A line's text, a row per baby: "Baby A: Woke up (1h 24m)", the name in the baby's color and the
+ * A line's text, a row per baby: "Baby A: Woke up · slept 1h 24m", the name in the baby's color and the
  * detail muted.
  */
 @Component({
@@ -17,7 +17,7 @@ import { BabyLine } from './timeline.model';
         <span class="font-medium text-child">{{ babyLine.baby.name }}</span>
         <span>: {{ babyLine.text }}</span>
         @if (babyLine.detail) {
-          <ion-note class="ms-1 whitespace-nowrap">({{ babyLine.detail }})</ion-note>
+          <ion-note class="ms-1 whitespace-nowrap">· {{ babyLine.detail }}</ion-note>
         }
       </div>
     }

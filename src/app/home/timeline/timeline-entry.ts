@@ -81,7 +81,7 @@ export class TimelineEntry {
     return `conic-gradient(${slices.join(', ')})`;
   });
 
-  /** A row per baby: "Baby A: 3 oz formula", "Baby A: Woke up (1h 24m)". None for a note. */
+  /** A row per baby: "Baby A: 3 oz formula", "Baby A: Woke up · slept 1h 24m". None for a note. */
   protected readonly babyLines: Signal<BabyLine[]> = computed(() => getBabyLines(this.row()));
 
   /** A hollow dot for a note and for falling asleep. */
@@ -126,7 +126,7 @@ function getBabyLines(row: TimelineRow): BabyLine[] {
         // How long they slept, on the wake-up.
         detail:
           row.isWakeUp && item.wokeUpAtMs !== null
-            ? formatTimeSince(new Date(item.fellAsleepAtMs), item.wokeUpAtMs)
+            ? `slept ${formatTimeSince(new Date(item.fellAsleepAtMs), item.wokeUpAtMs)}`
             : null,
       }));
   }
