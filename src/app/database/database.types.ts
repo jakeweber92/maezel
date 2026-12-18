@@ -275,43 +275,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      note_children: {
-        Row: {
-          child_id: string;
-          household_id: string;
-          kind: Database['public']['Enums']['timeline_entry_kind'];
-          timeline_entry_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          child_id: string;
-          household_id: string;
-          kind?: Database['public']['Enums']['timeline_entry_kind'];
-          timeline_entry_id: string;
-        };
-        Update: {
-          child_id?: string;
-          household_id?: string;
-          kind?: Database['public']['Enums']['timeline_entry_kind'];
-          timeline_entry_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'note_children_child_fkey';
-            columns: ['child_id', 'household_id'];
-            isOneToOne: false;
-            referencedRelation: 'children';
-            referencedColumns: ['id', 'household_id'];
-          },
-          {
-            foreignKeyName: 'note_children_timeline_entry_fkey';
-            columns: ['timeline_entry_id', 'household_id', 'kind'];
-            isOneToOne: false;
-            referencedRelation: 'timeline_entries';
-            referencedColumns: ['id', 'household_id', 'kind'];
-          },
-        ];
-      };
       sleeps: {
         Row: {
           child_id: string;
@@ -441,7 +404,7 @@ export type Database = {
           expires_at: string;
         }[];
       };
-      save_note: {
+      save_notes: {
         Args: { child_ids: string[]; happened_at: string; household_id: string; text: string };
         Returns: undefined;
       };

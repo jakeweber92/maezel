@@ -26,12 +26,13 @@ export interface TimelineRowBase {
   sleepLanes: SleepLane[];
 }
 
-/** A note: one entry, for some of the babies or (none) the whole household. */
+/** A note: one entry per baby it's for, or one with no baby for the whole household. */
 export interface NoteTimelineRow extends TimelineRowBase {
   kind: 'note';
-  /** The entry's id, which delete uses. */
-  id: string;
+  /** Its entries' ids, which delete uses. */
+  ids: string[];
   note: string;
+  /** None for a note for the whole household. */
   babies: TimelineBaby[];
 }
 

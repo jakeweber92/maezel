@@ -6,7 +6,7 @@ import { LastSeenService } from '../last-seen.service';
 import { describeBottle, describeDiaperChange, getChildColors } from '../../core/child-display';
 import { getBreastfeedMinutes } from '../../core/breastfeed.service';
 import { formatDayAndTime, formatDayHeading, formatTime, getStartOfDayMs } from '../../core/time';
-import { ChildRow, NoteChildRow, TimelineEntryRow } from '../../database/database-rows';
+import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { RailStretch } from './rail-stretch';
 import { TimelineEntry } from './timeline-entry';
 import {
@@ -151,15 +151,13 @@ function getEntryLines(entries: TimelineEntryRow[]): EntryLine[] {
 
 /**
  * Puts lines of the same kind in the same minute together (for a sleep, also both falling asleep or
- * both waking up), each group where its newest line is. A note is always a line of its own.
+ * both waking up; for a note, also the same text), each group where its newest line is.
  */
 function groupSameMinuteLines(lines: EntryLine[]): EntryLine[][] {
   const groups: Map<string, EntryLine[]> = new Map<string, EntryLine[]>();
   for (const line of lines) {
-    const groupKey: string =
-      line.entry.kind === 'note'
-        ? line.entry.id
-        : `${line.entry.kind}-${toMinute(Date.parse(line.happenedAt))}-${line.isWakeUp}`;
+    const sameNote: string = line.entry.kind === 'note' ? (line.entry.note ?? '') : '';
+    const groupKey: string = `${line.entry.kind}-${toMinute(Date.parse(line.happenedAt))}-${line.isWakeUp}-${sameNote}`;
     const group: EntryLine[] | undefined = groups.get(groupKey);
     if (group) group.push(line);
     else groups.set(groupKey, [line]);
@@ -196,20 +194,17 @@ function toTimelineRow(
   // (save_bottles, save_breastfeed, save_diaper_changes, save_sleeps), so a missing one means the
   // data is broken, not still on its way.
   switch (newestLine.entry.kind) {
-    case 'note': {
-      const entry: TimelineEntryRow = newestLine.entry;
+    case 'note':
       // The Note tab won't save an empty note, but the database allows one: it shows as blank.
       return {
         ...shared,
         kind: 'note',
-        id: entry.id,
-        note: entry.note ?? '',
-        babies: entry.note_children
-          .map((noteChild: NoteChildRow) => noteChild.child_id)
-          .sort((a: string, b: string) => getChildIndex(a, children) - getChildIndex(b, children))
-          .map((childId: string) => getTimelineBaby(childId, children)),
+        ids: linesInBabyOrder.map(({ entry }: EntryLine) => entry.id),
+        note: newestLine.entry.note ?? '',
+        babies: linesInBabyOrder
+          .filter(({ entry }: EntryLine) => entry.child_id !== null)
+          .map(({ entry }: EntryLine) => getTimelineBaby(entry.child_id, children)),
       };
-    }
     case 'bottle':
       return {
         ...shared,
@@ -392,7 +387,7 @@ function joinNames(names: string[]): string {
 
 /** Every entry on the line, which its Delete removes. */
 function getEntryIds(row: TimelineRow): string[] {
-  if (row.kind === 'note') return [row.id];
+  if (row.kind === 'note') return row.ids;
   return row.babies.map(({ id }: { id: string }) => id);
 }
 

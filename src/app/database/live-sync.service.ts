@@ -15,7 +15,6 @@ const REALTIME_TABLES: TableName[] = [
   'breastfeeds',
   'diaper_changes',
   'sleeps',
-  'note_children',
 ];
 
 /**

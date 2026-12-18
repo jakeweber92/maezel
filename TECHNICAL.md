@@ -152,8 +152,7 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
       │                                      └────< timeline_entries ──── bottle_feeds    (one per bottle entry)
       │                                                    ├──── breastfeeds     (one per breastfeed entry)
       │                                                    ├──── diaper_changes  (one per diaper entry)
-      │                                                    ├──── sleeps          (one per sleep entry)
-      │                                                    └───< note_children   (a note's babies)
+      │                                                    └──── sleeps          (one per sleep entry)
       └── account_settings (one row per login, created on the first change)
   ```
 - `household_members(household_id, user_id, display_name)` links logins to a household.
@@ -171,8 +170,6 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
     both reads (`using`) and writes (`with check`).
   - `bottle_feeds`, `breastfeeds`, `diaper_changes`, `sleeps`: allowed only if their timeline entry belongs to one of your
     households.
-  - `note_children`: `household_id in (select my_household_ids())`. Its foreign keys make the note
-    and the baby the same household, and only a note can be linked (`kind`, always `'note'`).
 - **Timeline entries** (migration `20261009150000_timeline_entries`): every entry is one row in
   `timeline_entries` (household, `kind`, baby, `happened_at`, note, who logged it and when). A bottle,
   breastfeed, diaper or sleep entry is one baby's (`child_id`); a note has none. Its kind's own columns are in a
@@ -180,16 +177,16 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
   stopwatch: `ended_at`, `paused_seconds`, `paused_since`; it starts at the entry's `happened_at`) and
   `diaper_changes` (`contents`: pee, poop or both; migration `20261019120000_diaper_changes`) and
   `sleeps` (`ended_at`, when they woke up, null while asleep; it starts at the entry's
-  `happened_at`, when they fell asleep; migration `20261216120000_sleeps`). A note has no
-  `child_id`; the babies it's for (none: the whole household) are rows in `note_children`
-  (migration `20261217120000_note_children`). New kinds (pumping, ...) get a new `kind` value and a table of their own. `kind` (`timeline_entry_kind`), `milk` and `diaper_contents` are Postgres enums.
+  `happened_at`, when they fell asleep; migration `20261216120000_sleeps`). A note is one entry
+  per baby it's for, its text in `note`, or one entry with no `child_id` for the whole household
+  (migration `20261217120000_notes_for_babies`). New kinds (pumping, ...) get a new `kind` value and a table of their own. `kind` (`timeline_entry_kind`), `milk` and `diaper_contents` are Postgres enums.
 - **Saving an entry with its kind's row is one database function**, so it's one transaction (both
   rows or neither): `save_bottles` (every baby's bottle, or none), `save_diaper_changes` (every
   baby's diaper change, or none), `save_breastfeed` (Start, or a
   feed logged after the fact), `finish_breastfeed` (Done & Save) and `save_sleeps(fell_asleep_at,
   child_ids, woke_up_at default null)` (every baby's sleep, or none; without `woke_up_at` they're
-  still asleep) and `save_note(household_id, happened_at, text, child_ids)` (the note and its
-  babies). Waking up is a plain update of `sleeps.ended_at`. They run as the signed-in
+  still asleep) and `save_notes(household_id, happened_at, text, child_ids)` (the note for each
+  baby, or once with no baby). Waking up is a plain update of `sleeps.ended_at`. They run as the signed-in
   parent (`security invoker`), so the policies above still apply inside them.
 - **Generated types:** `src/app/database/database.types.ts` is generated from the schema by the
   Supabase CLI (`npx supabase gen types typescript --local --schema public`, run against a local
@@ -301,8 +298,7 @@ while I was asleep?"
     won't compile until it's handled.
 - **Delete:** swipe a line left (Ionic's `ion-item-sliding`) to show its Delete, then confirm
   ("Delete Baby A and Baby B's bottles at 6:48 AM?"). It deletes every entry on the line
-  (`deleteTimelineEntries`), which cascades to their bottle, breastfeed, diaper, sleep or
-  `note_children` rows.
+  (`deleteTimelineEntries`), which cascades to their bottle, breastfeed, diaper or sleep rows.
 - **Profile** (`src/app/profile/`, opened by the header's Profile button): a full-screen
   `ion-modal` whose root is an `ion-nav`, like a phone's Settings. Every section is an
   `ion-list-header` over an inset list; a row is either a control that saves on change or a door
@@ -476,8 +472,9 @@ outside. It stays open when a save fails (the error shows in the toast).
 ### Note (`add-sheet/note-form/`)
 - A timestamped free-text note with no feed (e.g. "woke at 2am, soothed"). With several babies, a
   checkbox per baby (`ion-checkbox`) says who it's for; none checked, it's for the household.
-  Stored by `save_note`: a `timeline_entries` row with `kind='note'` and no `child_id`, plus a
-  `note_children` row per checked baby.
+  Stored by `save_notes`: a `timeline_entries` row with `kind='note'` per checked baby, or one
+  with no `child_id`. On the timeline, the same note for several babies is one line (same minute,
+  same text): "Baby A · Baby B", then the note.
 
 ## 5. Keeping both phones in sync (data layer)
 
@@ -503,7 +500,7 @@ Future features (pumping, ...) get their own service next to `TimelineService`.
      that's always one), then its `children` (ordered by slot). Member display names load after
      that (non-fatal if that fails).
   2. In parallel: `TimelineService.load()`, the newest page of timeline entries (see Infinite
-     scroll) with their `bottle_feeds` / `breastfeeds` / `diaper_changes` / `sleeps` row and `note_children` embedded (PostgREST
+     scroll) with their `bottle_feeds` / `breastfeeds` / `diaper_changes` / `sleeps` row embedded (PostgREST
      embedded select; the ones still going are left out) plus each baby's latest finished feed,
      latest bottle, latest pee and latest poop (their own small queries, so the baby cards and the
      bottle pre-fill don't depend on how
@@ -519,7 +516,7 @@ Future features (pumping, ...) get their own service next to `TimelineService`.
   - Each service has a sequence counter (`latestLoadId`) that throws away out-of-order responses, so
     an older slow load can't overwrite a newer one.
 - **Realtime** (`LiveSyncService`): one channel, `maezel-db`, subscribes to `postgres_changes` (all
-  events) on `households`, `household_members`, `children`, `timeline_entries`, `bottle_feeds`, `breastfeeds`, `diaper_changes`, `sleeps`, `note_children`. Any change
+  events) on `households`, `household_members`, `children`, `timeline_entries`, `bottle_feeds`, `breastfeeds`, `diaper_changes`, `sleeps`. Any change
   triggers a **debounced full reload** (250 ms) through `HouseholdDataService.load()`. LiveSync only
   decides when to reload, never what: a new feature's table goes in `REALTIME_TABLES`, and its
   service in `HouseholdDataService`. The app doesn't apply diffs.
@@ -709,8 +706,8 @@ are ranked by how much they matter for *this* app.
 - **Passwords:** handled entirely by Supabase Auth (bcrypt, built-in rate limiting on auth
   endpoints). The app never stores them.
 - **Transport:** HTTPS to both Render and Supabase.
-- **RLS everywhere:** all 12 tables (`households`, `household_members`, `children`,
-  `timeline_entries`, `bottle_feeds`, `breastfeeds`, `diaper_changes`, `sleeps`, `note_children`, `account_settings`,
+- **RLS everywhere:** all 11 tables (`households`, `household_members`, `children`,
+  `timeline_entries`, `bottle_feeds`, `breastfeeds`, `diaper_changes`, `sleeps`, `account_settings`,
   `household_invites`, `invite_code_attempts`) have RLS enabled. `anon` has no access, and
   `authenticated` gets only `SELECT`/`INSERT`/`UPDATE`/`DELETE`. Every household policy is scoped to
   `my_household_ids()`; `account_settings` is scoped to `auth.uid()`. Clients can't write

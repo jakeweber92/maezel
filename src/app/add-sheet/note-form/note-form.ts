@@ -78,7 +78,7 @@ export class NoteForm {
       .filter((child: NoteChildModel) => child.isIncluded)
       .map((child: NoteChildModel) => child.childId);
     // On failure the sheet stays open and shows timelineService.error in a toast.
-    if (await this.timelineService.saveNote(new Date(happenedAt), text, childIds)) {
+    if (await this.timelineService.saveNotes(new Date(happenedAt), text, childIds)) {
       this.saved.emit();
     }
   }
