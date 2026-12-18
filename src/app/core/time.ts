@@ -76,3 +76,8 @@ export function formatDayAndTime(date: Date | string | number, nowMs: number): s
   });
   return `${day} · ${formatTime(date)}`;
 }
+
+/** The whole minute a time falls in, for comparing times the way the app shows them (to the minute). */
+export function toMinute(ms: number): number {
+  return Math.floor(ms / 60_000);
+}

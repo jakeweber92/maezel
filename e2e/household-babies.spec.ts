@@ -5,6 +5,7 @@ import { deleteAddedBabies, resetEntriesAndNames, saveSleeps } from './support/l
 import { PARENT_A, signIn } from './support/parents';
 import { getProfile, openProfile } from './support/profile';
 import { moveStartBack, pickStopwatchMinutes, savedFeedLine } from './support/stopwatch';
+import { moveFellAsleepBack } from './support/sleep';
 import { pickAmount } from './support/wheels';
 
 test.beforeEach(async ({ page }) => {
@@ -271,6 +272,7 @@ test("Start All and End All control all four, and one baby's End Sleep ends only
   await sheet.getByRole('button', { name: 'Start All' }).click();
   for (const name of names) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+    await moveFellAsleepBack(childCard(sheet, name), 5);
   }
 
   await childCard(sheet, 'Baby B').getByRole('button', { name: 'End Sleep' }).click();
@@ -284,6 +286,7 @@ test("Start All and End All control all four, and one baby's End Sleep ends only
   await expect(sheet.getByRole('button', { name: 'Start All' })).toBeVisible();
 
   await sheet.getByRole('button', { name: 'Start All' }).click();
+  await moveFellAsleepBack(childCard(sheet, 'Baby B'), 5);
   await sheet.getByRole('button', { name: 'End All' }).click();
   for (const name of names) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'Start Sleep' })).toBeVisible();

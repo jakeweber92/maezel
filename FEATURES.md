@@ -89,6 +89,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | An awake baby's card on the Sleep tab has a Fell asleep time and "Start Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | Start Sleep starts the sleep now; picking a Fell asleep time starts it at that time | `e2e/sleep.spec.ts`: picking a Fell asleep time starts the sleep then |
 | While a baby is asleep, their card shows the time asleep, a Woke up time and "End Sleep", which ends it at the picked Woke up time or now | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| End Sleep is disabled in the minute the sleep started, so no sleep is 0 minutes | `e2e/sleep.spec.ts`: End Sleep waits until the sleep is a minute old, so no sleep is 0 minutes |
 | "Start Both" / "End Both" for twins, "Start All" / "End All" for 3 or 4 babies | `e2e/sleep.spec.ts`: Start Both, then End Both, updates both babies; `e2e/household-babies.spec.ts`: Start All and End All control all four, and one baby's End Sleep ends only theirs |
 | Log a past sleep: pick Fell asleep (it starts), pick Woke up, End Sleep; picking Woke up alone ends nothing, and it must be after Fell asleep | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |

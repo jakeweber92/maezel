@@ -4,6 +4,7 @@ import { resetColorsAndSettings, resetEntriesAndNames, saveSleeps } from './supp
 import { PARENT_A, PARENT_B, signIn, signInOnAnotherPhone } from './support/parents';
 import { getProfile, openProfile } from './support/profile';
 import { answerDeleteEntryAlert, swipeEntryLeft, timelineEntry } from './support/timeline';
+import { moveFellAsleepBack } from './support/sleep';
 import { pickDateTime } from './support/wheels';
 
 test.beforeEach(async () => {
@@ -45,6 +46,7 @@ test.describe('on one phone', () => {
 
     await babyA.getByRole('button', { name: 'Start Sleep' }).click();
     await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
+    await moveFellAsleepBack(babyA, 5);
     // Each baby sleeps on their own.
     await expect(babyB.getByRole('button', { name: 'Start Sleep' })).toBeVisible();
     await closeSheet(sheet);
@@ -71,6 +73,21 @@ test.describe('on one phone', () => {
     await expect(timelineEntry(page, fellAsleepLine).getByText(/^Asleep \d+m$/)).toHaveCount(0);
   });
 
+  test('End Sleep waits until the sleep is a minute old, so no sleep is 0 minutes', async ({
+    page,
+  }) => {
+    const sheet: Locator = await openAddSheet(page, 'Sleep');
+    const babyA: Locator = childCard(sheet, 'Baby A');
+    await babyA.getByRole('button', { name: 'Start Sleep' }).click();
+
+    await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeDisabled();
+    await expect(babyA.getByText('End Sleep works once a minute has passed')).toBeVisible();
+
+    await moveFellAsleepBack(babyA, 5);
+    await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeEnabled();
+    await expect(babyA.getByText('End Sleep works once a minute has passed')).toHaveCount(0);
+  });
+
   test('picking a Fell asleep time starts the sleep then', async ({ page }) => {
     const sheet: Locator = await openAddSheet(page, 'Sleep');
     const babyA: Locator = childCard(sheet, 'Baby A');
@@ -92,6 +109,7 @@ test.describe('on one phone', () => {
 
     const sheet: Locator = await openAddSheet(page, 'Sleep');
     await childCard(sheet, 'Baby A').getByRole('button', { name: 'Start Sleep' }).click();
+    await moveFellAsleepBack(childCard(sheet, 'Baby A'), 5);
     await closeSheet(sheet);
     await expect(banner).toHaveAccessibleName(/Baby A/);
     await expect(banner).not.toHaveAccessibleName(/Baby B/);
@@ -114,6 +132,8 @@ test.describe('on one phone', () => {
     await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
     await expect(babyB.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
     await expect(page.getByText(ASLEEP_ON_CARD)).toHaveCount(2);
+    await moveFellAsleepBack(babyA, 5);
+    await moveFellAsleepBack(babyB, 5);
 
     await sheet.getByRole('button', { name: 'End Both' }).click();
     await expect(babyA.getByRole('button', { name: 'Start Sleep' })).toBeVisible();
@@ -195,6 +215,7 @@ test.describe('on one phone', () => {
   test('deleting either line of a sleep removes both', async ({ page }) => {
     const sheet: Locator = await openAddSheet(page, 'Sleep');
     await childCard(sheet, 'Baby A').getByRole('button', { name: 'Start Sleep' }).click();
+    await moveFellAsleepBack(childCard(sheet, 'Baby A'), 5);
     await childCard(sheet, 'Baby A')
       .getByRole('button', { name: 'End Sleep', exact: true })
       .click();

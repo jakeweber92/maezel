@@ -5,7 +5,13 @@ import { HouseholdService } from '../../core/household.service';
 import { LastSeenService } from '../last-seen.service';
 import { describeBottle, describeDiaperChange, getChildColors } from '../../core/child-display';
 import { getBreastfeedMinutes } from '../../core/breastfeed.service';
-import { formatDayAndTime, formatDayHeading, formatTime, getStartOfDayMs } from '../../core/time';
+import {
+  formatDayAndTime,
+  formatDayHeading,
+  formatTime,
+  getStartOfDayMs,
+  toMinute,
+} from '../../core/time';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { RailStretch } from './rail-stretch';
 import { TimelineEntry } from './timeline-entry';
@@ -303,20 +309,13 @@ function isNewLine(line: EntryLine, previousVisitMs: number | null): boolean {
  */
 function addSleepLanes(rows: TimelineRow[], children: ChildRow[]): TimelineRow[] {
   const asleepChildIds: Set<string> = new Set<string>();
-  // A sleep that ended in the minute it started shows its Woke up line below its Fell asleep line,
-  // so going up, it has already ended by the time its Fell asleep line comes.
-  const endedSleepIds: Set<string> = new Set<string>();
   const rowsWithLanes: TimelineRow[] = [];
   for (const row of [...rows].reverse()) {
     const asleepBelowChildIds: Set<string> = new Set<string>(asleepChildIds);
     if (row.kind === 'sleep') {
       for (const item of row.babies) {
-        if (row.isWakeUp) {
-          asleepChildIds.delete(item.childId);
-          endedSleepIds.add(item.id);
-        } else if (!endedSleepIds.has(item.id)) {
-          asleepChildIds.add(item.childId);
-        }
+        if (row.isWakeUp) asleepChildIds.delete(item.childId);
+        else asleepChildIds.add(item.childId);
       }
     }
     const sleepLanes: SleepLane[] = children.map((child: ChildRow, index: number): SleepLane => ({
@@ -327,10 +326,6 @@ function addSleepLanes(rows: TimelineRow[], children: ChildRow[]): TimelineRow[]
     rowsWithLanes.unshift({ ...row, sleepLanes });
   }
   return rowsWithLanes;
-}
-
-function toMinute(ms: number): number {
-  return Math.floor(ms / 60_000);
 }
 
 /** The baby an entry is for: their name and color ("?" and grey if they're not loaded). */
