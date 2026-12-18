@@ -360,7 +360,7 @@ export type Database = {
       delete_household_invite: { Args: { invite_code: string }; Returns: undefined };
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       finish_breastfeed: {
-        Args: { ended_at: string; note: string; timeline_entry_id: string };
+        Args: { ended_at: string; timeline_entry_id: string };
         Returns: undefined;
       };
       get_household_invite: { Args: { invite_code: string }; Returns: Json };
@@ -374,13 +374,7 @@ export type Database = {
         Returns: undefined;
       };
       save_breastfeed: {
-        Args: {
-          child_id: string;
-          ended_at?: string;
-          note?: string;
-          paused_seconds: number;
-          started_at: string;
-        };
+        Args: { child_id: string; ended_at?: string; paused_seconds: number; started_at: string };
         Returns: string;
       };
       save_diaper_changes: {
@@ -428,12 +422,10 @@ export type Database = {
         child_id: string | null;
         oz: number | null;
         milk: Database['public']['Enums']['milk'] | null;
-        note: string | null;
       };
       diaper_change_to_save: {
         child_id: string | null;
         contents: Database['public']['Enums']['diaper_contents'] | null;
-        note: string | null;
       };
     };
   };

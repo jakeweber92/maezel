@@ -171,7 +171,7 @@ Every request carries the user's JWT. Postgres reads `auth.uid()` from it and ap
   - `bottle_feeds`, `breastfeeds`, `diaper_changes`, `sleeps`: allowed only if their timeline entry belongs to one of your
     households.
 - **Timeline entries** (migration `20261009150000_timeline_entries`): every entry is one row in
-  `timeline_entries` (household, `kind`, baby, `happened_at`, note, who logged it and when). A bottle,
+  `timeline_entries` (household, `kind`, baby, `happened_at`, a note's text, who logged it and when). A bottle,
   breastfeed, diaper or sleep entry is one baby's (`child_id`); a note has none. Its kind's own columns are in a
   table of their own, one row per entry: `bottle_feeds` (`oz`, `milk`) and `breastfeeds` (the
   stopwatch: `ended_at`, `paused_seconds`, `paused_since`; it starts at the entry's `happened_at`) and

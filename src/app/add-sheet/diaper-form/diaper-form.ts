@@ -106,7 +106,7 @@ export class DiaperForm {
     const diaperChanges: DiaperChangeToSave[] = [];
     for (const entry of children) {
       if (entry.isIncluded && entry.contents) {
-        diaperChanges.push({ child_id: entry.childId, contents: entry.contents, note: null });
+        diaperChanges.push({ child_id: entry.childId, contents: entry.contents });
       }
     }
     // On failure the sheet stays open and shows timelineService.error in a toast.
