@@ -12,6 +12,11 @@ import { AddSheet } from '../add-sheet/add-sheet';
 import { AccountSettingsService } from '../core/account-settings.service';
 import { SheetMode } from '../add-sheet/add-sheet.model';
 import { BreastfeedService } from '../core/breastfeed.service';
+import { ClockService } from '../core/clock.service';
+import { HouseholdService } from '../core/household.service';
+import { SleepService } from '../core/sleep.service';
+import { formatStopwatch, formatTimeSince } from '../core/time';
+import { ChildRow, SleepEntryRow } from '../database/database-rows';
 import { TimelineService } from '../core/timeline.service';
 import { HouseholdDataService } from '../core/household-data.service';
 import { LiveSyncService } from '../database/live-sync.service';
@@ -34,7 +39,7 @@ import { personCircleOutline } from 'ionicons/icons';
 import { Timeline } from './timeline/timeline';
 
 /**
- * The home page: lays out the banner, last-fed cards, timeline, the Add sheet and the Profile (opened
+ * The home page: lays out the running banners (Breastfeeding, Sleeping), the baby cards, timeline, the Add sheet and the Profile (opened
  * from the header).
  * It loads the household and feeds, starts live sync, and when it goes away (sign-out, here or
  * from another device) stops live sync and clears the state, since those services are global.
@@ -65,7 +70,10 @@ import { Timeline } from './timeline/timeline';
 export class Home implements OnInit, OnDestroy {
   private readonly householdDataService: HouseholdDataService = inject(HouseholdDataService);
   private readonly timelineService: TimelineService = inject(TimelineService);
-  protected readonly breastfeedService: BreastfeedService = inject(BreastfeedService);
+  private readonly householdService: HouseholdService = inject(HouseholdService);
+  private readonly breastfeedService: BreastfeedService = inject(BreastfeedService);
+  private readonly sleepService: SleepService = inject(SleepService);
+  private readonly clock: ClockService = inject(ClockService);
   private readonly accountSettingsService: AccountSettingsService = inject(AccountSettingsService);
   private readonly liveSync: LiveSyncService = inject(LiveSyncService);
 
@@ -81,6 +89,38 @@ export class Home implements OnInit, OnDestroy {
   );
 
   protected readonly errorToastButtons: ToastButton[] = [{ text: 'OK', role: 'cancel' }];
+
+  /** The Breastfeeding banner's lines: "Baby A 12:03 ●" per baby feeding (● while counting). */
+  protected readonly breastfeedingLines: Signal<string[]> = computed(() => {
+    const nowMs: number = this.clock.nowMs();
+    return this.householdService
+      .children()
+      .filter(
+        (child: ChildRow) => this.breastfeedService.getRunningBreastfeedForChild(child.id) !== null,
+      )
+      .map((child: ChildRow) => {
+        const runningDot: string = this.breastfeedService.isStopwatchCountingForChild(child.id)
+          ? ' ●'
+          : '';
+        const elapsed: string = formatStopwatch(
+          this.breastfeedService.getStopwatchMsForChild(child.id, nowMs),
+        );
+        return `${child.name} ${elapsed}${runningDot}`;
+      });
+  });
+
+  /** The Sleeping banner's lines: "Baby B 1h 31m" per baby asleep. */
+  protected readonly sleepingLines: Signal<string[]> = computed(() => {
+    const nowMs: number = this.clock.nowMs();
+    return this.householdService.children().flatMap((child: ChildRow) => {
+      const runningSleep: SleepEntryRow | null = this.sleepService.getRunningSleepForChild(
+        child.id,
+      );
+      return runningSleep
+        ? [`${child.name} ${formatTimeSince(runningSleep.happened_at, nowMs)}`]
+        : [];
+    });
+  });
 
   ngOnInit(): void {
     void this.householdDataService.load();
