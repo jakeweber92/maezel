@@ -20,9 +20,12 @@ export const NAME_MAX_LENGTH: number = 30;
 export function applyNameRules(name: SchemaPath<string>, requiredMessage: string): void {
   required(name, { message: requiredMessage });
   // An empty field is already reported by `required` above.
-  validate(name, ({ value }: FieldContext<string>) =>
-    value() !== '' && value().trim() === '' ? { kind: 'required', message: requiredMessage } : null,
-  );
+  validate(name, ({ value }: FieldContext<string>) => {
+    if (value() !== '' && value().trim() === '') {
+      return { kind: 'required', message: requiredMessage };
+    }
+    return null;
+  });
   maxLength(name, NAME_MAX_LENGTH, { message: `Use at most ${NAME_MAX_LENGTH} characters` });
 }
 
@@ -44,11 +47,12 @@ export function applyNewPasswordRules(
   minLength(password, MINIMUM_PASSWORD_LENGTH, { message: NEW_PASSWORD_HINT });
   required(confirmPassword, { message: 'Type the password again' });
   // An empty field is already reported by `required` above.
-  validate(confirmPassword, ({ value, valueOf }: FieldContext<string>) =>
-    value() === '' || value() === valueOf(password)
-      ? null
-      : { kind: 'passwordsDoNotMatch', message: "The passwords don't match" },
-  );
+  validate(confirmPassword, ({ value, valueOf }: FieldContext<string>) => {
+    if (value() !== '' && value() !== valueOf(password)) {
+      return { kind: 'passwordsDoNotMatch', message: "The passwords don't match" };
+    }
+    return null;
+  });
 }
 
 /** A 6-digit code from a Supabase email (`otp_length` in supabase/config.toml). */

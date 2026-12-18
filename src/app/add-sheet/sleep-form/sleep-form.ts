@@ -65,12 +65,20 @@ export class SleepForm {
           const { childId, wokeUpAt }: SleepEntryModel = value();
           const runningSleep: SleepEntryRow | null =
             this.sleepService.getRunningSleepForChild(childId);
+          // Awake: there's no sleep to end.
           if (!runningSleep) return null;
-          const wokeUpMs: number = wokeUpAt ? Date.parse(wokeUpAt) : this.clock.nowMs();
-          if (toMinute(wokeUpMs) > toMinute(Date.parse(runningSleep.happened_at))) return null;
-          return wokeUpAt
-            ? { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' }
-            : { kind: 'asleepUnderAMinute', message: 'End Sleep works once a minute has passed' };
+
+          const fellAsleepMinute: number = toMinute(Date.parse(runningSleep.happened_at));
+          if (wokeUpAt && toMinute(Date.parse(wokeUpAt)) <= fellAsleepMinute) {
+            return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
+          }
+          if (!wokeUpAt && toMinute(this.clock.nowMs()) <= fellAsleepMinute) {
+            return {
+              kind: 'asleepUnderAMinute',
+              message: 'End Sleep works once a minute has passed',
+            };
+          }
+          return null;
         });
       });
     },
