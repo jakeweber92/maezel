@@ -265,6 +265,8 @@ test("four babies' sleeps each get their own row", async ({ page }) => {
 test("Start All and End All control all four, and one baby's End Sleep ends only theirs", async ({
   page,
 }) => {
+  // Five Fell asleep picks on the time wheels take longer than the usual 30 seconds.
+  test.slow();
   await addBabies(page, 2);
   const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
 

@@ -139,29 +139,33 @@ export class Timeline {
   }
 }
 
-/**
- * Each entry's line, newest first: one per entry, and a second for a sleep that has ended. Within a
- * minute, a wake-up goes below everything else and falling asleep above it: a feed logged at the
- * minute they woke up came after waking, and one at the minute they fell asleep came before.
- */
+/** Each entry's line, newest first: one per entry, and a second for a sleep that has ended. */
 function getEntryLines(entries: TimelineEntryRow[]): EntryLine[] {
   return entries
     .flatMap((entry: TimelineEntryRow): EntryLine[] => {
       const fellAsleepOrOnlyLine: EntryLine = {
         entry,
         isWakeUp: false,
-        happenedAt: entry.happened_at,
+        happenedAtMs: Date.parse(entry.happened_at),
       };
       const endedAt: string | null = entry.sleeps?.ended_at ?? null;
       if (endedAt === null) return [fellAsleepOrOnlyLine];
-      return [{ entry, isWakeUp: true, happenedAt: endedAt }, fellAsleepOrOnlyLine];
+      return [{ entry, isWakeUp: true, happenedAtMs: Date.parse(endedAt) }, fellAsleepOrOnlyLine];
     })
-    .sort(
-      (a: EntryLine, b: EntryLine) =>
-        toMinute(Date.parse(b.happenedAt)) - toMinute(Date.parse(a.happenedAt)) ||
-        getOrderInMinute(b) - getOrderInMinute(a) ||
-        Date.parse(b.happenedAt) - Date.parse(a.happenedAt),
-    );
+    .sort(compareNewestFirst);
+}
+
+/**
+ * Newest first. In the same minute, falling asleep goes on top and waking up at the bottom: a feed
+ * at the minute they woke up came after it, and one at the minute they fell asleep came before. The
+ * time wheels save whole minutes and End Sleep saves the second, so the seconds can't tell.
+ */
+function compareNewestFirst(a: EntryLine, b: EntryLine): number {
+  const isSameMinute: boolean = toMinute(a.happenedAtMs) === toMinute(b.happenedAtMs);
+  if (isSameMinute && getOrderInMinute(a) !== getOrderInMinute(b)) {
+    return getOrderInMinute(b) - getOrderInMinute(a);
+  }
+  return b.happenedAtMs - a.happenedAtMs;
 }
 
 /** Lower is earlier within the minute: waking up, then anything else, then falling asleep. */
@@ -178,7 +182,7 @@ function groupSameMinuteLines(lines: EntryLine[]): EntryLine[][] {
   const groups: Map<string, EntryLine[]> = new Map<string, EntryLine[]>();
   for (const line of lines) {
     const sameNote: string = line.entry.kind === 'note' ? (line.entry.note ?? '') : '';
-    const groupKey: string = `${line.entry.kind}-${toMinute(Date.parse(line.happenedAt))}-${line.isWakeUp}-${sameNote}`;
+    const groupKey: string = `${line.entry.kind}-${toMinute(line.happenedAtMs)}-${line.isWakeUp}-${sameNote}`;
     const group: EntryLine[] | undefined = groups.get(groupKey);
     if (group) group.push(line);
     else groups.set(groupKey, [line]);
@@ -200,9 +204,9 @@ function toTimelineRow(
   const newestLine: EntryLine = lines[0];
   const shared: Omit<TimelineRowBase, 'kind'> = {
     key: newestLine.isWakeUp ? `${newestLine.entry.id}-woke-up` : newestLine.entry.id,
-    happenedAtMs: Date.parse(newestLine.happenedAt),
-    timeText: formatTime(newestLine.happenedAt),
-    dayText: formatDayHeading(newestLine.happenedAt, startOfTodayMs),
+    happenedAtMs: newestLine.happenedAtMs,
+    timeText: formatTime(newestLine.happenedAtMs),
+    dayText: formatDayHeading(newestLine.happenedAtMs, startOfTodayMs),
     isNew: lines.some((line: EntryLine) => isNewLine(line, previousVisitMs)),
     gapAboveText: null,
     sleepLanes: [],
@@ -295,7 +299,7 @@ function toTimelineRow(
  */
 function isNewLine(line: EntryLine, previousVisitMs: number | null): boolean {
   if (previousVisitMs === null) return false;
-  if (line.isWakeUp) return Date.parse(line.happenedAt) > previousVisitMs;
+  if (line.isWakeUp) return line.happenedAtMs > previousVisitMs;
   return (
     Math.max(Date.parse(line.entry.happened_at), Date.parse(line.entry.created_at)) >
     previousVisitMs
