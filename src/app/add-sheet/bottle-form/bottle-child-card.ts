@@ -6,7 +6,7 @@ import { Milk } from '../../core/models';
 import { ChildRow } from '../../database/database-rows';
 import { AmountPicker } from '../../shared/controls/amount-picker';
 import { Choice, ChoiceChips } from '../../shared/controls/choice-chips';
-import { FollowingDateTimePicker } from '../../shared/controls/following-date-time-picker';
+import { ChildDateTimePicker } from '../../shared/controls/child-date-time-picker';
 import { BottleEntryModel } from './bottle-form.model';
 import { IonCard } from '@ionic/angular/ion-card';
 import { IonCardContent } from '@ionic/angular/ion-card-content';
@@ -21,7 +21,7 @@ import { IonLabel } from '@ionic/angular/ion-label';
     IonToggle,
     ChoiceChips,
     AmountPicker,
-    FollowingDateTimePicker,
+    ChildDateTimePicker,
     IonCard,
     IonCardContent,
     IonItem,

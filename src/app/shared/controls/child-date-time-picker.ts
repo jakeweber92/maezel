@@ -12,24 +12,24 @@ import {
 import { FormValueControl } from '@angular/forms/signals';
 import { DateTimePicker } from './date-time-picker';
 
-/** A baby's own time once one is picked; until then, the shared time. */
-export function getFollowedTime(ownTime: string | null, sharedTime: string): string {
-  if (ownTime === null) return sharedTime;
-  return ownTime;
+/** A baby's own time once one is picked; until then, the time shared by every baby. */
+export function getChildTime(childTime: string | null, sharedTime: string): string {
+  if (childTime === null) return sharedTime;
+  return childTime;
 }
 
 /**
- * One baby's time, which follows the shared time (`sharedValue`) until a time is picked for them.
- * While it follows, it shows the shared time in muted text and its value is null.
+ * One baby's time on their card. Until a time is picked for them, its value is null and it shows
+ * the time shared by every baby (`sharedValue`) in muted text.
  * Bind it to a form field with [formField], or use [(value)] directly.
  */
 @Component({
-  selector: 'app-following-date-time-picker',
+  selector: 'app-child-date-time-picker',
   imports: [DateTimePicker],
   template: `
     <app-date-time-picker
-      [class.text-muted]="isFollowing()"
-      [value]="followedTime()"
+      [class.text-muted]="isSharedTime()"
+      [value]="childTime()"
       [title]="title()"
       [min]="min()"
       [max]="max()"
@@ -39,8 +39,8 @@ export function getFollowedTime(ownTime: string | null, sharedTime: string): str
     />
   `,
 })
-export class FollowingDateTimePicker implements FormValueControl<string | null> {
-  /** "2026-10-07T13:40", local time, or null while it follows the shared time. */
+export class ChildDateTimePicker implements FormValueControl<string | null> {
+  /** "2026-10-07T13:40", local time, or null while it shows the shared time. */
   readonly value: ModelSignal<string | null> = model.required<string | null>();
   /** The time every baby gets unless one is picked for them. */
   readonly sharedValue: InputSignal<string> = input.required<string>();
@@ -50,8 +50,8 @@ export class FollowingDateTimePicker implements FormValueControl<string | null> 
   readonly disabled: InputSignal<boolean> = input(false);
   readonly touch: OutputEmitterRef<void> = output<void>();
 
-  protected readonly isFollowing: Signal<boolean> = computed(() => this.value() === null);
-  protected readonly followedTime: Signal<string> = computed(() =>
-    getFollowedTime(this.value(), this.sharedValue()),
+  protected readonly isSharedTime: Signal<boolean> = computed(() => this.value() === null);
+  protected readonly childTime: Signal<string> = computed(() =>
+    getChildTime(this.value(), this.sharedValue()),
   );
 }
