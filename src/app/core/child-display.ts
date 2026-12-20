@@ -36,6 +36,12 @@ export function describeDiaperChange(contents: DiaperContents): string {
   return DIAPER_CONTENTS_TEXT[contents];
 }
 
+/** "Both" for twins, "All" for more, as in "Start Both". */
+export function getAllChildrenWord(count: number): string {
+  if (count === 2) return 'Both';
+  return 'All';
+}
+
 /** Slot letter: 1 -> "A", 2 -> "B". */
 export function getSlotLetter(slot: number): string {
   return String.fromCharCode(64 + slot);

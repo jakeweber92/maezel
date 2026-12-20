@@ -1,4 +1,25 @@
 @if (hasSeveralBabies) {
+  <ion-list [inset]="true">
+    <ion-item>
+      @if (isAnyBabyAsleep()) {
+        <ion-label>Woke up</ion-label>
+        <app-date-time-picker
+          slot="end"
+          title="Woke up at"
+          placeholder="Set time"
+          [formField]="sleepForm.sharedWokeUpAt"
+        />
+      } @else {
+        <ion-label>Fell asleep</ion-label>
+        <app-date-time-picker
+          slot="end"
+          title="Fell asleep at"
+          placeholder="Set time"
+          [formField]="sleepForm.sharedFellAsleepAt"
+        />
+      }
+    </ion-item>
+  </ion-list>
   <ion-button
     class="ion-margin"
     expand="block"
@@ -6,7 +27,7 @@
     [disabled]="sleepService.isSaving()"
     (click)="toggleAllSleeps()"
   >
-    {{ isEveryBabyAsleep() ? 'End' : 'Start' }} {{ allChildrenWord }}
+    {{ isAnyBabyAsleep() ? 'End' : 'Start' }} {{ allChildrenWord }}
   </ion-button>
 }
 
@@ -16,6 +37,11 @@
       [child]="children[index]"
       [colors]="getChildColors(children[index], index)"
       [entry]="entry"
+      [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
+      [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
+      (startPressed)="startSleep(entry)"
+      (endPressed)="endSleep(entry)"
+      (removed)="removeSleep(children[index])"
     />
   } @empty {
     <ion-item lines="none"><ion-label color="medium">No children set up yet.</ion-label></ion-item>
