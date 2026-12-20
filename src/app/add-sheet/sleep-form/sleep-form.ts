@@ -63,8 +63,12 @@ export class SleepForm {
   protected readonly allChildrenWord: string = getAllChildrenWord(this.children.length);
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
 
-  protected readonly isAnyBabyAsleep: Signal<boolean> = computed(() =>
-    this.children.some((child: ChildRow) => this.isAsleep(child.id)),
+  // The shared row and the Both button only show while every baby is in the same state.
+  protected readonly isEveryBabyAwake: Signal<boolean> = computed(() =>
+    this.children.every((child: ChildRow) => !this.isAsleep(child.id)),
+  );
+  protected readonly isEveryBabyAsleep: Signal<boolean> = computed(() =>
+    this.children.every((child: ChildRow) => this.isAsleep(child.id)),
   );
 
   private readonly model: WritableSignal<SleepFormModel> = signal<SleepFormModel>({
@@ -115,7 +119,34 @@ export class SleepForm {
     return this.sleepService.getRunningSleepForChild(childId) !== null;
   }
 
-  protected async startSleep(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
+  // A shared time is used up by the first start (or end) that follows it.
+  protected async startSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
+    if (await this.saveSleepStart(entry)) this.sleepForm.sharedFellAsleepAt().value.set('');
+  }
+
+  protected async endSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
+    if (await this.saveSleepEnd(entry)) this.sleepForm.sharedWokeUpAt().value.set('');
+  }
+
+  protected async startAllSleeps(): Promise<void> {
+    for (const entry of this.sleepForm.children) {
+      const isSaved: boolean = await this.saveSleepStart(entry);
+      if (!isSaved) return;
+    }
+    this.sleepForm.sharedFellAsleepAt().value.set('');
+  }
+
+  /** A baby whose Woke up time doesn't fit stays asleep. */
+  protected async endAllSleeps(): Promise<void> {
+    for (const entry of this.sleepForm.children) {
+      if (entry().invalid()) continue;
+      const isSaved: boolean = await this.saveSleepEnd(entry);
+      if (!isSaved) return;
+    }
+    this.sleepForm.sharedWokeUpAt().value.set('');
+  }
+
+  private async saveSleepStart(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
     const fellAsleepAt: string = getPickedTimeOrNow(
       getChildTime(entry.fellAsleepAt().value(), this.model().sharedFellAsleepAt),
     );
@@ -127,7 +158,7 @@ export class SleepForm {
     return isSaved;
   }
 
-  protected async endSleep(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
+  private async saveSleepEnd(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
     const wokeUpAt: string = getPickedTimeOrNow(
       getChildTime(entry.wokeUpAt().value(), this.model().sharedWokeUpAt),
     );
@@ -137,32 +168,6 @@ export class SleepForm {
     );
     if (isSaved) entry.wokeUpAt().value.set(null);
     return isSaved;
-  }
-
-  /** Any baby asleep: each asleep baby wakes up. Otherwise every baby falls asleep. */
-  protected async toggleAllSleeps(): Promise<void> {
-    if (this.isAnyBabyAsleep()) {
-      await this.endAllSleeps();
-      return;
-    }
-    await this.startAllSleeps();
-  }
-
-  /** A baby whose Woke up time doesn't fit stays asleep. */
-  private async endAllSleeps(): Promise<void> {
-    for (const entry of this.sleepForm.children) {
-      const canEndSleep: boolean = this.isAsleep(entry.childId().value()) && entry().valid();
-      if (!canEndSleep) continue;
-      const isSaved: boolean = await this.endSleep(entry);
-      if (!isSaved) return;
-    }
-  }
-
-  private async startAllSleeps(): Promise<void> {
-    for (const entry of this.sleepForm.children) {
-      const isSaved: boolean = await this.startSleep(entry);
-      if (!isSaved) return;
-    }
   }
 
   protected async removeSleep(child: ChildRow): Promise<void> {

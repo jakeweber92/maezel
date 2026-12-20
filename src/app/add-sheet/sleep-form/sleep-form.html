@@ -1,23 +1,13 @@
-@if (hasSeveralBabies) {
+@if (hasSeveralBabies && isEveryBabyAwake()) {
   <ion-list [inset]="true">
     <ion-item>
-      @if (isAnyBabyAsleep()) {
-        <ion-label>Woke up</ion-label>
-        <app-date-time-picker
-          slot="end"
-          title="Woke up at"
-          placeholder="Set time"
-          [formField]="sleepForm.sharedWokeUpAt"
-        />
-      } @else {
-        <ion-label>Fell asleep</ion-label>
-        <app-date-time-picker
-          slot="end"
-          title="Fell asleep at"
-          placeholder="Set time"
-          [formField]="sleepForm.sharedFellAsleepAt"
-        />
-      }
+      <ion-label>Fell asleep</ion-label>
+      <app-date-time-picker
+        slot="end"
+        title="Fell asleep at"
+        placeholder="Set time"
+        [formField]="sleepForm.sharedFellAsleepAt"
+      />
     </ion-item>
   </ion-list>
   <ion-button
@@ -25,9 +15,31 @@
     expand="block"
     fill="outline"
     [disabled]="sleepService.isSaving()"
-    (click)="toggleAllSleeps()"
+    (click)="startAllSleeps()"
   >
-    {{ isAnyBabyAsleep() ? 'End' : 'Start' }} {{ allChildrenWord }}
+    Start {{ allChildrenWord }}
+  </ion-button>
+}
+@if (hasSeveralBabies && isEveryBabyAsleep()) {
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-label>Woke up</ion-label>
+      <app-date-time-picker
+        slot="end"
+        title="Woke up at"
+        placeholder="Set time"
+        [formField]="sleepForm.sharedWokeUpAt"
+      />
+    </ion-item>
+  </ion-list>
+  <ion-button
+    class="ion-margin"
+    expand="block"
+    fill="outline"
+    [disabled]="sleepService.isSaving()"
+    (click)="endAllSleeps()"
+  >
+    End {{ allChildrenWord }}
   </ion-button>
 }
 
