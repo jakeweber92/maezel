@@ -15,4 +15,6 @@ export interface DiaperChangeEntryModel {
   isIncluded: boolean;
   /** null until Wet, Dirty or Both is picked. */
   contents: DiaperContents | null;
+  /** This baby's own time, or null while it follows the form's Time. */
+  happenedAt: string | null;
 }

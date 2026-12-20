@@ -27,6 +27,7 @@ import { DiaperChangeToSave } from '../../core/models';
 import { ChildRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
+import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DiaperChildCard } from './diaper-child-card';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { DiaperChangeEntryModel, DiaperFormModel } from './diaper-form.model';
@@ -35,9 +36,10 @@ import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
 
 /**
- * Diaper: every child side by side, one shared time. Each child starts off, and is turned on with
- * their switch or by picking what was in it (an only child starts on, with no switch). Each
- * included child is saved as their own entry.
+ * Diaper: every child side by side, one shared time that each child follows unless theirs is
+ * changed. Each child starts off, and is turned on with their switch or by changing their time or
+ * picking what was in it (an only child starts on, with no switch). Each included child is saved as
+ * their own entry.
  */
 @Component({
   selector: 'app-diaper-form',
@@ -72,6 +74,7 @@ export class DiaperForm {
       childId: child.id,
       isIncluded: !this.hasSeveralBabies,
       contents: null,
+      happenedAt: null,
     })),
   });
 
@@ -109,11 +112,14 @@ export class DiaperForm {
     const diaperChanges: DiaperChangeToSave[] = [];
     for (const entry of children) {
       if (entry.isIncluded && entry.contents) {
-        diaperChanges.push({ child_id: entry.childId, contents: entry.contents });
+        diaperChanges.push({
+          child_id: entry.childId,
+          contents: entry.contents,
+          happened_at: new Date(getChildTime(entry.happenedAt, happenedAt)).toISOString(),
+        });
       }
     }
     // On failure the sheet stays open and shows timelineService.error in a toast.
-    if (await this.timelineService.saveDiaperChanges(new Date(happenedAt), diaperChanges))
-      this.saved.emit();
+    if (await this.timelineService.saveDiaperChanges(diaperChanges)) this.saved.emit();
   }
 }
