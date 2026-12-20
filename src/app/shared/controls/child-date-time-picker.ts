@@ -31,7 +31,6 @@ export function getChildTime(childTime: string | null, sharedTime: string): stri
       [class.text-muted]="isSharedTime()"
       [value]="childTime()"
       [title]="title()"
-      [placeholder]="placeholder()"
       [min]="min()"
       [max]="max()"
       [disabled]="disabled()"
@@ -46,7 +45,6 @@ export class ChildDateTimePicker implements FormValueControl<string | null> {
   /** The time every baby gets unless one is picked for them. */
   readonly sharedValue: InputSignal<string> = input.required<string>();
   readonly title: InputSignal<string> = input.required<string>();
-  readonly placeholder: InputSignal<string> = input('');
   readonly min: InputSignal<string | undefined> = input<string | undefined>(undefined);
   readonly max: InputSignal<string | undefined> = input<string | undefined>(undefined);
   readonly disabled: InputSignal<boolean> = input(false);

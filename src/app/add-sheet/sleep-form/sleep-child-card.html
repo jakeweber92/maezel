@@ -35,11 +35,10 @@
         </p>
         <p>
           <span class="me-1">Woke up</span>
-          <app-child-date-time-picker
+          <app-date-time-picker
             title="Woke up at"
             placeholder="Set time"
             [formField]="entry().wokeUpAt"
-            [sharedValue]="sharedWokeUpAt()"
           />
         </p>
         @if (entry()().errors()[0]?.message; as message) {
@@ -61,11 +60,10 @@
       } @else {
         <p>
           <span class="me-1">Fell asleep</span>
-          <app-child-date-time-picker
+          <app-date-time-picker
             title="Fell asleep at"
             placeholder="Set time"
             [formField]="entry().fellAsleepAt"
-            [sharedValue]="sharedFellAsleepAt()"
           />
         </p>
         <p class="muted my-4 text-4xl font-bold">Awake</p>
