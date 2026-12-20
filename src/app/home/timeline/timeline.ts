@@ -3,7 +3,12 @@ import { ClockService } from '../../core/clock.service';
 import { TimelineService } from '../../core/timeline.service';
 import { HouseholdService } from '../../core/household.service';
 import { LastSeenService } from '../last-seen.service';
-import { describeBottle, describeDiaperChange, getChildColors } from '../../core/child-display';
+import {
+  describeBottle,
+  describeDiaperChange,
+  getChildColors,
+  joinNames,
+} from '../../core/child-display';
 import { getBreastfeedMinutes } from '../../core/breastfeed.service';
 import {
   formatDayAndTime,
@@ -399,11 +404,6 @@ function getEntryDescription(row: TimelineRow): string {
     case 'sleep':
       return `${names}'s sleep`;
   }
-}
-
-/** "Baby A", "Baby A and Baby B", "Baby A, Baby B and Baby C" */
-function joinNames(names: string[]): string {
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
 }
 
 /** Every entry on the line, which its Delete removes. */

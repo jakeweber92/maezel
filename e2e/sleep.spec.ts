@@ -130,16 +130,14 @@ test.describe('on one phone', () => {
     await expect(page.getByText(/^Asleep\s*(19|20|21)m\s*●$/)).toHaveCount(2);
   });
 
-  test('with one baby asleep, End Both wakes that baby', async ({ page }) => {
+  test("with one baby asleep, there's no Both button: each card has its own", async ({ page }) => {
     const sheet: Locator = await openAddSheet(page, 'Sleep');
     const babyA: Locator = childCard(sheet, 'Baby A');
-    const babyB: Locator = childCard(sheet, 'Baby B');
     await babyA.getByRole('button', { name: 'Start Sleep' }).click();
     await moveFellAsleepBack(babyA, 5);
 
-    await sheet.getByRole('button', { name: 'End Both' }).click();
-    await expect(babyA.getByRole('button', { name: 'Start Sleep' })).toBeVisible();
-    await expect(babyB.getByRole('button', { name: 'Start Sleep' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /Both$/ })).toHaveCount(0);
+    await babyA.getByRole('button', { name: 'End Sleep', exact: true }).click();
     await expect(sheet.getByRole('button', { name: 'Start Both' })).toBeVisible();
     await closeSheet(sheet);
 

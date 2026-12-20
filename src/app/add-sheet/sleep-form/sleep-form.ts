@@ -13,7 +13,7 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
-import { getAllChildrenWord, getChildColors } from '../../core/child-display';
+import { getAllChildrenWord, getChildColors, joinNames } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { SleepService } from '../../core/sleep.service';
@@ -60,15 +60,19 @@ export class SleepForm {
   protected readonly getChildColors: typeof getChildColors = getChildColors;
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
-  protected readonly allChildrenWord: string = getAllChildrenWord(this.children.length);
-  protected readonly hasSeveralBabies: boolean = this.children.length > 1;
 
-  // The shared row and the Both button only show while every baby is in the same state.
-  protected readonly isEveryBabyAwake: Signal<boolean> = computed(() =>
-    this.children.every((child: ChildRow) => !this.isAsleep(child.id)),
+  // A shared row shows for each state that two or more babies are in.
+  protected readonly awakeChildren: Signal<ChildRow[]> = computed(() =>
+    this.children.filter((child: ChildRow) => !this.isAsleep(child.id)),
   );
-  protected readonly isEveryBabyAsleep: Signal<boolean> = computed(() =>
-    this.children.every((child: ChildRow) => this.isAsleep(child.id)),
+  protected readonly asleepChildren: Signal<ChildRow[]> = computed(() =>
+    this.children.filter((child: ChildRow) => this.isAsleep(child.id)),
+  );
+  protected readonly startSleepsLabel: Signal<string> = computed(
+    () => `Start ${this.getGroupName(this.awakeChildren())}`,
+  );
+  protected readonly endSleepsLabel: Signal<string> = computed(
+    () => `End ${this.getGroupName(this.asleepChildren())}`,
   );
 
   private readonly model: WritableSignal<SleepFormModel> = signal<SleepFormModel>({
@@ -115,6 +119,12 @@ export class SleepForm {
     },
   );
 
+  /** "Both" or "All" when it's every baby, otherwise their names. */
+  private getGroupName(children: ChildRow[]): string {
+    if (children.length === this.children.length) return getAllChildrenWord(children.length);
+    return joinNames(children.map((child: ChildRow) => child.name));
+  }
+
   private isAsleep(childId: string): boolean {
     return this.sleepService.getRunningSleepForChild(childId) !== null;
   }
@@ -128,8 +138,9 @@ export class SleepForm {
     if (await this.saveSleepEnd(entry)) this.sleepForm.sharedWokeUpAt().value.set('');
   }
 
-  protected async startAllSleeps(): Promise<void> {
+  protected async startAwakeSleeps(): Promise<void> {
     for (const entry of this.sleepForm.children) {
+      if (this.isAsleep(entry.childId().value())) continue;
       const isSaved: boolean = await this.saveSleepStart(entry);
       if (!isSaved) return;
     }
@@ -137,9 +148,10 @@ export class SleepForm {
   }
 
   /** A baby whose Woke up time doesn't fit stays asleep. */
-  protected async endAllSleeps(): Promise<void> {
+  protected async endAsleepSleeps(): Promise<void> {
     for (const entry of this.sleepForm.children) {
-      if (entry().invalid()) continue;
+      const canEndSleep: boolean = this.isAsleep(entry.childId().value()) && entry().valid();
+      if (!canEndSleep) continue;
       const isSaved: boolean = await this.saveSleepEnd(entry);
       if (!isSaved) return;
     }

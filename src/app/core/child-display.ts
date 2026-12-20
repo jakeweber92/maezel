@@ -42,6 +42,11 @@ export function getAllChildrenWord(count: number): string {
   return 'All';
 }
 
+/** "Baby A", "Baby A and Baby B", "Baby A, Baby B and Baby C" */
+export function joinNames(names: string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
+}
+
 /** Slot letter: 1 -> "A", 2 -> "B". */
 export function getSlotLetter(slot: number): string {
   return String.fromCharCode(64 + slot);

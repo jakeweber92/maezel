@@ -1,4 +1,4 @@
-@if (hasSeveralBabies && isEveryBabyAwake()) {
+@if (awakeChildren().length > 1) {
   <ion-list [inset]="true">
     <ion-item>
       <ion-label>Fell asleep</ion-label>
@@ -15,12 +15,12 @@
     expand="block"
     fill="outline"
     [disabled]="sleepService.isSaving()"
-    (click)="startAllSleeps()"
+    (click)="startAwakeSleeps()"
   >
-    Start {{ allChildrenWord }}
+    {{ startSleepsLabel() }}
   </ion-button>
 }
-@if (hasSeveralBabies && isEveryBabyAsleep()) {
+@if (asleepChildren().length > 1) {
   <ion-list [inset]="true">
     <ion-item>
       <ion-label>Woke up</ion-label>
@@ -37,9 +37,9 @@
     expand="block"
     fill="outline"
     [disabled]="sleepService.isSaving()"
-    (click)="endAllSleeps()"
+    (click)="endAsleepSleeps()"
   >
-    End {{ allChildrenWord }}
+    {{ endSleepsLabel() }}
   </ion-button>
 }
 

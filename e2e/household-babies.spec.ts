@@ -289,10 +289,11 @@ test("Start All and End All control all four, and one baby's End Sleep ends only
   for (const name of ['Baby A', 'Baby C', 'Baby D']) {
     await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
   }
-  // Not every baby is asleep, so the shortcut starts the one who's awake.
-  await expect(sheet.getByRole('button', { name: 'Start All' })).toBeVisible();
+  // Baby B is the only one awake, so their own card starts them; the other three can end together.
+  await expect(sheet.getByRole('button', { name: 'Start All' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'End Baby A, Baby C and Baby D' })).toBeVisible();
 
-  await sheet.getByRole('button', { name: 'Start All' }).click();
+  await childCard(sheet, 'Baby B').getByRole('button', { name: 'Start Sleep' }).click();
   await expect(childCard(sheet, 'Baby B').getByRole('button', { name: 'End Sleep' })).toBeVisible();
   await moveFellAsleepBack(childCard(sheet, 'Baby B'), 2);
   await sheet.getByRole('button', { name: 'End All' }).click();
