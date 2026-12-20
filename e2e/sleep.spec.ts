@@ -89,21 +89,6 @@ test.describe('on one phone', () => {
     await expect(babyA.getByText('End Sleep works once a minute has passed')).toHaveCount(0);
   });
 
-  test('picking a Fell asleep time starts the sleep then', async ({ page }) => {
-    const sheet: Locator = await openAddSheet(page, 'Sleep');
-    const babyA: Locator = childCard(sheet, 'Baby A');
-
-    await pickDateTime(
-      babyA.getByRole('button', { name: 'Fell asleep at' }),
-      new Date(Date.now() - 7 * 60_000),
-    );
-    await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
-    await closeSheet(sheet);
-
-    // Started 7 minutes ago (give or take the minute the wheels can't show), not just now.
-    await expect(page.getByText(/^Asleep\s*[678]m\s*●$/)).toBeVisible();
-  });
-
   test('picking a Fell asleep time waits for Start Sleep, which starts the sleep then', async ({
     page,
   }) => {
@@ -120,6 +105,8 @@ test.describe('on one phone', () => {
     await babyA.getByRole('button', { name: 'Start Sleep' }).click();
     await expect(babyA.getByRole('button', { name: 'End Sleep', exact: true })).toBeVisible();
     await closeSheet(sheet);
+
+    // Started 7 minutes ago (give or take the minute the wheels can't show), not just now.
     await expect(page.getByText(/^Asleep\s*[678]m\s*●$/)).toBeVisible();
   });
 
@@ -229,6 +216,7 @@ test.describe('on one phone', () => {
       babyA.getByRole('button', { name: 'Fell asleep at' }),
       new Date(nowMs - 2 * 60 * 60_000),
     );
+    await babyA.getByRole('button', { name: 'Start Sleep' }).click();
     await pickDateTime(
       babyA.getByRole('button', { name: 'Woke up at' }),
       new Date(nowMs - 60 * 60_000),
@@ -250,6 +238,7 @@ test.describe('on one phone', () => {
       babyB.getByRole('button', { name: 'Fell asleep at' }),
       new Date(nowMs - 60 * 60_000),
     );
+    await babyB.getByRole('button', { name: 'Start Sleep' }).click();
     await pickDateTime(
       babyB.getByRole('button', { name: 'Woke up at' }),
       new Date(nowMs - 2 * 60 * 60_000),
@@ -268,6 +257,7 @@ test.describe('on one phone', () => {
       babyA.getByRole('button', { name: 'Fell asleep at' }),
       new Date(Date.now() - 30 * 60_000),
     );
+    await babyA.getByRole('button', { name: 'Start Sleep' }).click();
     await babyA.getByRole('button', { name: 'End Sleep', exact: true }).click();
     await closeSheet(sheet);
 
