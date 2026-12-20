@@ -1,10 +1,12 @@
 <!-- Ionic's card, with the baby's color along its top edge: their name and the "Include in this
-     change" switch as a list item, then Wet / Dirty / Both. -->
+     change" switch as a list item, then the time and Wet / Dirty / Both. -->
 <!-- text-ink: Ionic greys a card's text as body copy, which made the choices look disabled. These
      cards hold controls, so their text is the ink color. -->
 <!-- The group named after the baby is a plain div: ion-card moves an aria-label from its host
      onto its own inner element, so the card itself can't carry the name. -->
-<div role="group" [attr.aria-label]="child().name" class="min-w-0">
+<!-- @container: the "Time" caption hides (for screen readers only) when the card is too narrow
+     to fit it beside the time, as with three babies side by side. -->
+<div role="group" [attr.aria-label]="child().name" class="@container min-w-0">
   <ion-card
     class="border-t-4 border-child text-ink"
     [style.--c]="colors().color"
@@ -22,9 +24,18 @@
         />
       }
     </ion-item>
-    <!-- Toggled off ("not part of this change"): the choices fade but can still be tapped, and
-         tapping one turns the baby on. -->
+    <!-- Toggled off ("not part of this change"): the time and choices fade but can still be
+         changed, and changing one turns the baby on. -->
     <ion-card-content [class.opacity-35]="!entry().isIncluded().value()">
+      <p class="ion-text-center">
+        <span class="me-1 @max-narrow-card:sr-only">Time</span>
+        <app-child-date-time-picker
+          title="Time"
+          [formField]="entry().happenedAt"
+          [sharedValue]="sharedHappenedAt()"
+          (touch)="includeInChange()"
+        />
+      </p>
       <app-choice-chips
         color="child"
         [formField]="entry().contents"

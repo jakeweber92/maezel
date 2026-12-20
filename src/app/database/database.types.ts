@@ -375,10 +375,7 @@ export type Database = {
         Returns: string;
       };
       save_diaper_changes: {
-        Args: {
-          diaper_changes: Database['public']['CompositeTypes']['diaper_change_to_save'][];
-          happened_at: string;
-        };
+        Args: { diaper_changes: Database['public']['CompositeTypes']['diaper_change_to_save'][] };
         Returns: undefined;
       };
       save_household: {
@@ -424,6 +421,7 @@ export type Database = {
       diaper_change_to_save: {
         child_id: string | null;
         contents: Database['public']['Enums']['diaper_contents'] | null;
+        happened_at: string | null;
       };
     };
   };
