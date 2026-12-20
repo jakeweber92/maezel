@@ -29,10 +29,11 @@
     <ion-card-content>
       <p class="ion-text-center">
         <span class="me-1 @max-narrow-card:sr-only">Started</span>
-        <app-date-time-picker
+        <app-child-date-time-picker
           title="Started"
           placeholder="Set time"
-          [value]="startedValue()"
+          [value]="ownStartedValue()"
+          [sharedValue]="sharedStartedValue()"
           [min]="earliestStart()"
           [max]="latestStart()"
           [disabled]="isBusy()"

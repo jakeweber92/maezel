@@ -1,3 +1,18 @@
+@if (unstartedChildren().length > 1) {
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-label>Started</ion-label>
+      <app-date-time-picker
+        slot="end"
+        title="Started"
+        placeholder="Set time"
+        [value]="sharedStartedValue()"
+        [disabled]="breastfeedService.isSaving()"
+        (valueChange)="pickSharedStart($event)"
+      />
+    </ion-item>
+  </ion-list>
+}
 @if (hasSeveralBabies) {
   <ion-button
     class="ion-margin"
@@ -17,6 +32,7 @@
         [child]="children[index]"
         [colors]="getChildColors(children[index], index)"
         [entry]="entry"
+        [sharedStartedAt]="timerForm.sharedStartedAt().value()"
         [isBusy]="breastfeedService.isSaving()"
         [hasStopwatchCircle]="hasStopwatchCircles"
         (removed)="removeChild(entry)"

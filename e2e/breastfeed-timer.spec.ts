@@ -478,3 +478,43 @@ test("a paused baby isn't still feeding, so Done & save saves everyone without a
   await expect(savedFeedLine(page, 'Baby A', 10)).toBeVisible();
   await expect(savedFeedLine(page, 'Baby B', 15)).toBeVisible();
 });
+
+test('a shared Started time fills in how long on both cards, and Start Both counts on from there', async ({
+  page,
+}) => {
+  const sheet = await openAddSheet(page, 'Breast');
+  const babyA = childCard(sheet, 'Baby A');
+  const babyB = childCard(sheet, 'Baby B');
+
+  // The shared Started row is the first on the sheet, above the cards.
+  await pickDateTime(timeButton(sheet, 'Started').first(), new Date(Date.now() - 5 * 60_000));
+  const startedAt = await readTimeButton(timeButton(sheet, 'Started').first());
+  for (const baby of [babyA, babyB]) {
+    await expect(baby.getByText('5:00', { exact: true })).toBeVisible();
+    await expect(timeButton(baby, 'Started')).toHaveText(showsTime(startedAt));
+  }
+
+  await sheet.getByRole('button', { name: 'Start Both' }).click();
+  for (const baby of [babyA, babyB]) {
+    await expect(baby.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(baby.getByText(/^5:\d\d$/)).toBeVisible();
+  }
+  // Once started, only the cards' own Started times are left.
+  await expect(timeButton(sheet, 'Started')).toHaveCount(2);
+});
+
+test("a baby's own Started time wins over the shared one", async ({ page }) => {
+  const sheet = await openAddSheet(page, 'Breast');
+  const babyA = childCard(sheet, 'Baby A');
+  const babyB = childCard(sheet, 'Baby B');
+
+  await pickDateTime(timeButton(babyB, 'Started'), new Date(Date.now() - 5 * 60_000));
+  await pickDateTime(timeButton(sheet, 'Started').first(), new Date(Date.now() - 10 * 60_000));
+  await expect(babyA.getByText('10:00', { exact: true })).toBeVisible();
+  await expect(babyB.getByText('5:00', { exact: true })).toBeVisible();
+
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(savedFeedLine(page, 'Baby A', 10)).toBeVisible();
+  await expect(savedFeedLine(page, 'Baby B', 5)).toBeVisible();
+});
