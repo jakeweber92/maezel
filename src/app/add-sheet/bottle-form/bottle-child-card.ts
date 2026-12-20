@@ -6,6 +6,7 @@ import { Milk } from '../../core/models';
 import { ChildRow } from '../../database/database-rows';
 import { AmountPicker } from '../../shared/controls/amount-picker';
 import { Choice, ChoiceChips } from '../../shared/controls/choice-chips';
+import { FollowingDateTimePicker } from '../../shared/controls/following-date-time-picker';
 import { BottleEntryModel } from './bottle-form.model';
 import { IonCard } from '@ionic/angular/ion-card';
 import { IonCardContent } from '@ionic/angular/ion-card-content';
@@ -20,6 +21,7 @@ import { IonLabel } from '@ionic/angular/ion-label';
     IonToggle,
     ChoiceChips,
     AmountPicker,
+    FollowingDateTimePicker,
     IonCard,
     IonCardContent,
     IonItem,
@@ -35,6 +37,8 @@ export class BottleChildCard {
   /** This child's fields in the parent's Signal Form. */
   readonly entry: InputSignal<FieldTree<BottleEntryModel>> =
     input.required<FieldTree<BottleEntryModel>>();
+  /** The form's Time, which this child's time follows until it's changed. */
+  readonly sharedHappenedAt: InputSignal<string> = input.required<string>();
   /** Off for an only child, who is always included. */
   readonly hasIncludeSwitch: InputSignal<boolean> = input(true);
 

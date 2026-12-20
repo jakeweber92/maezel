@@ -173,11 +173,9 @@ export class TimelineService implements SaveState, HouseholdFeature {
     return this.getLastDiaperChangeForChild(childId, POOP_CONTENTS);
   }
 
-  saveBottles(happenedAt: Date, bottles: BottleToSave[]): Promise<boolean> {
+  saveBottles(bottles: BottleToSave[]): Promise<boolean> {
     return this.runSave(async () => {
-      getDataOrThrow(
-        await this.supabase.rpc('save_bottles', { happened_at: happenedAt.toISOString(), bottles }),
-      );
+      getDataOrThrow(await this.supabase.rpc('save_bottles', { bottles }));
     });
   }
 

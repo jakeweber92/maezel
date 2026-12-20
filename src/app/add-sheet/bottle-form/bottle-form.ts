@@ -28,6 +28,7 @@ import { BottleToSave } from '../../core/models';
 import { BottleFeedRow, ChildRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
+import { getFollowedTime } from '../../shared/controls/following-date-time-picker';
 import { BottleChildCard } from './bottle-child-card';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { BottleEntryModel, BottleFormModel } from './bottle-form.model';
@@ -39,7 +40,7 @@ import { IonList } from '@ionic/angular/ion-list';
 const MAX_BOTTLE_OZ: number = 10;
 
 /**
- * Bottle: every child side by side, one shared time. Each child starts off, and is turned on with
+ * Bottle: every child side by side, one shared time that each child follows unless theirs is changed. Each child starts off, and is turned on with
  * their switch or by changing their milk or amount (an only child starts on, with no switch). Each
  * included child is saved as their own entry.
  */
@@ -104,6 +105,7 @@ export class BottleForm {
       isIncluded: !this.hasSeveralBabies,
       milk: lastBottle?.milk ?? 'breast_milk',
       oz: lastBottle?.oz ?? 3,
+      happenedAt: null,
     };
   }
 
@@ -115,8 +117,9 @@ export class BottleForm {
         child_id: entry.childId,
         milk: entry.milk,
         oz: entry.oz,
+        happened_at: new Date(getFollowedTime(entry.happenedAt, happenedAt)).toISOString(),
       }));
     // On failure the sheet stays open and shows timelineService.error in a toast.
-    if (await this.timelineService.saveBottles(new Date(happenedAt), bottles)) this.saved.emit();
+    if (await this.timelineService.saveBottles(bottles)) this.saved.emit();
   }
 }
