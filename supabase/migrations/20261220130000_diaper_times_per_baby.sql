@@ -1,11 +1,11 @@
 -- Each baby's diaper change can have its own time: the time moves from save_diaper_changes into
 -- each change. A parameter can't be dropped in place, so the function is dropped and made again.
 
-DROP FUNCTION "public"."save_diaper_changes"(timestamp with time zone, "public"."diaper_change_to_save"[]);
+DROP FUNCTION public.save_diaper_changes(timestamptz, public.diaper_change_to_save[]);
 
-ALTER TYPE "public"."diaper_change_to_save" ADD ATTRIBUTE "happened_at" timestamp with time zone;
+ALTER TYPE public.diaper_change_to_save ADD ATTRIBUTE happened_at timestamptz;
 
-CREATE FUNCTION "public"."save_diaper_changes"("diaper_changes" "public"."diaper_change_to_save"[])
+CREATE FUNCTION public.save_diaper_changes(diaper_changes public.diaper_change_to_save[])
   RETURNS void
   LANGUAGE plpgsql
   SECURITY INVOKER
@@ -30,5 +30,5 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION "public"."save_diaper_changes"("public"."diaper_change_to_save"[]) FROM PUBLIC, "anon";
-GRANT EXECUTE ON FUNCTION "public"."save_diaper_changes"("public"."diaper_change_to_save"[]) TO "authenticated";
+REVOKE ALL ON FUNCTION public.save_diaper_changes(public.diaper_change_to_save[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_diaper_changes(public.diaper_change_to_save[]) TO authenticated;
