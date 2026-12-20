@@ -8,7 +8,6 @@ import {
   PathKind,
   SchemaPathTree,
   validate,
-  ValidationError,
 } from '@angular/forms/signals';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonItem } from '@ionic/angular/ion-item';
@@ -22,6 +21,7 @@ import { toMinute } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepChildCard } from './sleep-child-card';
 import { SleepEntryModel, SleepFormModel } from './sleep-form.model';
@@ -33,8 +33,9 @@ function getPickedTimeOrNow(pickedTime: string): string {
 }
 
 /**
- * Sleep: every child side by side. Picking a time only fills the form in: Start Sleep and End Sleep
- * save, at the baby's picked time, or now. Start Both and End Both use the time beside them.
+ * Sleep: every child side by side, with one shared Fell asleep or Woke up time that each baby
+ * follows unless theirs is changed. Picking a time only fills the form in: Start Sleep and End Sleep
+ * save, at the baby's time, or now.
  */
 @Component({
   selector: 'app-sleep-form',
@@ -71,8 +72,8 @@ export class SleepForm {
     sharedWokeUpAt: '',
     children: this.children.map((child: ChildRow): SleepEntryModel => ({
       childId: child.id,
-      fellAsleepAt: '',
-      wokeUpAt: '',
+      fellAsleepAt: null,
+      wokeUpAt: null,
     })),
   });
 
@@ -80,64 +81,62 @@ export class SleepForm {
     this.model,
     (path: SchemaPathTree<SleepFormModel>) => {
       applyEach(path.children, (entry: SchemaPathTree<SleepEntryModel, PathKind.Item>) => {
-        validate(entry, ({ value }: FieldContext<SleepEntryModel, PathKind.Item>) =>
-          this.getWokeUpError(value().childId, value().wokeUpAt),
-        );
-      });
-      // End Both: checked against every baby who's asleep.
-      validate(path.sharedWokeUpAt, ({ value }: FieldContext<string, PathKind.Child>) => {
-        for (const child of this.children) {
-          const error: ValidationError | null = this.getWokeUpError(child.id, value());
-          if (error) return error;
-        }
-        return null;
+        // A sleep ends in a later minute than it started, so it never shows as 0m. Without a picked
+        // Woke up time, End Sleep ends it now: that waits for the next minute.
+        validate(entry, ({ value, valueOf }: FieldContext<SleepEntryModel, PathKind.Item>) => {
+          const runningSleep: SleepEntryRow | null = this.sleepService.getRunningSleepForChild(
+            value().childId,
+          );
+          const wokeUpAt: string = getChildTime(value().wokeUpAt, valueOf(path.sharedWokeUpAt));
+          if (
+            runningSleep &&
+            wokeUpAt &&
+            toMinute(Date.parse(wokeUpAt)) <= toMinute(Date.parse(runningSleep.happened_at))
+          ) {
+            return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
+          }
+          if (
+            runningSleep &&
+            !wokeUpAt &&
+            toMinute(this.clock.nowMs()) <= toMinute(Date.parse(runningSleep.happened_at))
+          ) {
+            return {
+              kind: 'asleepUnderAMinute',
+              message: 'End Sleep works once a minute has passed',
+            };
+          }
+          return null;
+        });
       });
     },
   );
-
-  protected readonly sharedWokeUpError: Signal<string | null> = computed(
-    () => this.sleepForm.sharedWokeUpAt().errors()[0]?.message ?? null,
-  );
-
-  /**
-   * A sleep ends in a later minute than it started, so it never shows as 0m. Without a picked Woke
-   * up time, it ends now: that waits for the next minute.
-   */
-  private getWokeUpError(childId: string, wokeUpAt: string): ValidationError | null {
-    const runningSleep: SleepEntryRow | null = this.sleepService.getRunningSleepForChild(childId);
-    if (
-      runningSleep &&
-      wokeUpAt &&
-      toMinute(Date.parse(wokeUpAt)) <= toMinute(Date.parse(runningSleep.happened_at))
-    ) {
-      return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
-    }
-    if (
-      runningSleep &&
-      !wokeUpAt &&
-      toMinute(this.clock.nowMs()) <= toMinute(Date.parse(runningSleep.happened_at))
-    ) {
-      return { kind: 'asleepUnderAMinute', message: 'End Sleep works once a minute has passed' };
-    }
-    return null;
-  }
 
   private isAsleep(childId: string): boolean {
     return this.sleepService.getRunningSleepForChild(childId) !== null;
   }
 
-  protected async startSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
-    const fellAsleepAt: string = getPickedTimeOrNow(entry.fellAsleepAt().value());
-    if (await this.sleepService.saveSleeps([entry.childId().value()], fellAsleepAt)) {
-      entry.fellAsleepAt().value.set('');
-    }
+  protected async startSleep(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
+    const fellAsleepAt: string = getPickedTimeOrNow(
+      getChildTime(entry.fellAsleepAt().value(), this.model().sharedFellAsleepAt),
+    );
+    const isSaved: boolean = await this.sleepService.saveSleeps(
+      [entry.childId().value()],
+      fellAsleepAt,
+    );
+    if (isSaved) entry.fellAsleepAt().value.set(null);
+    return isSaved;
   }
 
-  protected async endSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
-    const wokeUpAt: string = getPickedTimeOrNow(entry.wokeUpAt().value());
-    if (await this.sleepService.setSleepsEndedAt([entry.childId().value()], wokeUpAt)) {
-      entry.wokeUpAt().value.set('');
-    }
+  protected async endSleep(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
+    const wokeUpAt: string = getPickedTimeOrNow(
+      getChildTime(entry.wokeUpAt().value(), this.model().sharedWokeUpAt),
+    );
+    const isSaved: boolean = await this.sleepService.setSleepsEndedAt(
+      [entry.childId().value()],
+      wokeUpAt,
+    );
+    if (isSaved) entry.wokeUpAt().value.set(null);
+    return isSaved;
   }
 
   /** Any baby asleep: each asleep baby wakes up. Otherwise every baby falls asleep. */
@@ -149,21 +148,20 @@ export class SleepForm {
     await this.startAllSleeps();
   }
 
-  private async startAllSleeps(): Promise<void> {
-    const childIds: string[] = this.children.map((child: ChildRow) => child.id);
-    const fellAsleepAt: string = getPickedTimeOrNow(this.sleepForm.sharedFellAsleepAt().value());
-    if (await this.sleepService.saveSleeps(childIds, fellAsleepAt)) {
-      this.sleepForm.sharedFellAsleepAt().value.set('');
+  /** A baby whose Woke up time doesn't fit stays asleep. */
+  private async endAllSleeps(): Promise<void> {
+    for (const entry of this.sleepForm.children) {
+      const canEndSleep: boolean = this.isAsleep(entry.childId().value()) && entry().valid();
+      if (!canEndSleep) continue;
+      const isSaved: boolean = await this.endSleep(entry);
+      if (!isSaved) return;
     }
   }
 
-  private async endAllSleeps(): Promise<void> {
-    const childIds: string[] = this.children
-      .map((child: ChildRow) => child.id)
-      .filter((childId: string) => this.isAsleep(childId));
-    const wokeUpAt: string = getPickedTimeOrNow(this.sleepForm.sharedWokeUpAt().value());
-    if (await this.sleepService.setSleepsEndedAt(childIds, wokeUpAt)) {
-      this.sleepForm.sharedWokeUpAt().value.set('');
+  private async startAllSleeps(): Promise<void> {
+    for (const entry of this.sleepForm.children) {
+      const isSaved: boolean = await this.startSleep(entry);
+      if (!isSaved) return;
     }
   }
 

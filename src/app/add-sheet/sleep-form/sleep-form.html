@@ -6,7 +6,7 @@
         <app-date-time-picker
           slot="end"
           title="Woke up at"
-          placeholder="Now"
+          placeholder="Set time"
           [formField]="sleepForm.sharedWokeUpAt"
         />
       } @else {
@@ -14,23 +14,21 @@
         <app-date-time-picker
           slot="end"
           title="Fell asleep at"
-          placeholder="Now"
+          placeholder="Set time"
           [formField]="sleepForm.sharedFellAsleepAt"
         />
       }
-      <ion-button
-        slot="end"
-        fill="outline"
-        [disabled]="sleepService.isSaving() || sleepForm.sharedWokeUpAt().invalid()"
-        (click)="toggleAllSleeps()"
-      >
-        {{ isAnyBabyAsleep() ? 'End' : 'Start' }} {{ allChildrenWord }}
-      </ion-button>
     </ion-item>
   </ion-list>
-  @if (sharedWokeUpError(); as message) {
-    <p class="error ion-text-center">{{ message }}</p>
-  }
+  <ion-button
+    class="ion-margin"
+    expand="block"
+    fill="outline"
+    [disabled]="sleepService.isSaving()"
+    (click)="toggleAllSleeps()"
+  >
+    {{ isAnyBabyAsleep() ? 'End' : 'Start' }} {{ allChildrenWord }}
+  </ion-button>
 }
 
 <app-child-card-grid [count]="children.length">
@@ -39,6 +37,8 @@
       [child]="children[index]"
       [colors]="getChildColors(children[index], index)"
       [entry]="entry"
+      [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
+      [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
       (startPressed)="startSleep(entry)"
       (endPressed)="endSleep(entry)"
       (removed)="removeSleep(children[index])"

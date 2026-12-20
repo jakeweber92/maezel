@@ -1,16 +1,16 @@
-/** What the sleep form holds that isn't saved yet. Times are "2026-10-07T15:10" (local), '' for now. */
+/** What the sleep form holds that isn't saved yet. Times are "2026-10-07T15:10" (local). */
 export interface SleepFormModel {
-  /** Start Both's time. */
+  /** The Fell asleep time every awake baby follows; '' means not set (now). */
   sharedFellAsleepAt: string;
-  /** End Both's time. */
+  /** The Woke up time every asleep baby follows; '' means not set (now). */
   sharedWokeUpAt: string;
   /** One entry per child, in the same order as the form's children. */
   children: SleepEntryModel[];
 }
 
-/** One baby's own times, used by their Start Sleep and End Sleep. */
+/** One baby's own times, or null while they follow the shared ones. */
 export interface SleepEntryModel {
   childId: string;
-  fellAsleepAt: string;
-  wokeUpAt: string;
+  fellAsleepAt: string | null;
+  wokeUpAt: string | null;
 }

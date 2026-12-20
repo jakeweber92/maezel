@@ -21,6 +21,7 @@ import { ClockService } from '../../core/clock.service';
 import { SleepService } from '../../core/sleep.service';
 import { formatTimeSince, toDateTimeValue } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
+import { ChildDateTimePicker } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepEntryModel } from './sleep-form.model';
 
@@ -31,6 +32,7 @@ import { SleepEntryModel } from './sleep-form.model';
 @Component({
   selector: 'app-sleep-child-card',
   imports: [
+    ChildDateTimePicker,
     DateTimePicker,
     FormField,
     IonButton,
@@ -52,6 +54,8 @@ export class SleepChildCard {
   /** This child's fields in the parent's Signal Form. */
   readonly entry: InputSignal<FieldTree<SleepEntryModel>> =
     input.required<FieldTree<SleepEntryModel>>();
+  readonly sharedFellAsleepAt: InputSignal<string> = input.required<string>();
+  readonly sharedWokeUpAt: InputSignal<string> = input.required<string>();
   readonly startPressed: OutputEmitterRef<void> = output<void>();
   readonly endPressed: OutputEmitterRef<void> = output<void>();
   readonly removed: OutputEmitterRef<void> = output<void>();
