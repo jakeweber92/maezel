@@ -119,6 +119,16 @@ export class SleepService implements SaveState, HouseholdFeature {
     });
   }
 
+  deleteRunningSleepForChild(childId: string): Promise<boolean> {
+    const runningSleep: SleepEntryRow | null = this.getRunningSleepForChild(childId);
+    if (!runningSleep) return Promise.resolve(true);
+    return this.runSave(async () => {
+      getDataOrThrow(
+        await this.supabase.from('timeline_entries').delete().eq('id', runningSleep.id),
+      );
+    });
+  }
+
   /** The baby's newest sleep, as a list of none or one. */
   private async getLatestSleepsForChild(childId: string): Promise<SleepEntryRow[]> {
     return getDataOrThrow(

@@ -1,12 +1,45 @@
-@if (hasSeveralBabies) {
+@if (awakeChildren().length > 1) {
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-label>Fell asleep</ion-label>
+      <app-date-time-picker
+        slot="end"
+        title="Fell asleep at"
+        placeholder="Set time"
+        [formField]="sleepForm.sharedFellAsleepAt"
+      />
+    </ion-item>
+  </ion-list>
   <ion-button
     class="ion-margin"
     expand="block"
     fill="outline"
     [disabled]="sleepService.isSaving()"
-    (click)="toggleAllSleeps()"
+    (click)="startAwakeSleeps()"
   >
-    {{ isEveryBabyAsleep() ? 'End' : 'Start' }} {{ allChildrenWord }}
+    {{ startSleepsLabel() }}
+  </ion-button>
+}
+@if (asleepChildren().length > 1) {
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-label>Woke up</ion-label>
+      <app-date-time-picker
+        slot="end"
+        title="Woke up at"
+        placeholder="Set time"
+        [formField]="sleepForm.sharedWokeUpAt"
+      />
+    </ion-item>
+  </ion-list>
+  <ion-button
+    class="ion-margin"
+    expand="block"
+    fill="outline"
+    [disabled]="sleepService.isSaving()"
+    (click)="endAsleepSleeps()"
+  >
+    {{ endSleepsLabel() }}
   </ion-button>
 }
 
@@ -16,6 +49,11 @@
       [child]="children[index]"
       [colors]="getChildColors(children[index], index)"
       [entry]="entry"
+      [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
+      [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
+      (startPressed)="startSleep(entry)"
+      (endPressed)="endSleep(entry)"
+      (removed)="removeSleep(children[index])"
     />
   } @empty {
     <ion-item lines="none"><ion-label color="medium">No children set up yet.</ion-label></ion-item>

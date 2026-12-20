@@ -9,6 +9,18 @@
   >
     <ion-item lines="none">
       <ion-label>{{ child().name }}</ion-label>
+      @if (runningSleep()) {
+        <ion-button
+          slot="end"
+          fill="clear"
+          color="child"
+          [attr.aria-label]="'Remove ' + child().name + '\'s sleep'"
+          [disabled]="sleepService.isSaving()"
+          (click)="removed.emit()"
+        >
+          <ion-icon slot="icon-only" [icon]="removeIcon" />
+        </ion-button>
+      }
     </ion-item>
     <ion-card-content class="ion-text-center">
       @if (runningSleep(); as runningSleep) {
@@ -23,10 +35,11 @@
         </p>
         <p>
           <span class="me-1">Woke up</span>
-          <app-date-time-picker
+          <app-child-date-time-picker
             title="Woke up at"
             placeholder="Set time"
             [formField]="entry().wokeUpAt"
+            [sharedValue]="sharedWokeUpAt()"
           />
         </p>
         @if (entry()().errors()[0]?.message; as message) {
@@ -41,19 +54,18 @@
           color="child"
           fill="outline"
           [disabled]="sleepService.isSaving() || entry()().invalid()"
-          (click)="endSleep()"
+          (click)="endPressed.emit()"
         >
           End Sleep
         </ion-button>
       } @else {
         <p>
           <span class="me-1">Fell asleep</span>
-          <app-date-time-picker
+          <app-child-date-time-picker
             title="Fell asleep at"
             placeholder="Set time"
-            [value]="''"
-            [disabled]="sleepService.isSaving()"
-            (valueChange)="startSleep($event)"
+            [formField]="entry().fellAsleepAt"
+            [sharedValue]="sharedFellAsleepAt()"
           />
         </p>
         <p class="muted my-4 text-4xl font-bold">Awake</p>
@@ -62,7 +74,7 @@
           size="large"
           color="child"
           [disabled]="sleepService.isSaving()"
-          (click)="startSleep()"
+          (click)="startPressed.emit()"
         >
           Start Sleep
         </ion-button>
