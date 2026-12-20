@@ -22,6 +22,7 @@ import {
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
 import {
   BreastfeedService,
   getBreastfeedMinutes,
@@ -33,15 +34,28 @@ import { ClockService } from '../../core/clock.service';
 import { ChildRow, RunningBreastfeedRow } from '../../database/database-rows';
 import { HouseholdService } from '../../core/household.service';
 import { UnsavedBreastfeed } from '../../core/models';
+import { toDateTimeValue } from '../../core/time';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { getChildTime } from '../../shared/controls/child-date-time-picker';
+import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { BreastTimerChildCard } from './breast-timer-child-card';
 import { BreastTimerFormModel } from './breast-timer-form.model';
 
 @Component({
   selector: 'app-breast-timer-form',
-  imports: [BreastTimerChildCard, ChildCardGrid, FormRoot, IonButton, SaveBar, IonItem, IonLabel],
+  imports: [
+    BreastTimerChildCard,
+    ChildCardGrid,
+    DateTimePicker,
+    FormRoot,
+    IonButton,
+    SaveBar,
+    IonItem,
+    IonLabel,
+    IonList,
+  ],
   templateUrl: './breast-timer-form.html',
 })
 export class BreastTimerForm {
@@ -61,7 +75,15 @@ export class BreastTimerForm {
   /** Four babies sit two by two, with no room for the circles. */
   protected readonly hasStopwatchCircles: boolean = this.children.length < 4;
 
+  // The shared Started row shows while two or more babies haven't started.
+  protected readonly unstartedChildren: Signal<ChildRow[]> = computed(() =>
+    this.children.filter(
+      (child: ChildRow) => !this.breastfeedService.getRunningBreastfeedForChild(child.id),
+    ),
+  );
+
   private readonly model: WritableSignal<BreastTimerFormModel> = signal<BreastTimerFormModel>({
+    sharedStartedAt: null,
     children: this.children.map((child: ChildRow): UnsavedBreastfeed => ({
       childId: child.id,
       unsavedStartedAt: null,
@@ -74,7 +96,10 @@ export class BreastTimerForm {
     (path: SchemaPathTree<BreastTimerFormModel>) => {
       applyEach(path.children, (entry: SchemaPathTree<UnsavedBreastfeed, PathKind.Item>) => {
         max(entry.unsavedMinutes, ({ valueOf }: FieldContext<number, PathKind.Child>) =>
-          getMaxBreastfeedMinutes(valueOf(entry.unsavedStartedAt), this.clock.nowMs()),
+          getMaxBreastfeedMinutes(
+            getChildTime(valueOf(entry.unsavedStartedAt), valueOf(path.sharedStartedAt)),
+            this.clock.nowMs(),
+          ),
         );
         validate(entry, ({ value }: FieldContext<UnsavedBreastfeed, PathKind.Item>) => {
           if (this.getRunningMinutes(value().childId) > MAX_BREASTFEED_MINUTES) {
@@ -116,6 +141,12 @@ export class BreastTimerForm {
     { submission: { action: () => this.saveFinishedBreastfeeds() } },
   );
 
+  protected readonly sharedStartedValue: Signal<string> = computed(() => {
+    const sharedStartedAt: string | null = this.model().sharedStartedAt;
+    if (sharedStartedAt === null) return '';
+    return toDateTimeValue(new Date(sharedStartedAt));
+  });
+
   protected readonly saveBlockedMessage: Signal<string | null> = computed(
     () => this.timerForm().errorSummary()[0]?.message ?? null,
   );
@@ -132,23 +163,63 @@ export class BreastTimerForm {
     );
   }
 
+  /** As a card's own pick does: fills in how long on each card that follows it, if still 0:00. */
+  protected pickSharedStart(sharedStartedAt: string): void {
+    const sharedStartedAtIso: string = new Date(sharedStartedAt).toISOString();
+    this.timerForm.sharedStartedAt().value.set(sharedStartedAtIso);
+    for (const entry of this.timerForm.children) {
+      const isFollowingSharedStart: boolean =
+        entry.unsavedStartedAt().value() === null &&
+        !this.breastfeedService.getRunningBreastfeedForChild(entry.childId().value());
+      if (isFollowingSharedStart && entry.unsavedMinutes().value() === 0) {
+        entry
+          .unsavedMinutes()
+          .value.set(getMaxBreastfeedMinutes(sharedStartedAtIso, this.clock.nowMs()));
+      }
+    }
+  }
+
+  /** The baby's own picks, with the shared start for a baby whose start isn't picked. */
+  private getUnsavedBreastfeed(unsavedBreastfeed: UnsavedBreastfeed): UnsavedBreastfeed {
+    return {
+      ...unsavedBreastfeed,
+      unsavedStartedAt: getChildTime(
+        unsavedBreastfeed.unsavedStartedAt,
+        this.model().sharedStartedAt,
+      ),
+    };
+  }
+
+  private getUnsavedBreastfeeds(): UnsavedBreastfeed[] {
+    return this.model().children.map((unsavedBreastfeed: UnsavedBreastfeed) =>
+      this.getUnsavedBreastfeed(unsavedBreastfeed),
+    );
+  }
+
+  // A shared start is used up by the first start that follows it.
   protected async toggleStopwatch(entry: FieldTree<UnsavedBreastfeed>): Promise<void> {
     const isStarting: boolean = !this.breastfeedService.getRunningBreastfeedForChild(
       entry.childId().value(),
     );
-    const isSaved: boolean = await this.breastfeedService.toggleStopwatch(entry().value());
-    if (isSaved && isStarting) this.clearPicks(entry);
+    const isSaved: boolean = await this.breastfeedService.toggleStopwatch(
+      this.getUnsavedBreastfeed(entry().value()),
+    );
+    if (isSaved && isStarting) {
+      this.clearPicks(entry);
+      this.timerForm.sharedStartedAt().value.set(null);
+    }
   }
 
   protected async toggleAllStopwatches(): Promise<void> {
     const isStarting: boolean = !this.breastfeedService.isAnyStopwatchCounting();
     const isSaved: boolean = await this.breastfeedService.toggleAllStopwatches(
-      this.model().children,
+      this.getUnsavedBreastfeeds(),
     );
     if (!isSaved || !isStarting) return;
     for (const entry of this.timerForm.children) {
       this.clearPicks(entry);
     }
+    this.timerForm.sharedStartedAt().value.set(null);
   }
 
   /**
@@ -157,7 +228,7 @@ export class BreastTimerForm {
    * feeding ones going, or finish everyone.
    */
   private async saveFinishedBreastfeeds(): Promise<void> {
-    const unsavedBreastfeeds: UnsavedBreastfeed[] = this.model().children;
+    const unsavedBreastfeeds: UnsavedBreastfeed[] = this.getUnsavedBreastfeeds();
     const feedingNames: string[] = this.getNames(
       unsavedBreastfeeds.filter((unsavedBreastfeed: UnsavedBreastfeed) =>
         this.breastfeedService.isStopwatchCountingForChild(unsavedBreastfeed.childId),
@@ -185,6 +256,7 @@ export class BreastTimerForm {
               this.clearPicks(entry);
             }
           }
+          this.timerForm.sharedStartedAt().value.set(null);
         }
         return;
       }

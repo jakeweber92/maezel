@@ -13,7 +13,10 @@ import { FormValueControl } from '@angular/forms/signals';
 import { DateTimePicker } from './date-time-picker';
 
 /** A baby's own time once one is picked; until then, the time shared by every baby. */
-export function getChildTime(childTime: string | null, sharedTime: string): string {
+export function getChildTime<SharedTime extends string | null>(
+  childTime: string | null,
+  sharedTime: SharedTime,
+): string | SharedTime {
   if (childTime === null) return sharedTime;
   return childTime;
 }

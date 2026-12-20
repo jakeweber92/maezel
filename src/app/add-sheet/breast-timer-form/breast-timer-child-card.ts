@@ -28,7 +28,7 @@ import { ClockService } from '../../core/clock.service';
 import { ChildRow, RunningBreastfeedRow } from '../../database/database-rows';
 import { UnsavedBreastfeed } from '../../core/models';
 import { formatStopwatch, toDateTimeValue } from '../../core/time';
-import { DateTimePicker } from '../../shared/controls/date-time-picker';
+import { ChildDateTimePicker } from '../../shared/controls/child-date-time-picker';
 import { ScrollPicker, ScrollPickerOption } from '../../shared/controls/scroll-picker';
 import { StopwatchOrb } from './stopwatch-orb';
 
@@ -40,7 +40,7 @@ import { StopwatchOrb } from './stopwatch-orb';
 @Component({
   selector: 'app-breast-timer-child-card',
   imports: [
-    DateTimePicker,
+    ChildDateTimePicker,
     ScrollPicker,
     StopwatchOrb,
     IonButton,
@@ -61,6 +61,8 @@ export class BreastTimerChildCard {
   readonly colors: InputSignal<ChildColors> = input.required<ChildColors>();
   readonly entry: InputSignal<FieldTree<UnsavedBreastfeed>> =
     input.required<FieldTree<UnsavedBreastfeed>>();
+  /** The start this baby follows until theirs is picked, or null. */
+  readonly sharedStartedAt: InputSignal<string | null> = input<string | null>(null);
   readonly isBusy: InputSignal<boolean> = input(false);
   /** Whether the time sits in a circle (StopwatchOrb); off for two rows of cards, to save room. */
   readonly hasStopwatchCircle: InputSignal<boolean> = input(true);
@@ -73,12 +75,17 @@ export class BreastTimerChildCard {
     this.breastfeedService.getRunningBreastfeedForChild(this.child().id),
   );
   protected readonly isStarted: Signal<boolean> = computed(() => this.runningBreastfeed() !== null);
-  private readonly startedAt: Signal<string | null> = computed(
+  /** Started, or picked for this baby. */
+  private readonly ownStartedAt: Signal<string | null> = computed(
     () => this.runningBreastfeed()?.happened_at ?? this.entry().unsavedStartedAt().value(),
+  );
+  private readonly startedAt: Signal<string | null> = computed(
+    () => this.ownStartedAt() ?? this.sharedStartedAt(),
   );
   protected readonly hasPicks: Signal<boolean> = computed(
     () =>
-      !this.isStarted() && (this.startedAt() !== null || this.entry().unsavedMinutes().value() > 0),
+      !this.isStarted() &&
+      (this.ownStartedAt() !== null || this.entry().unsavedMinutes().value() > 0),
   );
   protected readonly isCounting: Signal<boolean> = computed(() =>
     this.breastfeedService.isStopwatchCountingForChild(this.child().id),
@@ -112,9 +119,15 @@ export class BreastTimerChildCard {
   >([]);
   protected readonly openedMinutes: WritableSignal<number> = signal(0);
 
-  protected readonly startedValue: Signal<string> = computed(() => {
-    const startedAt: string | null = this.startedAt();
-    return startedAt ? toDateTimeValue(new Date(startedAt)) : '';
+  protected readonly ownStartedValue: Signal<string | null> = computed(() => {
+    const ownStartedAt: string | null = this.ownStartedAt();
+    if (ownStartedAt === null) return null;
+    return toDateTimeValue(new Date(ownStartedAt));
+  });
+  protected readonly sharedStartedValue: Signal<string> = computed(() => {
+    const sharedStartedAt: string | null = this.sharedStartedAt();
+    if (sharedStartedAt === null) return '';
+    return toDateTimeValue(new Date(sharedStartedAt));
   });
   /** Started: no earlier than where the stopwatch would read the limit. */
   protected readonly earliestStart: Signal<string | undefined> = computed(() => {
@@ -153,7 +166,9 @@ export class BreastTimerChildCard {
     await this.breastfeedService.setStopwatchMinutes(this.child().id, minutes);
   }
 
-  protected async pickStart(startedAt: string): Promise<void> {
+  /** A pick is always a time: null only stands for "follows the shared start". */
+  protected async pickStart(startedAt: string | null): Promise<void> {
+    if (startedAt === null) return;
     const startedAtIso: string = new Date(startedAt).toISOString();
     if (!this.isStarted()) {
       this.entry().unsavedStartedAt().value.set(startedAtIso);
