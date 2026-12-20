@@ -15,4 +15,6 @@ export interface BottleEntryModel {
   isIncluded: boolean;
   milk: Milk;
   oz: number;
+  /** This baby's own time, or null while it follows the form's Time. */
+  happenedAt: string | null;
 }

@@ -13,6 +13,7 @@
         [child]="children[index]"
         [colors]="getChildColors(children[index], index)"
         [entry]="entry"
+        [sharedHappenedAt]="bottleForm.happenedAt().value()"
         [hasIncludeSwitch]="hasSeveralBabies"
       />
     } @empty {

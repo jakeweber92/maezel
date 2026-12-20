@@ -367,10 +367,7 @@ export type Database = {
       leave_household: { Args: Record<PropertyKey, never>; Returns: undefined };
       my_household_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       save_bottles: {
-        Args: {
-          bottles: Database['public']['CompositeTypes']['bottle_to_save'][];
-          happened_at: string;
-        };
+        Args: { bottles: Database['public']['CompositeTypes']['bottle_to_save'][] };
         Returns: undefined;
       };
       save_breastfeed: {
@@ -422,6 +419,7 @@ export type Database = {
         child_id: string | null;
         oz: number | null;
         milk: Database['public']['Enums']['milk'] | null;
+        happened_at: string | null;
       };
       diaper_change_to_save: {
         child_id: string | null;

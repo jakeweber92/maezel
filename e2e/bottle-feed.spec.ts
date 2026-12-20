@@ -3,7 +3,7 @@ import { childCard, includeBaby, openAddSheet } from './support/add-sheet';
 import { resetEntriesAndNames } from './support/local-database';
 import { PARENT_A, signIn } from './support/parents';
 import { answerDeleteEntryAlert, swipeEntryLeft, timelineEntry } from './support/timeline';
-import { pickAmount } from './support/wheels';
+import { pickAmount, pickDateTime } from './support/wheels';
 
 test.beforeEach(async ({ page }) => {
   await resetEntriesAndNames();
@@ -37,6 +37,30 @@ test('logs a bottle for both babies, with their own amount and milk', async ({ p
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 5 oz breast milk')).toBeVisible();
   await expect(page.getByText('Baby B: 3 oz formula')).toBeVisible();
+});
+
+test('a baby can have their own time, and keeps it when the shared Time changes', async ({
+  page,
+}) => {
+  const sheet = await openAddSheet(page, 'Bottle');
+  await pickAmount(childCard(sheet, 'Baby A'), 4, 'oz');
+  await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
+  await pickDateTime(
+    childCard(sheet, 'Baby B').getByRole('button', { name: 'Time', exact: true }),
+    new Date(Date.now() - 20 * 60_000),
+  );
+  // The shared Time row is above the cards, so it's the first Time.
+  await pickDateTime(
+    sheet.getByRole('button', { name: 'Time', exact: true }).first(),
+    new Date(Date.now() - 40 * 60_000),
+  );
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet).toBeHidden();
+
+  // Baby A followed the shared Time, Baby B kept their own (give or take the minute the wheels
+  // can't show).
+  await expect(page.getByText(/^Feed (39|40|41)m$/)).toHaveCount(1);
+  await expect(page.getByText(/^Feed (19|20|21)m$/)).toHaveCount(1);
 });
 
 test('a baby can be left out of a feed', async ({ page }) => {
