@@ -1,0 +1,79 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/" />
+    </ion-buttons>
+    <ion-title>Analytics</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="exportCsv()">Export</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="page ion-padding-top">
+    <div class="ion-padding-horizontal flex flex-wrap items-center gap-x-4">
+      <span>
+        From
+        <app-date-time-picker
+          title="From"
+          presentation="date"
+          [(value)]="fromValue"
+          [min]="earliestFromValue"
+          [max]="toValue()"
+        />
+      </span>
+      <span>
+        To
+        <app-date-time-picker
+          title="To"
+          presentation="date"
+          [(value)]="toValue"
+          [min]="fromValue()"
+          [max]="todayValue"
+        />
+      </span>
+    </div>
+
+    @if (hasSeveralBabies()) {
+      <div class="ion-padding-horizontal">
+        <app-tab-switcher
+          [selected]="shownChildTabId()"
+          (selectedChange)="shownChildId.set($event)"
+          [tabs]="babyTabs()"
+        />
+      </div>
+    }
+
+    @for (chart of charts(); track chart.heading) {
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>{{ chart.heading }}</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <!-- The bars are in the baby's color (--c, see styles.css). -->
+          <div class="h-48" [style.--c]="shownColor()">
+            <ngx-charts-bar-vertical
+              [results]="chart.bars"
+              [xAxis]="true"
+              [yAxis]="true"
+              [yAxisTickFormatting]="chart.formatAxisTick"
+              [yScaleMax]="chart.scaleMax"
+              [roundEdges]="false"
+              [animations]="false"
+              [tooltipDisabled]="true"
+            />
+          </div>
+          <ion-list [attr.aria-label]="chart.heading + ' by day'">
+            @for (row of chart.rows; track row.dayLabel) {
+              <ion-item>
+                <ion-label>{{ row.dayLabel }}</ion-label>
+                <span slot="end" class="font-semibold text-ink">{{ row.valueText }}</span>
+              </ion-item>
+            }
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+    }
+  </main>
+</ion-content>

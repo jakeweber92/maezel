@@ -19,7 +19,7 @@
        would otherwise draw its own). -->
   <ion-datetime
     class="w-full max-w-none [--background:var(--color-card)]"
-    presentation="date-time"
+    [presentation]="presentation()"
     [preferWheel]="true"
     [attr.aria-label]="title()"
     [value]="value() || openedMax()"

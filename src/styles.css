@@ -108,3 +108,18 @@
   line-height: var(--text-sm--line-height);
   margin-block: --spacing(2);
 }
+
+/* The Analytics page's charts (ngx-charts): bars in the baby's color (--c, set on the chart's box),
+   numbers and gridlines in the theme's colors; only the gridlines across. */
+.ngx-charts .bar {
+  fill: var(--c);
+}
+.ngx-charts text {
+  fill: var(--color-muted);
+}
+.ngx-charts .gridline-path.gridline-path-horizontal {
+  stroke: var(--color-line);
+}
+.ngx-charts .gridline-path.gridline-path-vertical {
+  display: none;
+}
