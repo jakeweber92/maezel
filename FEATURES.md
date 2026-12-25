@@ -111,11 +111,21 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | The timeline doesn't show who logged an entry (it's saved, for editing a saved entry later) | `e2e/bottle-feed.spec.ts`: logs a bottle for both babies, with their own amount and milk |
 | A card per baby: "Since last" Feed / Wet / Dirty, each as the time since (e.g. "4h 8m") or "none" | `e2e/bottle-feed.spec.ts`: the baby cards say how long since the last feed, under "Since last"; `e2e/diaper.spec.ts`: logs a diaper for both babies, each with what was in it |
 | Pick which lines the cards show (Profile → Baby cards); each parent picks their own | `e2e/baby-card-settings.spec.ts`: turning off Last dirty diaper takes it off the cards, and it stays off; each parent picks their own lines |
-| "Last 24 h" on each card: number of feeds (bottles and breastfeeds together), bottle ounces, breastfeed minutes, wet and dirty diapers, total sleep. Feeds, wet and dirty are on by default; each line is its own switch (Profile → Baby cards: last 24 h), per parent | `e2e/baby-card-totals.spec.ts`: by default the cards show the number of feeds, wet and dirty diapers; bottles and breastfeeds count as feeds, while ounces and breastfeed minutes stay apart; a diaper with both counts as wet and dirty, and one from 30 hours ago does not count; total sleep counts only the part inside the 24 hours, and a sleep still going up to now; turning off Number of feeds stays off, only for this parent; with every Last 24 h line off, no heading |
+| "Last 24 h" on each card: number of feeds (bottles and breastfeeds together), bottle ounces, breastfeed minutes, wet and dirty diapers, total sleep. Feeds and total sleep are on by default; each line is its own switch (Profile → Baby cards: last 24 h), per parent | `e2e/baby-card-totals.spec.ts`: by default the cards show the number of feeds and total sleep; bottles and breastfeeds count as feeds, while ounces and breastfeed minutes stay apart; a diaper with both counts as wet and dirty, and one from 30 hours ago does not count; total sleep counts only the part inside the 24 hours, and a sleep still going up to now; turning off Number of feeds stays off, only for this parent; with every Last 24 h line off, no heading |
 | Scrolling to the bottom loads older entries (30 at a time) | `e2e/timeline.spec.ts`: scrolling to the bottom loads the older entries |
 | The last-fed card finds a feed older than the loaded entries | `e2e/timeline.spec.ts`: the last-fed card shows a feed older than the timeline's first page |
 | Swipe an entry left to delete it, after a confirm, or cancel | `e2e/timeline.spec.ts`: swiping an entry left offers Delete, which removes it once confirmed; Cancel on "Delete this entry?" keeps the entry |
 | Swiping a line saved for several babies deletes every baby's entry on it, after one confirm naming them | `e2e/bottle-feed.spec.ts`: swiping a combined line deletes both babies' bottles, after one confirm naming both |
+
+## Analytics
+
+| Feature | Tests |
+|---|---|
+| The chart button on Home opens Analytics: each total (feeds, sleep, wet and dirty diapers, bottle ounces, breastfeed minutes) as a bar chart and day by day, for the first baby to start, over the last 7 days | `e2e/analytics.spec.ts`: the chart button opens Analytics, with each total day by day for the first baby |
+| A tab per baby | `e2e/analytics.spec.ts`: each baby's tab shows that baby's totals |
+| Calendar days: a sleep across midnight counts on each day | `e2e/analytics.spec.ts`: a sleep across midnight counts on each day |
+| From and To pick the days shown | `e2e/analytics.spec.ts`: To picks the last day shown |
+| Export: a CSV with a row per baby per day and every total (shared through the phone's share sheet where it can, else downloaded) | `e2e/analytics.spec.ts`: Export gives a CSV with a row per baby per day, every total in it |
 
 ## Household (in the Profile)
 

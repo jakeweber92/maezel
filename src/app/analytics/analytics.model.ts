@@ -42,6 +42,8 @@ export interface AnalyticsChart {
   rows: AnalyticsRow[];
   /** "12h": a number up the chart's side. */
   formatAxisTick: (value: number) => string;
+  /** The top of the chart: the biggest day, but at least MIN_SCALE_MAX. */
+  scaleMax: number;
 }
 
 /** The charts, in order: feeds and sleep first. */

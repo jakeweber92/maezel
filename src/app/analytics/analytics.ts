@@ -35,10 +35,23 @@ import { DayRange, getTotals, TotalsService } from '../core/totals.service';
 import { ChildRow, TimelineEntryRow } from '../database/database-rows';
 import { DateTimePicker } from '../shared/controls/date-time-picker';
 import { Tab, TabSwitcher } from '../shared/controls/tab-switcher';
-import { ANALYTICS_STATS, AnalyticsChart, AnalyticsDay, AnalyticsStat } from './analytics.model';
+import {
+  ANALYTICS_STATS,
+  AnalyticsChart,
+  AnalyticsDay,
+  AnalyticsRow,
+  AnalyticsStat,
+  ChartBar,
+} from './analytics.model';
 
 /** The range the page opens on: the last 7 days, today included. */
 const DEFAULT_DAY_COUNT: number = 7;
+
+/**
+ * The chart's top is at least this, so a small count steps up in whole numbers (0 1 2 3 4, not
+ * 0 0.5 1), and a stretch of zeros still draws its axis.
+ */
+const MIN_SCALE_MAX: number = 4;
 
 /** How far back From can go. */
 const MAX_DAYS_BACK: number = 365;
@@ -254,17 +267,19 @@ function getDays(
 }
 
 function getChart(stat: AnalyticsStat, days: AnalyticsDay[]): AnalyticsChart {
+  const bars: ChartBar[] = days.map((day: AnalyticsDay): ChartBar => ({
+    name: day.shortLabel,
+    value: stat.getValue(day.totals),
+  }));
   return {
     heading: stat.heading,
-    bars: days.map((day: AnalyticsDay) => ({
-      name: day.shortLabel,
-      value: stat.getValue(day.totals),
-    })),
-    rows: [...days].reverse().map((day: AnalyticsDay) => ({
+    bars,
+    rows: [...days].reverse().map((day: AnalyticsDay): AnalyticsRow => ({
       dayLabel: day.longLabel,
       valueText: stat.formatValue(stat.getValue(day.totals)),
     })),
     formatAxisTick: (value: number): string => `${value}${stat.axisUnit}`,
+    scaleMax: Math.max(MIN_SCALE_MAX, ...bars.map((bar: ChartBar): number => bar.value)),
   };
 }
 
