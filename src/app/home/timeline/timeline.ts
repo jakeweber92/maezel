@@ -1,4 +1,4 @@
-import { Component, computed, inject, Signal } from '@angular/core';
+import { Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
 import { ClockService } from '../../core/clock.service';
 import { TimelineService } from '../../core/timeline.service';
 import { HouseholdService } from '../../core/household.service';
@@ -40,6 +40,7 @@ import { IonListHeader } from '@ionic/angular/ion-list-header';
 import { IonNote } from '@ionic/angular/ion-note';
 import { InfiniteScrollCustomEvent } from '@ionic/core/components';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { Tab, TabSwitcher } from '../../shared/controls/tab-switcher';
 
 /**
  * The handoff timeline: "Since you last checked" (the new entries), then "Earlier".
@@ -58,6 +59,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
     IonListHeader,
     IonNote,
     RailStretch,
+    TabSwitcher,
     TimelineEntry,
   ],
   templateUrl: './timeline.html',
@@ -68,6 +70,25 @@ export class Timeline {
   private readonly clock: ClockService = inject(ClockService);
   private readonly lastSeen: LastSeenService = inject(LastSeenService);
   private readonly confirmDialog: ConfirmDialog = inject(ConfirmDialog);
+
+  /** Which baby's entries show: a child's id, or allBabiesTabId for everyone's. Not saved. */
+  protected readonly shownBabyTabId: WritableSignal<string> = signal<string>(allBabiesTabId);
+  /** All, then one tab per baby in household order. */
+  protected readonly babyTabs: Signal<Tab<string>[]> = computed(() => [
+    { id: allBabiesTabId, label: 'All' },
+    ...this.householdService
+      .children()
+      .map((child: ChildRow): Tab<string> => ({ id: child.id, label: child.name })),
+  ]);
+  protected readonly hasSeveralBabies: Signal<boolean> = computed(
+    () => this.householdService.children().length > 1,
+  );
+  /** The picked baby's entries, plus the notes for the whole household; everything under All. */
+  private readonly shownEntries: Signal<TimelineEntryRow[]> = computed(() =>
+    this.timelineService
+      .finishedEntries()
+      .filter((entry: TimelineEntryRow) => isShownEntry(entry, this.shownBabyTabId())),
+  );
 
   /** Midnight today. Only changes once a day, so the "Today" heading moves over at midnight. */
   private readonly startOfTodayMs: Signal<number> = computed(() =>
@@ -87,11 +108,9 @@ export class Timeline {
     return previousVisitAt ? formatDayAndTime(previousVisitAt, this.startOfTodayMs()) : '';
   });
 
-  /** Any loaded entry is a sleep. With none, the timeline draws no sleep lanes at all. */
+  /** Any shown entry is a sleep. With none, the timeline draws no sleep lanes at all. */
   protected readonly hasSleepLanes: Signal<boolean> = computed(() =>
-    this.timelineService
-      .finishedEntries()
-      .some((entry: TimelineEntryRow) => entry.kind === 'sleep'),
+    this.shownEntries().some((entry: TimelineEntryRow) => entry.kind === 'sleep'),
   );
 
   /**
@@ -102,13 +121,13 @@ export class Timeline {
     const previousVisitMs: number | null = this.lastSeen.previousVisitAt()?.getTime() ?? null;
     const startOfTodayMs: number = this.startOfTodayMs();
     const children: ChildRow[] = this.householdService.children();
-    const entries: TimelineEntryRow[] = this.timelineService.finishedEntries();
+    const entries: TimelineEntryRow[] = this.shownEntries();
     const nowMs: number = Date.now();
     const rows: TimelineRow[] = groupSameMinuteLines(getEntryLines(entries)).map(
       (lines: EntryLine[]) =>
         toTimelineRow(lines, children, previousVisitMs, startOfTodayMs, nowMs),
     );
-    return addSleepLanes(rows, children);
+    return addSleepLanes(rows, children, this.shownBabyTabId());
   });
   protected readonly daysSinceLastCheck: Signal<TimelineDay[]> = computed(() =>
     groupByDay(this.rows().filter((row: TimelineRow) => row.isNew)),
@@ -142,6 +161,19 @@ export class Timeline {
     // On failure, timelineService.error shows the message.
     await this.timelineService.deleteTimelineEntries(getEntryIds(row));
   }
+}
+
+const allBabiesTabId: string = 'all';
+
+/**
+ * Under All, every entry. Under a baby's tab, that baby's entries and the notes for the whole
+ * household (a note for several babies is one entry per baby, so it shows under each of theirs).
+ */
+function isShownEntry(entry: TimelineEntryRow, shownBabyTabId: string): boolean {
+  const isAllBabiesShown: boolean = shownBabyTabId === allBabiesTabId;
+  const isHouseholdNote: boolean = entry.kind === 'note' && entry.child_id === null;
+  if (isAllBabiesShown || isHouseholdNote) return true;
+  return entry.child_id === shownBabyTabId;
 }
 
 /** Each entry's line, newest first: one per entry, and a second for a sleep that has ended. */
@@ -312,11 +344,16 @@ function isNewLine(line: EntryLine, previousVisitMs: number | null): boolean {
 }
 
 /**
- * Each line's sleep lanes, one per baby in household order. Going up from the oldest line, a baby
+ * Each line's sleep lanes, one per shown baby in household order (just the picked baby's under
+ * their tab). Going up from the oldest line, a baby
  * is asleep from their Fell asleep line to their Woke up line (or now, while the sleep is going), so
  * each lane runs exactly between those two lines.
  */
-function addSleepLanes(rows: TimelineRow[], children: ChildRow[]): TimelineRow[] {
+function addSleepLanes(
+  rows: TimelineRow[],
+  children: ChildRow[],
+  shownBabyTabId: string,
+): TimelineRow[] {
   const asleepChildIds: Set<string> = new Set<string>();
   const rowsWithLanes: TimelineRow[] = [];
   for (const row of [...rows].reverse()) {
@@ -327,11 +364,17 @@ function addSleepLanes(rows: TimelineRow[], children: ChildRow[]): TimelineRow[]
         else asleepChildIds.add(item.childId);
       }
     }
-    const sleepLanes: SleepLane[] = children.map((child: ChildRow, index: number): SleepLane => ({
-      color: getChildColors(child, index).color,
-      isAsleepAbove: asleepChildIds.has(child.id),
-      isAsleepBelow: asleepBelowChildIds.has(child.id),
-    }));
+    const sleepLanes: SleepLane[] = [];
+    children.forEach((child: ChildRow, index: number) => {
+      const isLaneShown: boolean = shownBabyTabId === allBabiesTabId || shownBabyTabId === child.id;
+      if (isLaneShown) {
+        sleepLanes.push({
+          color: getChildColors(child, index).color,
+          isAsleepAbove: asleepChildIds.has(child.id),
+          isAsleepBelow: asleepBelowChildIds.has(child.id),
+        });
+      }
+    });
     rowsWithLanes.unshift({ ...row, sleepLanes });
   }
   return rowsWithLanes;
