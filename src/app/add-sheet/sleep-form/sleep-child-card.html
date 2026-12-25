@@ -23,16 +23,26 @@
       }
     </ion-item>
     <ion-card-content class="ion-text-center">
-      @if (runningSleep(); as runningSleep) {
-        <p>
-          <span class="me-1">Fell asleep</span>
+      <p>
+        <span class="me-1">Fell asleep</span>
+        @if (runningSleep()) {
           <app-date-time-picker
             title="Fell asleep at"
             [value]="fellAsleepValue()"
+            [min]="earliestFellAsleep()"
             [disabled]="sleepService.isSaving()"
             (valueChange)="setFellAsleepAt($event)"
           />
-        </p>
+        } @else {
+          <app-child-date-time-picker
+            title="Fell asleep at"
+            placeholder="Set time"
+            [formField]="entry().fellAsleepAt"
+            [sharedValue]="sharedFellAsleepAt()"
+          />
+        }
+      </p>
+      @if (isWokeUpShown()) {
         <p>
           <span class="me-1">Woke up</span>
           <app-child-date-time-picker
@@ -42,43 +52,25 @@
             [sharedValue]="sharedWokeUpAt()"
           />
         </p>
-        @if (entry()().errors()[0]?.message; as message) {
-          <p class="error">{{ message }}</p>
-        }
-        <p class="my-4 text-4xl font-bold tabular-nums">
-          {{ formatTimeSince(runningSleep.happened_at, clock.nowMs()) }}
-        </p>
-        <ion-button
-          expand="block"
-          size="large"
-          color="child"
-          fill="outline"
-          [disabled]="sleepService.isSaving() || entry()().invalid()"
-          (click)="endPressed.emit()"
-        >
-          End Sleep
-        </ion-button>
-      } @else {
-        <p>
-          <span class="me-1">Fell asleep</span>
-          <app-child-date-time-picker
-            title="Fell asleep at"
-            placeholder="Set time"
-            [formField]="entry().fellAsleepAt"
-            [sharedValue]="sharedFellAsleepAt()"
-          />
-        </p>
-        <p class="muted my-4 text-4xl font-bold">Awake</p>
-        <ion-button
-          expand="block"
-          size="large"
-          color="child"
-          [disabled]="sleepService.isSaving()"
-          (click)="startPressed.emit()"
-        >
-          Start Sleep
-        </ion-button>
       }
+      @if (entry()().errors()[0]?.message; as message) {
+        <p class="error">{{ message }}</p>
+      }
+      @if (sleepLengthText(); as sleepLengthText) {
+        <p class="my-4 text-4xl font-bold tabular-nums">{{ sleepLengthText }}</p>
+      } @else {
+        <p class="muted my-4 text-4xl font-bold">Awake</p>
+      }
+      <ion-button
+        expand="block"
+        size="large"
+        color="child"
+        [fill]="runningSleep() ? 'outline' : 'solid'"
+        [disabled]="sleepService.isSaving() || entry()().invalid()"
+        (click)="savePressed.emit()"
+      >
+        {{ buttonLabel() }}
+      </ion-button>
     </ion-card-content>
   </ion-card>
 </div>

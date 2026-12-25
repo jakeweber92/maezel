@@ -13,7 +13,8 @@ import { IonToggle } from '@ionic/angular/ion-toggle';
 
 /**
  * Which lines this parent's baby cards show: how long since each ("Since last") and the totals for
- * the last 24 hours ("Last 24 h"). Each switch applies right away and is saved to their account, so it follows them to any phone.
+ * the last 24 hours ("Last 24 h"). Each switch applies right away and is saved to their account,
+ * so it follows them to any phone.
  */
 @Component({
   selector: 'app-baby-card-settings',
