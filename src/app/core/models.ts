@@ -12,6 +12,10 @@ export type BabyToSave = CompositeTypes<'baby_to_save'>;
 
 export type DiaperContents = Enums<'diaper_contents'>;
 
+/** A diaper change with pee in it (wet), and one with poop in it (dirty). */
+export const PEE_CONTENTS: DiaperContents[] = ['pee', 'both'];
+export const POOP_CONTENTS: DiaperContents[] = ['poop', 'both'];
+
 export type DiaperChangeToSave = CompositeTypes<'diaper_change_to_save'>;
 
 export interface UnsavedBreastfeed {
@@ -28,3 +32,15 @@ export interface ChildNameAndColor {
 }
 
 export type Appearance = Enums<'appearance'>;
+
+/** One baby's totals over a stretch of time: the last 24 hours on the cards. */
+export interface BabyTotals {
+  /** Bottles and breastfeeds started in it, counted together. */
+  feedCount: number;
+  bottleOz: number;
+  breastfeedMinutes: number;
+  peeCount: number;
+  poopCount: number;
+  /** Only the part of each sleep inside the stretch; a sleep still going counts up to now. */
+  sleepMinutes: number;
+}

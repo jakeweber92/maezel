@@ -26,29 +26,47 @@ export type Database = {
       account_settings: {
         Row: {
           appearance: Database['public']['Enums']['appearance'];
+          shows_bottle_oz_on_cards: boolean;
+          shows_breastfeed_minutes_on_cards: boolean;
+          shows_feed_count_on_cards: boolean;
           shows_last_feed_on_cards: boolean;
           shows_last_pee_on_cards: boolean;
           shows_last_poop_on_cards: boolean;
+          shows_pee_count_on_cards: boolean;
+          shows_poop_count_on_cards: boolean;
           shows_sleep_on_cards: boolean;
+          shows_sleep_total_on_cards: boolean;
           updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           appearance?: Database['public']['Enums']['appearance'];
+          shows_bottle_oz_on_cards?: boolean;
+          shows_breastfeed_minutes_on_cards?: boolean;
+          shows_feed_count_on_cards?: boolean;
           shows_last_feed_on_cards?: boolean;
           shows_last_pee_on_cards?: boolean;
           shows_last_poop_on_cards?: boolean;
+          shows_pee_count_on_cards?: boolean;
+          shows_poop_count_on_cards?: boolean;
           shows_sleep_on_cards?: boolean;
+          shows_sleep_total_on_cards?: boolean;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           appearance?: Database['public']['Enums']['appearance'];
+          shows_bottle_oz_on_cards?: boolean;
+          shows_breastfeed_minutes_on_cards?: boolean;
+          shows_feed_count_on_cards?: boolean;
           shows_last_feed_on_cards?: boolean;
           shows_last_pee_on_cards?: boolean;
           shows_last_poop_on_cards?: boolean;
+          shows_pee_count_on_cards?: boolean;
+          shows_poop_count_on_cards?: boolean;
           shows_sleep_on_cards?: boolean;
+          shows_sleep_total_on_cards?: boolean;
           updated_at?: string;
           user_id?: string;
         };

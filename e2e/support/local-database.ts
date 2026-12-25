@@ -320,3 +320,56 @@ export async function resetColorsAndSettings(): Promise<void> {
   }
   await callLocalApi('DELETE', 'account_settings?user_id=not.is.null');
 }
+
+/** Puts a diaper change straight into the database: one baby (by slot) had it `hoursAgo` hours ago. */
+export async function saveDiaperChange(
+  slot: number,
+  contents: 'pee' | 'poop' | 'both',
+  hoursAgo: number,
+): Promise<void> {
+  const child: { id: string; household_id: string } = await getSeededChild(slot);
+  const [entry] = await callLocalApi<{ id: string }[]>('POST', 'timeline_entries', {
+    household_id: child.household_id,
+    kind: 'diaper',
+    child_id: child.id,
+    happened_at: new Date(Date.now() - hoursAgo * 60 * 60_000).toISOString(),
+  });
+  await callLocalApi('POST', 'diaper_changes', { timeline_entry_id: entry.id, contents });
+}
+
+/**
+ * Puts a finished breastfeed straight into the database: one baby (by slot) started `hoursAgo`
+ * hours ago and fed for `minutes` minutes.
+ */
+export async function saveFinishedBreastfeed(
+  slot: number,
+  hoursAgo: number,
+  minutes: number,
+): Promise<void> {
+  const child: { id: string; household_id: string } = await getSeededChild(slot);
+  const startedAtMs: number = Date.now() - hoursAgo * 60 * 60_000;
+  const [entry] = await callLocalApi<{ id: string }[]>('POST', 'timeline_entries', {
+    household_id: child.household_id,
+    kind: 'breast',
+    child_id: child.id,
+    happened_at: new Date(startedAtMs).toISOString(),
+  });
+  await callLocalApi('POST', 'breastfeeds', {
+    timeline_entry_id: entry.id,
+    child_id: child.id,
+    paused_seconds: 0,
+    ended_at: new Date(startedAtMs + minutes * 60_000).toISOString(),
+  });
+}
+
+/** Puts a sleep that's still going straight into the database: the baby fell asleep `hoursAgo` hours ago. */
+export async function saveRunningSleep(slot: number, hoursAgo: number): Promise<void> {
+  const child: { id: string; household_id: string } = await getSeededChild(slot);
+  const [entry] = await callLocalApi<{ id: string }[]>('POST', 'timeline_entries', {
+    household_id: child.household_id,
+    kind: 'sleep',
+    child_id: child.id,
+    happened_at: new Date(Date.now() - hoursAgo * 60 * 60_000).toISOString(),
+  });
+  await callLocalApi('POST', 'sleeps', { timeline_entry_id: entry.id, child_id: child.id });
+}
