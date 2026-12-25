@@ -11,7 +11,7 @@ import { Choice } from './choice-chips';
   selector: 'app-multi-choice-chips',
   imports: [IonChip],
   template: `
-    <div class="flex flex-wrap justify-center" role="group">
+    <div class="flex flex-wrap" role="group">
       @for (option of options(); track option.id) {
         <ion-chip
           role="checkbox"
