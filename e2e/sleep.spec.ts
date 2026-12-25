@@ -419,7 +419,7 @@ test.describe('on one phone', () => {
     await expect(page.getByText('Sleep none')).toHaveCount(2);
 
     const profile: Locator = await openProfile(page);
-    const sleepSwitch: Locator = profile.getByRole('switch', { name: 'Sleep' });
+    const sleepSwitch: Locator = profile.getByRole('switch', { name: 'Sleep', exact: true });
     await expect(sleepSwitch).toBeChecked();
     await sleepSwitch.click();
     await expect(sleepSwitch).not.toBeChecked();
@@ -436,6 +436,7 @@ test.describe('on one phone', () => {
     const profileAfterReload: Locator = await openProfile(page);
     const sleepSwitchAfterReload: Locator = profileAfterReload.getByRole('switch', {
       name: 'Sleep',
+      exact: true,
     });
     await expect(sleepSwitchAfterReload).not.toBeChecked();
     await sleepSwitchAfterReload.click();

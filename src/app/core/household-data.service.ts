@@ -3,6 +3,7 @@ import { BreastfeedService } from './breastfeed.service';
 import { HouseholdService } from './household.service';
 import { SleepService } from './sleep.service';
 import { TimelineService } from './timeline.service';
+import { TotalsService } from './totals.service';
 
 /** What every feature service in the household has (TimelineService, BreastfeedService, ...). */
 export interface HouseholdFeature {
@@ -27,6 +28,7 @@ export class HouseholdDataService {
     inject(TimelineService),
     inject(BreastfeedService),
     inject(SleepService),
+    inject(TotalsService),
   ];
 
   readonly isLoading: Signal<boolean> = computed(

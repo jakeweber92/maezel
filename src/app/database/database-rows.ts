@@ -53,5 +53,11 @@ export type AccountSettingsRow = Pick<
   | 'shows_last_pee_on_cards'
   | 'shows_last_poop_on_cards'
   | 'shows_sleep_on_cards'
+  | 'shows_feed_count_on_cards'
+  | 'shows_bottle_oz_on_cards'
+  | 'shows_breastfeed_minutes_on_cards'
+  | 'shows_pee_count_on_cards'
+  | 'shows_poop_count_on_cards'
+  | 'shows_sleep_total_on_cards'
 >;
 export type BabyCardSettingsRow = Omit<AccountSettingsRow, 'appearance'>;

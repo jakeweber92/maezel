@@ -47,6 +47,12 @@ export function formatTimeSince(date: Date | string, now: number): string {
   return `${Math.floor(hours / 24)}d ${hours % 24}h`;
 }
 
+/** A length of time: "45m" / "14h 20m". */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
 /** Milliseconds as a stopwatch, m:ss. */
 export function formatStopwatch(ms: number): string {
   const seconds: number = Math.max(0, Math.floor(ms / 1000));

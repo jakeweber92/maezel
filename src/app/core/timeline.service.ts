@@ -4,17 +4,19 @@ import { BottleFeedRow, ChildRow, TimelineEntryRow } from '../database/database-
 import { Database } from '../database/database.types';
 import { HouseholdFeature } from './household-data.service';
 import { HouseholdService } from './household.service';
-import { BottleToSave, DiaperChangeToSave, DiaperContents } from './models';
+import {
+  BottleToSave,
+  DiaperChangeToSave,
+  DiaperContents,
+  PEE_CONTENTS,
+  POOP_CONTENTS,
+} from './models';
 import { getErrorMessage, runSave, SaveState } from './run-save';
 import { getDataOrThrow, isSameData } from '../database/supabase-result';
 import { SupabaseService } from '../database/supabase.service';
 
 /** How many timeline entries a page loads: the first screenful, then each scroll near the bottom. */
 const PAGE_SIZE: number = 30;
-
-/** A diaper change with pee in it, and one with poop in it. */
-const PEE_CONTENTS: DiaperContents[] = ['pee', 'both'];
-const POOP_CONTENTS: DiaperContents[] = ['poop', 'both'];
 
 /**
  * The finished timeline entries (bottles, breastfeeds, diaper changes, sleeps and notes), newest
@@ -75,7 +77,9 @@ export class TimelineService implements SaveState, HouseholdFeature {
       ] = await Promise.all([
         this.supabase
           .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', { count: 'exact' })
+          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', {
+            count: 'exact',
+          })
           .eq('household_id', householdId)
           .order('happened_at', { ascending: false })
           .order('id')
@@ -111,7 +115,9 @@ export class TimelineService implements SaveState, HouseholdFeature {
     try {
       const result: PostgrestSingleResponse<TimelineEntryRow[]> = await this.supabase
         .from('timeline_entries')
-        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', { count: 'exact' })
+        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)', {
+          count: 'exact',
+        })
         .eq('household_id', householdId)
         .order('happened_at', { ascending: false })
         .order('id')

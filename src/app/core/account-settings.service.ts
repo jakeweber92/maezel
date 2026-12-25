@@ -16,12 +16,21 @@ const SYSTEM_DARK_MODE: MediaQueryList = matchMedia('(prefers-color-scheme: dark
 /** Dark mode is on when <html> has this class (Ionic's dark palette, and the app's dark colors). */
 const DARK_MODE_CLASS: string = 'ion-palette-dark';
 
-/** A parent who hasn't changed any setting sees every line on the baby cards. */
+/**
+ * A parent who hasn't changed any setting sees every "Since last" line on the baby cards, and the
+ * number of feeds and total sleep in the last 24 hours. Matches the columns' defaults.
+ */
 const DEFAULT_BABY_CARD_SETTINGS: BabyCardSettingsRow = {
   shows_last_feed_on_cards: true,
   shows_last_pee_on_cards: true,
   shows_last_poop_on_cards: true,
   shows_sleep_on_cards: true,
+  shows_feed_count_on_cards: true,
+  shows_bottle_oz_on_cards: false,
+  shows_breastfeed_minutes_on_cards: false,
+  shows_pee_count_on_cards: false,
+  shows_poop_count_on_cards: false,
+  shows_sleep_total_on_cards: true,
 };
 
 /**
@@ -82,7 +91,7 @@ export class AccountSettingsService implements SaveState {
         await this.supabase
           .from('account_settings')
           .select(
-            'appearance, shows_last_feed_on_cards, shows_last_pee_on_cards, shows_last_poop_on_cards, shows_sleep_on_cards',
+            'appearance, shows_last_feed_on_cards, shows_last_pee_on_cards, shows_last_poop_on_cards, shows_sleep_on_cards, shows_feed_count_on_cards, shows_bottle_oz_on_cards, shows_breastfeed_minutes_on_cards, shows_pee_count_on_cards, shows_poop_count_on_cards, shows_sleep_total_on_cards',
           )
           .maybeSingle(),
       );
@@ -94,6 +103,12 @@ export class AccountSettingsService implements SaveState {
               shows_last_pee_on_cards: settings.shows_last_pee_on_cards,
               shows_last_poop_on_cards: settings.shows_last_poop_on_cards,
               shows_sleep_on_cards: settings.shows_sleep_on_cards,
+              shows_feed_count_on_cards: settings.shows_feed_count_on_cards,
+              shows_bottle_oz_on_cards: settings.shows_bottle_oz_on_cards,
+              shows_breastfeed_minutes_on_cards: settings.shows_breastfeed_minutes_on_cards,
+              shows_pee_count_on_cards: settings.shows_pee_count_on_cards,
+              shows_poop_count_on_cards: settings.shows_poop_count_on_cards,
+              shows_sleep_total_on_cards: settings.shows_sleep_total_on_cards,
             }
           : DEFAULT_BABY_CARD_SETTINGS,
       );
