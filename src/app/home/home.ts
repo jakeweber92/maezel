@@ -35,7 +35,8 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToast } from '@ionic/angular/ion-toast';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { RefresherCustomEvent, ToastButton } from '@ionic/core/components';
-import { personCircleOutline } from 'ionicons/icons';
+import { personCircleOutline, statsChartOutline } from 'ionicons/icons';
+import { RouterLink } from '@angular/router';
 import { Timeline } from './timeline/timeline';
 
 /**
@@ -50,6 +51,7 @@ import { Timeline } from './timeline/timeline';
     AddSheet,
     BabyCards,
     Profile,
+    RouterLink,
     RunningBanner,
     Timeline,
     IonButton,
@@ -82,6 +84,7 @@ export class Home implements OnInit, OnDestroy {
   protected readonly isProfileOpen: WritableSignal<boolean> = signal(false);
   /** The header's Profile button icon (Ionicons' person-circle-outline). */
   protected readonly profileIcon: string = personCircleOutline;
+  protected readonly analyticsIcon: string = statsChartOutline;
   protected readonly isLoading: Signal<boolean> = this.householdDataService.isLoading;
   /** The household's or the settings' error, shown in a toast (above the add sheet and the Profile). */
   protected readonly pageError: Signal<string | null> = computed(

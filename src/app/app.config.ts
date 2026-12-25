@@ -1,5 +1,6 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, isDevMode } from '@angular/core';
 import { FormFieldBinding, provideSignalFormsConfig } from '@angular/forms/signals';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
@@ -11,6 +12,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    // The Analytics page's charts (ngx-charts) need Angular's animations, loaded when first used.
+    provideAnimationsAsync(),
     // Ionic inputs show errorText when they have ion-touched and ion-invalid. Ionic copies those from
     // ng-touched / ng-invalid, but only on typing or blur, so an error that arrives after a save
     // (a wrong code or password) never showed. Setting the ion-* classes here keeps them current.

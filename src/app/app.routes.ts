@@ -14,6 +14,14 @@ export const routes: Routes = [
     loadComponent: () => import('./home/home').then((m: typeof import('./home/home')) => m.Home),
   },
   {
+    path: 'analytics',
+    canActivate: [authGuard, inviteLinkGuard, householdMemberGuard],
+    loadComponent: () =>
+      import('./analytics/analytics').then(
+        (m: typeof import('./analytics/analytics')) => m.Analytics,
+      ),
+  },
+  {
     path: 'welcome',
     canActivate: [authGuard, needsHouseholdGuard],
     loadComponent: () =>
