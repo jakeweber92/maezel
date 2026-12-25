@@ -6,7 +6,11 @@
 } @else {
   @if (hasSeveralBabies()) {
     <div class="ion-padding-horizontal">
-      <app-tab-switcher [(selected)]="shownBabyTabId" [tabs]="babyTabs()" />
+      <app-multi-choice-chips
+        [selected]="shownChildIds()"
+        [options]="babyChoices()"
+        (selectedChange)="setShownChildIds($event)"
+      />
     </div>
   }
   @if (hasPreviousVisit()) {

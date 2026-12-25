@@ -17,7 +17,7 @@ export interface Choice<T> {
 
 /**
  * Pick one of a few options (e.g. Formula | Breast milk), as Ionic chips: the picked one is filled,
- * the others outlined (none, while the value is null). For a value inside a form; for switching between views, use TabSwitcher. Bind it to a form field with [formField], or use [(value)] directly.
+ * the others outlined (none, while the value is null). For a value inside a form; for picking several, MultiChoiceChips; for switching between views, use TabSwitcher. Bind it to a form field with [formField], or use [(value)] directly.
  */
 @Component({
   selector: 'app-choice-chips',

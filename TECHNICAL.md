@@ -592,7 +592,7 @@ src/app/
                    ClockService, the save contract and error messages (run-save.ts),
                    app objects (models.ts), the route guards (route-guards.ts) and pure helpers (time.ts, child-display.ts)
   shared/controls/ reusable controls, drawn by Ionic: TabSwitcher (switching views, not
-                   a form control), ChoiceChips, AmountPicker,
+                   a form control), ChoiceChips, MultiChoiceChips (pick several), AmountPicker,
                    ScrollPicker, DateTimePicker, PickerSheet (the slide-up sheet the pickers use)
 src/styles.css           the one global stylesheet: Tailwind, Ionic's CSS, the theme, page/muted/error
 src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ionic color "child"
