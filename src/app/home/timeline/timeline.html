@@ -5,7 +5,7 @@
   <p class="muted ion-padding-horizontal">Nothing logged yet.</p>
 } @else {
   @if (hasSeveralBabies()) {
-    <div class="ion-padding-horizontal">
+    <div class="ion-padding-horizontal ion-padding-top">
       <app-multi-choice-chips
         [selected]="shownChildIds()"
         [options]="babyChoices()"
