@@ -320,3 +320,15 @@ export async function resetColorsAndSettings(): Promise<void> {
   }
   await callLocalApi('DELETE', 'account_settings?user_id=not.is.null');
 }
+
+/** Puts a sleep that's still going straight into the database: the baby fell asleep `hoursAgo` hours ago. */
+export async function saveRunningSleep(slot: number, hoursAgo: number): Promise<void> {
+  const child: { id: string; household_id: string } = await getSeededChild(slot);
+  const [entry] = await callLocalApi<{ id: string }[]>('POST', 'timeline_entries', {
+    household_id: child.household_id,
+    kind: 'sleep',
+    child_id: child.id,
+    happened_at: new Date(Date.now() - hoursAgo * 60 * 60_000).toISOString(),
+  });
+  await callLocalApi('POST', 'sleeps', { timeline_entry_id: entry.id, child_id: child.id });
+}

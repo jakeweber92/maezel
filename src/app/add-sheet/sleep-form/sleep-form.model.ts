@@ -2,7 +2,7 @@
 export interface SleepFormModel {
   /** The Fell asleep time every awake baby follows; '' means not set (now). */
   sharedFellAsleepAt: string;
-  /** The Woke up time every asleep baby follows; '' means not set (now). */
+  /** The Woke up time every baby with a Woke up follows; '' means not set (now, or still asleep). */
   sharedWokeUpAt: string;
   /** One entry per child, in the same order as the form's children. */
   children: SleepEntryModel[];

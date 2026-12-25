@@ -2,7 +2,7 @@ import { Locator } from '@playwright/test';
 import { pickDateTime } from './wheels';
 
 /**
- * Moves an asleep baby's Fell asleep time back, so End Sleep can end it now: a sleep has to end in
+ * Moves an asleep baby's Fell asleep time back, so Woke Up Now can end it: a sleep has to end in
  * a later minute than it started.
  */
 export async function moveFellAsleepBack(card: Locator, minutes: number): Promise<void> {

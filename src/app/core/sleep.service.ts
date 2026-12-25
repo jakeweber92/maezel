@@ -13,8 +13,8 @@ import { TimelineService } from './timeline.service';
 const UNIQUE_VIOLATION: string = '23505';
 
 /**
- * Each baby's newest sleep, shared live by both phones: still going (asleep) or finished (awake
- * since it ended). The baby cards and the Sleep tab read it; the timeline has every sleep.
+ * Each baby's running sleep and newest finished sleep, shared live by both phones. The baby cards,
+ * the Sleeping banner and the Sleep tab read them; the timeline has every sleep.
  */
 @Injectable({ providedIn: 'root' })
 export class SleepService implements SaveState, HouseholdFeature {
@@ -23,7 +23,10 @@ export class SleepService implements SaveState, HouseholdFeature {
   private readonly householdService: HouseholdService = inject(HouseholdService);
   private readonly timelineService: TimelineService = inject(TimelineService);
 
-  readonly latestSleeps: WritableSignal<SleepEntryRow[]> = signal<SleepEntryRow[]>([], {
+  readonly runningSleeps: WritableSignal<SleepEntryRow[]> = signal<SleepEntryRow[]>([], {
+    equal: isSameData,
+  });
+  readonly lastFinishedSleeps: WritableSignal<SleepEntryRow[]> = signal<SleepEntryRow[]>([], {
     equal: isSameData,
   });
   readonly isLoading: WritableSignal<boolean> = signal(true);
@@ -42,13 +45,19 @@ export class SleepService implements SaveState, HouseholdFeature {
     const loadId: number = ++this.latestLoadId;
     const isLatest: () => boolean = (): boolean => loadId === this.latestLoadId;
     try {
-      const sleepsPerChild: SleepEntryRow[][] = await Promise.all(
-        this.householdService
-          .children()
-          .map((child: ChildRow) => this.getLatestSleepsForChild(child.id)),
-      );
+      const childIds: string[] = this.householdService
+        .children()
+        .map((child: ChildRow) => child.id);
+      const [runningSleeps, lastFinishedSleepsPerChild]: [SleepEntryRow[], SleepEntryRow[][]] =
+        await Promise.all([
+          this.getRunningSleeps(childIds),
+          Promise.all(
+            childIds.map((childId: string) => this.getLastFinishedSleepsForChild(childId)),
+          ),
+        ]);
       if (!isLatest()) return;
-      this.latestSleeps.set(sleepsPerChild.flat());
+      this.runningSleeps.set(runningSleeps);
+      this.lastFinishedSleeps.set(lastFinishedSleepsPerChild.flat());
       this.error.set(null);
     } catch (e) {
       if (isLatest()) this.error.set(getErrorMessage(e));
@@ -59,7 +68,8 @@ export class SleepService implements SaveState, HouseholdFeature {
 
   clear(): void {
     ++this.latestLoadId;
-    this.latestSleeps.set([]);
+    this.runningSleeps.set([]);
+    this.lastFinishedSleeps.set([]);
     this.isLoading.set(true);
     this.error.set(null);
   }
@@ -68,23 +78,31 @@ export class SleepService implements SaveState, HouseholdFeature {
     this.error.set(null);
   }
 
+  /** The running sleep, or else the newest finished one. */
   getLatestSleepForChild(childId: string): SleepEntryRow | null {
-    return (
-      this.latestSleeps().find((sleep: SleepEntryRow) => sleep.sleeps.child_id === childId) ?? null
-    );
+    return this.getRunningSleepForChild(childId) ?? this.getLastFinishedSleepForChild(childId);
   }
 
   getRunningSleepForChild(childId: string): SleepEntryRow | null {
-    const latestSleep: SleepEntryRow | null = this.getLatestSleepForChild(childId);
-    return latestSleep && latestSleep.sleeps.ended_at === null ? latestSleep : null;
+    return (
+      this.runningSleeps().find((sleep: SleepEntryRow) => sleep.sleeps.child_id === childId) ?? null
+    );
   }
 
-  /** Starts a sleep for each of these babies (Start Sleep, Start Both / Start All). */
-  saveSleeps(childIds: string[], fellAsleepAt: string): Promise<boolean> {
+  getLastFinishedSleepForChild(childId: string): SleepEntryRow | null {
+    return (
+      this.lastFinishedSleeps().find((sleep: SleepEntryRow) => sleep.sleeps.child_id === childId) ??
+      null
+    );
+  }
+
+  /** Saves a sleep for each of these babies: finished with a Woke up time, running without one. */
+  saveSleeps(childIds: string[], fellAsleepAt: string, wokeUpAt: string | null): Promise<boolean> {
     return this.runSave(async () => {
       const { error }: PostgrestSingleResponse<undefined> = await this.supabase.rpc('save_sleeps', {
         fell_asleep_at: new Date(fellAsleepAt).toISOString(),
         child_ids: childIds,
+        woke_up_at: wokeUpAt === null ? undefined : new Date(wokeUpAt).toISOString(),
       });
       if (error && error.code !== UNIQUE_VIOLATION) throw error;
     });
@@ -129,13 +147,25 @@ export class SleepService implements SaveState, HouseholdFeature {
     });
   }
 
-  /** The baby's newest sleep, as a list of none or one. */
-  private async getLatestSleepsForChild(childId: string): Promise<SleepEntryRow[]> {
+  /** Every running sleep of these babies (one per baby at most). */
+  private async getRunningSleeps(childIds: string[]): Promise<SleepEntryRow[]> {
+    return getDataOrThrow(
+      await this.supabase
+        .from('timeline_entries')
+        .select('*, sleeps!inner(*)')
+        .in('child_id', childIds)
+        .is('sleeps.ended_at', null),
+    );
+  }
+
+  /** The baby's newest finished sleep, as a list of none or one. */
+  private async getLastFinishedSleepsForChild(childId: string): Promise<SleepEntryRow[]> {
     return getDataOrThrow(
       await this.supabase
         .from('timeline_entries')
         .select('*, sleeps!inner(*)')
         .eq('child_id', childId)
+        .not('sleeps.ended_at', 'is', null)
         .order('happened_at', { ascending: false })
         .limit(1),
     );
