@@ -180,7 +180,7 @@ export class SleepForm {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
     }
     if (isRunningSleepUnderAMinute) {
-      return { kind: 'asleepUnderAMinute', message: 'End Sleep works once a minute has passed' };
+      return { kind: 'asleepUnderAMinute', message: 'Woke Up Now works once a minute has passed' };
     }
     if (isNewSleepEndedTooSoon) {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };

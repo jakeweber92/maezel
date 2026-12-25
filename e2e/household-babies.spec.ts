@@ -250,8 +250,8 @@ test("four babies' sleeps each get their own row", async ({ page }) => {
 
   const sheet: Locator = await openAddSheet(page, 'Sleep');
   for (const name of names) {
-    await childCard(sheet, name).getByRole('button', { name: 'Start Sleep' }).click();
-    await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+    await childCard(sheet, name).getByRole('button', { name: 'Asleep Now' }).click();
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Woke Up Now' })).toBeVisible();
   }
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toBeHidden();
@@ -262,7 +262,7 @@ test("four babies' sleeps each get their own row", async ({ page }) => {
   await expect(page.getByText(/^Asleep\b.*●$/)).toHaveCount(4);
 });
 
-test("Start All and End All control all four, and one baby's End Sleep ends only theirs", async ({
+test("All Asleep Now and All Woke Up Now control all four, and one baby's Woke up ends only theirs", async ({
   page,
 }) => {
   // Six picks on the time wheels take longer than the usual 30 seconds.
@@ -271,9 +271,9 @@ test("Start All and End All control all four, and one baby's End Sleep ends only
   const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
 
   const sheet: Locator = await openAddSheet(page, 'Sleep');
-  await sheet.getByRole('button', { name: 'Start All' }).click();
+  await sheet.getByRole('button', { name: 'All Asleep Now' }).click();
   for (const name of names) {
-    await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Woke Up Now' })).toBeVisible();
     await moveFellAsleepBack(childCard(sheet, name), 5);
   }
 
@@ -284,21 +284,22 @@ test("Start All and End All control all four, and one baby's End Sleep ends only
   );
   await childCard(sheet, 'Baby B').getByRole('button', { name: 'End Sleep' }).click();
   await expect(
-    childCard(sheet, 'Baby B').getByRole('button', { name: 'Start Sleep' }),
+    childCard(sheet, 'Baby B').getByRole('button', { name: 'Asleep Now' }),
   ).toBeVisible();
   for (const name of ['Baby A', 'Baby C', 'Baby D']) {
-    await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Woke Up Now' })).toBeVisible();
   }
-  // Baby B is the only one awake, so their own card starts them; the other three can end together.
-  await expect(sheet.getByRole('button', { name: 'Start All' })).toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: 'End Baby A, Baby C and Baby D' })).toBeVisible();
+  // One awake and three asleep with nothing picked: Save All waits for a time.
+  await expect(sheet.getByRole('button', { name: 'Save All' })).toBeDisabled();
 
-  await childCard(sheet, 'Baby B').getByRole('button', { name: 'Start Sleep' }).click();
-  await expect(childCard(sheet, 'Baby B').getByRole('button', { name: 'End Sleep' })).toBeVisible();
+  await childCard(sheet, 'Baby B').getByRole('button', { name: 'Asleep Now' }).click();
+  await expect(
+    childCard(sheet, 'Baby B').getByRole('button', { name: 'Woke Up Now' }),
+  ).toBeVisible();
   await moveFellAsleepBack(childCard(sheet, 'Baby B'), 2);
-  await sheet.getByRole('button', { name: 'End All' }).click();
+  await sheet.getByRole('button', { name: 'All Woke Up Now' }).click();
   for (const name of names) {
-    await expect(childCard(sheet, name).getByRole('button', { name: 'Start Sleep' })).toBeVisible();
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Asleep Now' })).toBeVisible();
   }
 });
 
@@ -309,44 +310,49 @@ test('with two asleep and two awake, the awake pair starts together at their sha
   await addBabies(page, 2);
   const sheet: Locator = await openAddSheet(page, 'Sleep');
   for (const name of ['Baby A', 'Baby B']) {
-    await childCard(sheet, name).getByRole('button', { name: 'Start Sleep' }).click();
+    await childCard(sheet, name).getByRole('button', { name: 'Asleep Now' }).click();
     await moveFellAsleepBack(childCard(sheet, name), 5);
   }
-  await expect(sheet.getByRole('button', { name: 'End Baby A and Baby B' })).toBeVisible();
 
   // The shared row's Fell asleep is the first on the sheet, above the cards.
   await pickDateTime(
     sheet.getByRole('button', { name: 'Fell asleep at' }).first(),
     new Date(Date.now() - 10 * 60_000),
   );
-  await sheet.getByRole('button', { name: 'Start Baby C and Baby D' }).click();
-  for (const name of ['Baby C', 'Baby D']) {
-    await expect(childCard(sheet, name).getByRole('button', { name: 'End Sleep' })).toBeVisible();
+  // Only the babies with a picked time are saved: Baby A and Baby B stay asleep.
+  await sheet.getByRole('button', { name: 'Save All' }).click();
+  for (const name of ['Baby A', 'Baby B', 'Baby C', 'Baby D']) {
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Woke Up Now' })).toBeVisible();
   }
-  await expect(sheet.getByRole('button', { name: 'End All' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'All Woke Up Now' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
 
   await expect(page.getByText(/^Asleep\s*(9|10|11)m\s*●$/)).toHaveCount(2);
   await expect(page.getByText(/^Asleep\s*[456]m\s*●$/)).toHaveCount(2);
 });
 
-test('with three babies, two asleep end together and the awake one is left alone', async ({
+test('with three babies, two asleep end together at the shared Woke up and the awake one is left alone', async ({
   page,
 }) => {
   await addBabies(page, 1);
   const sheet: Locator = await openAddSheet(page, 'Sleep');
   for (const name of ['Baby A', 'Baby B']) {
-    await childCard(sheet, name).getByRole('button', { name: 'Start Sleep' }).click();
+    await childCard(sheet, name).getByRole('button', { name: 'Asleep Now' }).click();
     await moveFellAsleepBack(childCard(sheet, name), 5);
   }
-  // Baby C is the only one awake: their own card starts them, so there's no shared Start.
-  await expect(sheet.getByRole('button', { name: /^Start Baby/ })).toHaveCount(0);
+  // Baby C is the only one awake: their own card starts them, so there's no shared Fell asleep.
+  await expect(sheet.getByRole('button', { name: 'Fell asleep at' })).toHaveCount(3);
 
-  await sheet.getByRole('button', { name: 'End Baby A and Baby B' }).click();
+  // The shared row's Woke up is the first on the sheet, above the cards.
+  await pickDateTime(
+    sheet.getByRole('button', { name: 'Woke up at' }).first(),
+    new Date(Date.now() - 2 * 60_000),
+  );
+  await sheet.getByRole('button', { name: 'Save All' }).click();
   for (const name of ['Baby A', 'Baby B', 'Baby C']) {
-    await expect(childCard(sheet, name).getByRole('button', { name: 'Start Sleep' })).toBeVisible();
+    await expect(childCard(sheet, name).getByRole('button', { name: 'Asleep Now' })).toBeVisible();
   }
-  await expect(sheet.getByRole('button', { name: 'Start All' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'All Asleep Now' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
 
   await expect(page.getByText(/^Baby A: Woke up/)).toBeVisible();
