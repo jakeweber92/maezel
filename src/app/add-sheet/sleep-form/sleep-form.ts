@@ -25,13 +25,19 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
-import { SleepChildCard } from './sleep-child-card';
+import { getWokeUpTime, SleepChildCard } from './sleep-child-card';
 import { SleepEntryModel, SleepFormModel } from './sleep-form.model';
 
 /** A picked time, or now when none was picked. */
 function getPickedTimeOrNow(pickedTime: string): string {
   if (pickedTime === '') return new Date().toISOString();
   return new Date(pickedTime).toISOString();
+}
+
+/** When the sleep started: the running sleep's start, or else the picked Fell asleep time. */
+function getSleepStartTime(runningSleep: SleepEntryRow | null, fellAsleepTime: string): string {
+  if (runningSleep) return runningSleep.happened_at;
+  return fellAsleepTime;
 }
 
 /** A picked time, or null when none was picked. */
@@ -154,36 +160,34 @@ export class SleepForm {
       entry.childId,
     );
     const fellAsleepTime: string = getChildTime(entry.fellAsleepAt, sharedFellAsleepAt);
-    const wokeUpTime: string = getChildTime(entry.wokeUpAt, sharedWokeUpAt);
-    const hasFellAsleepTime: boolean = fellAsleepTime !== '';
+    const wokeUpTime: string = getWokeUpTime(
+      runningSleep !== null,
+      fellAsleepTime,
+      entry.wokeUpAt,
+      sharedWokeUpAt,
+    );
+    const startTime: string = getSleepStartTime(runningSleep, fellAsleepTime);
+    const hasStartTime: boolean = startTime !== '';
     const hasWokeUpTime: boolean = wokeUpTime !== '';
     const lastSleepEndedAt: string | null = lastFinishedSleep?.sleeps.ended_at ?? null;
 
-    const isRunningSleepEndedTooSoon: boolean =
-      runningSleep !== null &&
+    const isWokeUpTooSoon: boolean =
+      hasStartTime &&
       hasWokeUpTime &&
-      toMinute(Date.parse(wokeUpTime)) <= toMinute(Date.parse(runningSleep.happened_at));
+      toMinute(Date.parse(wokeUpTime)) <= toMinute(Date.parse(startTime));
     const isRunningSleepUnderAMinute: boolean =
       runningSleep !== null &&
       !hasWokeUpTime &&
-      toMinute(this.clock.nowMs()) <= toMinute(Date.parse(runningSleep.happened_at));
-    const isNewSleepEndedTooSoon: boolean =
-      runningSleep === null &&
-      hasFellAsleepTime &&
-      hasWokeUpTime &&
-      toMinute(Date.parse(wokeUpTime)) <= toMinute(Date.parse(fellAsleepTime));
-    const isNewRunningSleep: boolean = runningSleep === null && hasFellAsleepTime && !hasWokeUpTime;
+      toMinute(this.clock.nowMs()) <= toMinute(Date.parse(startTime));
+    const isNewRunningSleep: boolean = runningSleep === null && hasStartTime && !hasWokeUpTime;
     const isFellAsleepBeforeLastSleepEnded: boolean =
       lastSleepEndedAt !== null && Date.parse(fellAsleepTime) < Date.parse(lastSleepEndedAt);
 
-    if (isRunningSleepEndedTooSoon) {
+    if (isWokeUpTooSoon) {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
     }
     if (isRunningSleepUnderAMinute) {
       return { kind: 'asleepUnderAMinute', message: 'Woke Up Now works once a minute has passed' };
-    }
-    if (isNewSleepEndedTooSoon) {
-      return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
     }
     if (isNewRunningSleep && isFellAsleepBeforeLastSleepEnded && lastSleepEndedAt !== null) {
       return {
@@ -207,7 +211,12 @@ export class SleepForm {
   }
 
   private getWokeUpTime(entry: FieldTree<SleepEntryModel>): string {
-    return getChildTime(entry.wokeUpAt().value(), this.model().sharedWokeUpAt);
+    return getWokeUpTime(
+      this.isAsleep(entry.childId().value()),
+      this.getFellAsleepTime(entry),
+      entry.wokeUpAt().value(),
+      this.model().sharedWokeUpAt,
+    );
   }
 
   /** Awake babies with a Fell asleep time, and asleep babies with a Woke up time. */
@@ -231,14 +240,15 @@ export class SleepForm {
     return [];
   }
 
-  // A shared time is used up by the first save that follows it.
+  // A shared time is used up by the first save that follows it. Only an awake baby follows the
+  // shared Fell asleep.
   protected async saveSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
-    const isFollowingSharedFellAsleep: boolean = entry.fellAsleepAt().value() === null;
-    const isFollowingSharedWokeUp: boolean = entry.wokeUpAt().value() === null;
+    const wasAwake: boolean = !this.isAsleep(entry.childId().value());
+    const isFollowingSharedFellAsleep: boolean = wasAwake && entry.fellAsleepAt().value() === null;
+    const isFollowingSharedWokeUp: boolean =
+      entry.wokeUpAt().value() === null && this.getWokeUpTime(entry) !== '';
     const isSaved: boolean = await this.saveSleepForEntry(entry);
-    if (isSaved && isFollowingSharedFellAsleep && !this.isAsleep(entry.childId().value())) {
-      this.sleepForm.sharedFellAsleepAt().value.set('');
-    }
+    if (isSaved && isFollowingSharedFellAsleep) this.sleepForm.sharedFellAsleepAt().value.set('');
     if (isSaved && isFollowingSharedWokeUp) this.sleepForm.sharedWokeUpAt().value.set('');
   }
 

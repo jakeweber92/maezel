@@ -26,6 +26,21 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
+ * A baby's Woke up time, which counts only once Woke up shows on their card: while they're asleep,
+ * or once they have a Fell asleep time. '' means none.
+ */
+export function getWokeUpTime(
+  isAsleep: boolean,
+  fellAsleepTime: string,
+  ownWokeUpAt: string | null,
+  sharedWokeUpAt: string,
+): string {
+  const isWokeUpShown: boolean = isAsleep || fellAsleepTime !== '';
+  if (isWokeUpShown) return getChildTime(ownWokeUpAt, sharedWokeUpAt);
+  return '';
+}
+
+/**
  * Awake: Woke up shows once Fell asleep is picked. The button saves a running sleep from now (Asleep Now) or
  * from Fell asleep (Start Sleep), or a finished one with both times (Save Sleep).
  * Asleep: a new Fell asleep time is saved right away; the button ends the sleep now (Woke Up Now) or
@@ -84,7 +99,12 @@ export class SleepChildCard {
     getChildTime(this.entry().fellAsleepAt().value(), this.sharedFellAsleepAt()),
   );
   private readonly wokeUpTime: Signal<string> = computed(() =>
-    getChildTime(this.entry().wokeUpAt().value(), this.sharedWokeUpAt()),
+    getWokeUpTime(
+      this.runningSleep() !== null,
+      this.fellAsleepTime(),
+      this.entry().wokeUpAt().value(),
+      this.sharedWokeUpAt(),
+    ),
   );
   protected readonly isWokeUpShown: Signal<boolean> = computed(() => {
     const isAsleep: boolean = this.runningSleep() !== null;
