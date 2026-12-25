@@ -4,6 +4,11 @@
 @if (!hasEntries()) {
   <p class="muted ion-padding-horizontal">Nothing logged yet.</p>
 } @else {
+  @if (hasSeveralBabies()) {
+    <div class="ion-padding-horizontal">
+      <app-tab-switcher [(selected)]="shownBabyTabId" [tabs]="babyTabs()" />
+    </div>
+  }
   @if (hasPreviousVisit()) {
     <ion-list-header role="heading" aria-level="2">
       <ion-label>Since you last checked</ion-label>
