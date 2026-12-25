@@ -153,6 +153,68 @@ export async function saveNotesAnHourApart(texts: string[]): Promise<void> {
   );
 }
 
+/**
+ * Puts one bottle per baby (by slot) straight into the database, all at the same moment `hoursAgo`
+ * hours ago, so the timeline shows them on one line.
+ */
+export async function saveBottlesTogether(
+  slots: number[],
+  oz: number,
+  milk: 'breast_milk' | 'formula',
+  hoursAgo: number,
+): Promise<void> {
+  const happenedAt: string = new Date(Date.now() - hoursAgo * 60 * 60_000).toISOString();
+  for (const slot of slots) {
+    const child: { id: string; household_id: string } = await getSeededChild(slot);
+    const [entry] = await callLocalApi<{ id: string }[]>('POST', 'timeline_entries', {
+      household_id: child.household_id,
+      kind: 'bottle',
+      child_id: child.id,
+      happened_at: happenedAt,
+    });
+    await callLocalApi('POST', 'bottle_feeds', { timeline_entry_id: entry.id, oz, milk });
+  }
+}
+
+/**
+ * Puts a note straight into the database `hoursAgo` hours ago, the way the Note tab saves it: one
+ * entry per baby it's for (by slot), or one with no baby for the whole household.
+ */
+export async function saveNote(note: string, slots: number[], hoursAgo: number): Promise<void> {
+  const householdId: string = await getSeededHouseholdId();
+  const happenedAt: string = new Date(Date.now() - hoursAgo * 60 * 60_000).toISOString();
+  if (slots.length === 0) {
+    await callLocalApi('POST', 'timeline_entries', {
+      household_id: householdId,
+      kind: 'note',
+      note,
+      happened_at: happenedAt,
+    });
+  }
+  for (const slot of slots) {
+    const child: { id: string; household_id: string } = await getSeededChild(slot);
+    await callLocalApi('POST', 'timeline_entries', {
+      household_id: householdId,
+      kind: 'note',
+      child_id: child.id,
+      note,
+      happened_at: happenedAt,
+    });
+  }
+}
+
+/** Adds Baby C (and Baby D, for four) to the seeded household, after the seed's two. */
+export async function saveAddedBabies(count: number): Promise<void> {
+  const householdId: string = await getSeededHouseholdId();
+  const addedBabies: { slot: number; name: string; color: string }[] = [
+    { slot: 3, name: 'Baby C', color: 'gold' },
+    { slot: 4, name: 'Baby D', color: 'lavender' },
+  ];
+  for (const baby of addedBabies.slice(0, count)) {
+    await callLocalApi('POST', 'children', { household_id: householdId, ...baby });
+  }
+}
+
 /** Deletes any babies added after the seed's two (and with them their entries). */
 export async function deleteAddedBabies(): Promise<void> {
   const householdId: string = await getSeededHouseholdId();
