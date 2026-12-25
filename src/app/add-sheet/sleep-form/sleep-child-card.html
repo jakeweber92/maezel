@@ -39,7 +39,6 @@
             placeholder="Set time"
             [formField]="entry().fellAsleepAt"
             [sharedValue]="sharedFellAsleepAt()"
-            (valueChange)="openWokeUpPicker()"
           />
         }
       </p>
@@ -47,7 +46,6 @@
         <p>
           <span class="me-1">Woke up</span>
           <app-child-date-time-picker
-            #wokeUpPicker
             title="Woke up at"
             placeholder="Set time"
             [formField]="entry().wokeUpAt"

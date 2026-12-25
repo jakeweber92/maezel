@@ -8,7 +8,6 @@ import {
   output,
   OutputEmitterRef,
   Signal,
-  viewChild,
 } from '@angular/core';
 import { FormValueControl } from '@angular/forms/signals';
 import { DateTimePicker } from './date-time-picker';
@@ -56,15 +55,8 @@ export class ChildDateTimePicker implements FormValueControl<string | null> {
   readonly disabled: InputSignal<boolean> = input(false);
   readonly touch: OutputEmitterRef<void> = output<void>();
 
-  private readonly picker: Signal<DateTimePicker> = viewChild.required(DateTimePicker);
-
   protected readonly isSharedTime: Signal<boolean> = computed(() => this.value() === null);
   protected readonly childTime: Signal<string> = computed(() =>
     getChildTime(this.value(), this.sharedValue()),
   );
-
-  /** Slides the wheels up, as a tap on the time does. */
-  open(): void {
-    this.picker().open();
-  }
 }

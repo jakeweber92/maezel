@@ -1,14 +1,4 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  inject,
-  Injector,
-  Signal,
-  signal,
-  viewChild,
-  WritableSignal,
-} from '@angular/core';
+import { Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
 import {
   applyEach,
   FieldContext,
@@ -75,15 +65,11 @@ export class SleepForm {
   protected readonly sleepService: SleepService = inject(SleepService);
   private readonly confirmDialog: ConfirmDialog = inject(ConfirmDialog);
   private readonly clock: ClockService = inject(ClockService);
-  private readonly injector: Injector = inject(Injector);
 
   protected readonly getChildColors: typeof getChildColors = getChildColors;
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
-
-  private readonly sharedWokeUpPicker: Signal<DateTimePicker | undefined> =
-    viewChild<DateTimePicker>('sharedWokeUpPicker');
 
   protected readonly awakeChildren: Signal<ChildRow[]> = computed(() =>
     this.children.filter((child: ChildRow) => !this.isAsleep(child.id)),
@@ -243,14 +229,6 @@ export class SleepForm {
     if (pickedEntries.length > 0) return pickedEntries;
     if (isEveryBabyInOneState) return [...this.sleepForm.children];
     return [];
-  }
-
-  /** The first shared Fell asleep picked opens the shared Woke up straight away. */
-  protected openSharedWokeUpPicker(): void {
-    const isSharedWokeUpEmpty: boolean = this.model().sharedWokeUpAt === '';
-    if (isSharedWokeUpEmpty) {
-      afterNextRender(() => this.sharedWokeUpPicker()?.open(), { injector: this.injector });
-    }
   }
 
   // A shared time is used up by the first save that follows it.

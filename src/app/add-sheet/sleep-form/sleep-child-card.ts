@@ -1,15 +1,12 @@
 import {
-  afterNextRender,
   Component,
   computed,
   inject,
-  Injector,
   input,
   InputSignal,
   output,
   OutputEmitterRef,
   Signal,
-  viewChild,
 } from '@angular/core';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { IonButton } from '@ionic/angular/ion-button';
@@ -29,7 +26,7 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
- * Awake: picking Fell asleep opens Woke up. The button saves a running sleep from now (Asleep Now) or
+ * Awake: Woke up shows once Fell asleep is picked. The button saves a running sleep from now (Asleep Now) or
  * from Fell asleep (Start Sleep), or a finished one with both times (Save Sleep).
  * Asleep: a new Fell asleep time is saved right away; the button ends the sleep now (Woke Up Now) or
  * at Woke up (End Sleep).
@@ -53,7 +50,6 @@ import { SleepEntryModel } from './sleep-form.model';
 export class SleepChildCard {
   protected readonly sleepService: SleepService = inject(SleepService);
   protected readonly clock: ClockService = inject(ClockService);
-  private readonly injector: Injector = inject(Injector);
 
   readonly child: InputSignal<ChildRow> = input.required<ChildRow>();
   readonly colors: InputSignal<ChildColors> = input.required<ChildColors>();
@@ -66,9 +62,6 @@ export class SleepChildCard {
   readonly removed: OutputEmitterRef<void> = output<void>();
 
   protected readonly removeIcon: string = closeOutline;
-
-  private readonly wokeUpPicker: Signal<ChildDateTimePicker | undefined> =
-    viewChild<ChildDateTimePicker>('wokeUpPicker');
 
   protected readonly runningSleep: Signal<SleepEntryRow | null> = computed(() =>
     this.sleepService.getRunningSleepForChild(this.child().id),
@@ -131,13 +124,5 @@ export class SleepChildCard {
 
   protected async setFellAsleepAt(fellAsleepAt: string): Promise<void> {
     await this.sleepService.setSleepStartTime(this.child().id, fellAsleepAt);
-  }
-
-  /** The first Fell asleep picked opens Woke up straight away (it appears once Fell asleep is set). */
-  protected openWokeUpPicker(): void {
-    const isWokeUpEmpty: boolean = this.wokeUpTime() === '';
-    if (isWokeUpEmpty) {
-      afterNextRender(() => this.wokeUpPicker()?.open(), { injector: this.injector });
-    }
   }
 }

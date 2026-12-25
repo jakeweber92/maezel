@@ -9,7 +9,6 @@
             title="Fell asleep at"
             placeholder="Set time"
             [formField]="sleepForm.sharedFellAsleepAt"
-            (valueChange)="openSharedWokeUpPicker()"
           />
         </ion-item>
       }
@@ -17,7 +16,6 @@
         <ion-item>
           <ion-label>Woke up</ion-label>
           <app-date-time-picker
-            #sharedWokeUpPicker
             slot="end"
             title="Woke up at"
             placeholder="Set time"
