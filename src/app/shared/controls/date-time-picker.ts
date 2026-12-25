@@ -61,7 +61,8 @@ export class DateTimePicker implements FormValueControl<string> {
     this.value() ? formatDayAndTime(new Date(this.value()), Date.now()) : '',
   );
 
-  protected open(): void {
+  /** Slides the wheels up, as a tap on the time does. */
+  open(): void {
     const nowMs: number = Date.now();
     this.openedMax.set(this.max() ?? toDateTimeValue(new Date(nowMs)));
     this.openedMin.set(

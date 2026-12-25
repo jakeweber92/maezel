@@ -1,61 +1,56 @@
-@if (awakeChildren().length > 1) {
-  <ion-list [inset]="true">
-    <ion-item>
-      <ion-label>Fell asleep</ion-label>
-      <app-date-time-picker
-        slot="end"
-        title="Fell asleep at"
-        placeholder="Set time"
-        [formField]="sleepForm.sharedFellAsleepAt"
-      />
-    </ion-item>
-  </ion-list>
-  <ion-button
-    class="ion-margin"
-    expand="block"
-    fill="outline"
-    [disabled]="sleepService.isSaving()"
-    (click)="startAwakeSleeps()"
-  >
-    {{ startSleepsLabel() }}
-  </ion-button>
-}
-@if (asleepChildren().length > 1) {
-  <ion-list [inset]="true">
-    <ion-item>
-      <ion-label>Woke up</ion-label>
-      <app-date-time-picker
-        slot="end"
-        title="Woke up at"
-        placeholder="Set time"
-        [formField]="sleepForm.sharedWokeUpAt"
-      />
-    </ion-item>
-  </ion-list>
-  <ion-button
-    class="ion-margin"
-    expand="block"
-    fill="outline"
-    [disabled]="sleepService.isSaving()"
-    (click)="endAsleepSleeps()"
-  >
-    {{ endSleepsLabel() }}
-  </ion-button>
-}
-
-<app-child-card-grid [count]="children.length">
-  @for (entry of sleepForm.children; track $index; let index = $index) {
-    <app-sleep-child-card
-      [child]="children[index]"
-      [colors]="getChildColors(children[index], index)"
-      [entry]="entry"
-      [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
-      [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
-      (startPressed)="startSleep(entry)"
-      (endPressed)="endSleep(entry)"
-      (removed)="removeSleep(children[index])"
-    />
-  } @empty {
-    <ion-item lines="none"><ion-label color="medium">No children set up yet.</ion-label></ion-item>
+<form class="contents" [formRoot]="sleepForm">
+  @if (isSharedFellAsleepShown() || isSharedWokeUpShown()) {
+    <ion-list [inset]="true">
+      @if (isSharedFellAsleepShown()) {
+        <ion-item>
+          <ion-label>Fell asleep</ion-label>
+          <app-date-time-picker
+            slot="end"
+            title="Fell asleep at"
+            placeholder="Set time"
+            [formField]="sleepForm.sharedFellAsleepAt"
+            (valueChange)="openSharedWokeUpPicker()"
+          />
+        </ion-item>
+      }
+      @if (isSharedWokeUpShown()) {
+        <ion-item>
+          <ion-label>Woke up</ion-label>
+          <app-date-time-picker
+            #sharedWokeUpPicker
+            slot="end"
+            title="Woke up at"
+            placeholder="Set time"
+            [formField]="sleepForm.sharedWokeUpAt"
+          />
+        </ion-item>
+      }
+    </ion-list>
   }
-</app-child-card-grid>
+
+  <app-child-card-grid [count]="children.length">
+    @for (entry of sleepForm.children; track $index; let index = $index) {
+      <app-sleep-child-card
+        [child]="children[index]"
+        [colors]="getChildColors(children[index], index)"
+        [entry]="entry"
+        [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
+        [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
+        (savePressed)="saveSleep(entry)"
+        (removed)="removeSleep(children[index])"
+      />
+    } @empty {
+      <ion-item lines="none"
+        ><ion-label color="medium">No children set up yet.</ion-label></ion-item
+      >
+    }
+  </app-child-card-grid>
+  @if (hasSeveralBabies) {
+    <div class="grow"></div>
+    <app-save-bar
+      [label]="saveAllLabel()"
+      [disabled]="isSaveAllDisabled()"
+      [message]="saveBlockedMessage()"
+    />
+  }
+</form>
