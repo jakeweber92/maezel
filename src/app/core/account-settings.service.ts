@@ -18,7 +18,7 @@ const DARK_MODE_CLASS: string = 'ion-palette-dark';
 
 /**
  * A parent who hasn't changed any setting sees every "Since last" line on the baby cards, and the
- * number of feeds, wet and dirty diapers in the last 24 hours. Matches the columns' defaults.
+ * number of feeds and total sleep in the last 24 hours. Matches the columns' defaults.
  */
 const DEFAULT_BABY_CARD_SETTINGS: BabyCardSettingsRow = {
   shows_last_feed_on_cards: true,
@@ -28,9 +28,9 @@ const DEFAULT_BABY_CARD_SETTINGS: BabyCardSettingsRow = {
   shows_feed_count_on_cards: true,
   shows_bottle_oz_on_cards: false,
   shows_breastfeed_minutes_on_cards: false,
-  shows_pee_count_on_cards: true,
-  shows_poop_count_on_cards: true,
-  shows_sleep_total_on_cards: false,
+  shows_pee_count_on_cards: false,
+  shows_poop_count_on_cards: false,
+  shows_sleep_total_on_cards: true,
 };
 
 /**

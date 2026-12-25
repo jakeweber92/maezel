@@ -34,18 +34,18 @@ async function toggleCardLines(page: Page, switchNames: string[]): Promise<void>
   await expect(getProfile(page)).toBeHidden();
 }
 
-test('by default the cards show the number of feeds, wet and dirty diapers in the last 24 hours', async ({
+test('by default the cards show the number of feeds and total sleep in the last 24 hours', async ({
   page,
 }) => {
   await signIn(page, PARENT_A);
 
   await expect(page.getByText('Last 24 h', { exact: true })).toHaveCount(2);
   await expect(page.getByText('Feeds 0', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('Wet 0', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('Dirty 0', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Sleep 0m', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Wet 0', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Dirty 0', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Bottle 0 oz', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Breast 0m', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Sleep 0m', { exact: true })).toHaveCount(0);
 });
 
 test('bottles and breastfeeds count as feeds, while ounces and breastfeed minutes stay apart', async ({
@@ -78,6 +78,7 @@ test('a diaper with both counts as wet and dirty, and one from 30 hours ago does
   await saveDiaperChange(2, 'poop', 4);
   await signIn(page, PARENT_A);
 
+  await toggleCardLines(page, ['Wet diapers', 'Dirty diapers']);
   await expect(babyCard(page, 'Baby A').getByText('Wet 2', { exact: true })).toBeVisible();
   await expect(babyCard(page, 'Baby A').getByText('Dirty 2', { exact: true })).toBeVisible();
   await expect(babyCard(page, 'Baby B').getByText('Wet 0', { exact: true })).toBeVisible();
@@ -92,7 +93,6 @@ test('total sleep counts only the part inside the 24 hours, and a sleep still go
   await saveRunningSleep(2, 2);
   await signIn(page, PARENT_A);
 
-  await toggleCardLines(page, ['Total sleep']);
   await expect(babyCard(page, 'Baby A').getByText(/^Sleep 3h [01]m$/)).toBeVisible();
   await expect(babyCard(page, 'Baby B').getByText(/^Sleep 2h [01]m$/)).toBeVisible();
 });
@@ -106,10 +106,10 @@ test('turning off Number of feeds takes it off the cards, it stays off, and only
 
   await toggleCardLines(page, ['Number of feeds']);
   await expect(page.getByText('Feeds 0', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Wet 0', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Sleep 0m', { exact: true })).toHaveCount(2);
 
   await page.reload();
-  await expect(page.getByText('Wet 0', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Sleep 0m', { exact: true })).toHaveCount(2);
   await expect(page.getByText('Feeds 0', { exact: true })).toHaveCount(0);
 
   const otherParent: Page = await signInOnAnotherPhone(browser, PARENT_B);
@@ -118,7 +118,7 @@ test('turning off Number of feeds takes it off the cards, it stays off, and only
 
 test('with every Last 24 h line off, the cards have no Last 24 h heading', async ({ page }) => {
   await signIn(page, PARENT_A);
-  await toggleCardLines(page, ['Number of feeds', 'Wet diapers', 'Dirty diapers']);
+  await toggleCardLines(page, ['Number of feeds', 'Total sleep']);
 
   await expect(page.getByText('Last 24 h', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Since last', { exact: true })).toHaveCount(2);
