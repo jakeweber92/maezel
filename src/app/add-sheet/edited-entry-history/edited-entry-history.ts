@@ -17,7 +17,7 @@ interface EntryHistoryLine {
 @Component({
   selector: 'app-edited-entry-history',
   template: `
-    <div class="ion-padding-horizontal ion-padding-top muted text-end text-sm">
+    <div class="ion-padding-horizontal ion-padding-top muted pb-2 text-end text-sm">
       @for (historyLine of historyLines(); track historyLine.label) {
         <p class="m-0">
           {{ historyLine.label }} · {{ formatDayAndTime(historyLine.happenedAt, clock.nowMs()) }}
