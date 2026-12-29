@@ -245,15 +245,22 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
   }
 
   /**
-   * Resume on a finished feed: it's going again, paused since it ended, so its time carries on
-   * from what it was. A baby can only have one feed going.
+   * Resume on a finished feed: it's going again, and counting. The time since it ended is paused
+   * time, so its stopwatch carries on from what it was. A baby can only have one feed going.
    */
   reopenBreastfeed(finishedBreastfeed: TimelineEntryRow): Promise<boolean> {
+    const resumedAtMs: number = Date.now();
     return this.runSave(async () => {
-      const endedAt: string | null = finishedBreastfeed.breastfeeds?.ended_at ?? null;
+      const breastfeed: BreastfeedRow | null = finishedBreastfeed.breastfeeds;
+      const endedAtMs: number = Date.parse(
+        breastfeed?.ended_at ?? new Date(resumedAtMs).toISOString(),
+      );
+      const pausedSinceEndMs: number = Math.max(0, resumedAtMs - endedAtMs);
+      const pausedSeconds: number =
+        (breastfeed?.paused_seconds ?? 0) + Math.round(pausedSinceEndMs / 1000);
       const { error }: PostgrestSingleResponse<null> = await this.supabase
         .from('breastfeeds')
-        .update({ ended_at: null, paused_since: getEarlierTime(endedAt, new Date().toISOString()) })
+        .update({ ended_at: null, paused_since: null, paused_seconds: pausedSeconds })
         .eq('timeline_entry_id', finishedBreastfeed.id);
       const isAlreadyFeeding: boolean = error?.code === UNIQUE_VIOLATION;
       if (isAlreadyFeeding) {
@@ -442,12 +449,6 @@ export function getBreastfeedMinutes(
   nowMs: number,
 ): number {
   return Math.round(getBreastfeedMs(startedAt, breastfeed, nowMs) / 60000);
-}
-
-/** Whichever of the two times is earlier; the second when the first is null. */
-function getEarlierTime(time: string | null, otherTime: string): string {
-  if (time !== null && Date.parse(time) < Date.parse(otherTime)) return time;
-  return otherTime;
 }
 
 function isStopwatchCounting(runningBreastfeed: RunningBreastfeedRow): boolean {

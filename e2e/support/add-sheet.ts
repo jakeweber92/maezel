@@ -34,6 +34,14 @@ export async function selectTab(sheet: Locator, name: string): Promise<void> {
   await expect(segmentButton.getByRole('tab')).toHaveAttribute('aria-selected', 'true');
 }
 
+/** Taps a timeline line (e.g. "Baby A: 3 oz formula"), which opens the sheet to edit its entries. */
+export async function openEditSheet(page: Page, line: Locator): Promise<Locator> {
+  await line.click();
+  const sheet: Locator = getAddSheet(page);
+  await expect(sheet.getByText(/^Edit /)).toBeVisible();
+  return sheet;
+}
+
 /** One baby's card inside the sheet (named after the baby, e.g. "Baby A"). */
 export function childCard(sheet: Locator, childName: string): Locator {
   return sheet.getByRole('group', { name: childName });
@@ -63,13 +71,14 @@ export function textBoxWithLabel(scope: Locator, label: string): Locator {
 }
 
 /**
- * Turns on a baby's include switch ("Include in this feed" or "Include in this change"); every baby
+ * Turns on a baby's include switch ("Include in this feed", "Include in this change" or "Include in
+ * this sleep"); every baby
  * starts switched off. Ionic's toggle shows the change a frame after the tap, too late for
  * Playwright's check(), so this taps it and waits until it reads as on.
  */
 export async function includeBaby(
   card: Locator,
-  switchName: 'Include in this feed' | 'Include in this change',
+  switchName: 'Include in this feed' | 'Include in this change' | 'Include in this sleep',
 ): Promise<void> {
   const includeSwitch: Locator = card.getByRole('switch', { name: switchName });
   await includeSwitch.click();
