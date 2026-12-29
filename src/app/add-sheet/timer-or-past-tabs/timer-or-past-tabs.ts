@@ -20,7 +20,7 @@ import { TimerOrPast } from '../add-sheet.model';
   imports: [TabSwitcher],
   template: `
     <div class="ion-padding-horizontal ion-padding-top">
-      <app-tab-switcher [(selected)]="shownTab" [tabs]="tabs()" />
+      <app-tab-switcher [(selected)]="shownTab" [tabs]="tabs()" [isPillShaped]="true" />
     </div>
     <div class="flex grow flex-col" [class.hidden!]="shownTab() !== 'timer'">
       <ng-content select="[timer]" />
