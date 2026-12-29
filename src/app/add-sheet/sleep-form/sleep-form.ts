@@ -53,6 +53,18 @@ function getPickedTimeOrNow(pickedTime: string): string {
   return new Date(pickedTime).toISOString();
 }
 
+/** A saved time as a picked one on the wheels, or null when there's none. */
+function getPickedTime(savedAt: string | null): string | null {
+  if (savedAt === null) return null;
+  return toDateTimeValue(new Date(savedAt));
+}
+
+/** A picked time in milliseconds, or null when none was picked. */
+function getPickedTimeMs(pickedTime: string): number | null {
+  if (pickedTime === '') return null;
+  return Date.parse(pickedTime);
+}
+
 /** A picked time, or null when none was picked. */
 function getPickedTimeOrNull(pickedTime: string): string | null {
   if (pickedTime === '') return null;
@@ -117,8 +129,8 @@ export class SleepForm {
   );
   // Only new sleeps follow a shared Fell asleep.
   protected readonly isSharedFellAsleepShown: Signal<boolean> = computed(() => {
-    const isAdding: boolean = this.content().view === 'add';
-    return isAdding && this.children().length > 1;
+    const hasSeveralBabies: boolean = this.children().length > 1;
+    return !this.isEditing() && hasSeveralBabies;
   });
   // Shown for two or more sleeps going, or once a shared Fell asleep is picked.
   protected readonly isSharedWokeUpShown: Signal<boolean> = computed(() => {
@@ -230,12 +242,11 @@ export class SleepForm {
       sharedWokeUpAt: '',
       children: this.children().map((child: ChildRow): SleepEntryModel => {
         const editedSleep: TimelineEntryRow | null = this.getEditedSleep(child.id);
-        const endedAt: string | null = editedSleep?.sleeps?.ended_at ?? null;
         return {
           childId: child.id,
           isIncluded: this.isEditing() || this.children().length === 1,
-          fellAsleepAt: editedSleep ? toDateTimeValue(new Date(editedSleep.happened_at)) : null,
-          wokeUpAt: endedAt ? toDateTimeValue(new Date(endedAt)) : null,
+          fellAsleepAt: getPickedTime(editedSleep?.happened_at ?? null),
+          wokeUpAt: getPickedTime(editedSleep?.sleeps?.ended_at ?? null),
         };
       }),
     };
@@ -276,7 +287,7 @@ export class SleepForm {
     const hasStartTime: boolean = fellAsleepTime !== '';
     const startMs: number = Date.parse(getPickedTimeOrNow(fellAsleepTime));
     const hasWokeUpTime: boolean = wokeUpTime !== '';
-    const wokeUpMs: number | null = hasWokeUpTime ? Date.parse(wokeUpTime) : null;
+    const wokeUpMs: number | null = getPickedTimeMs(wokeUpTime);
     const endMs: number = getSleepEndMs(wokeUpMs);
     const lastSleepEndedAt: string | null = lastFinishedSleep?.sleeps.ended_at ?? null;
 

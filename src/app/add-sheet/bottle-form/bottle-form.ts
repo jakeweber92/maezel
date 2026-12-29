@@ -30,7 +30,7 @@ import { toDateTimeValue } from '../../core/time';
 import { BottleToSave, EditedBottle } from '../../core/models';
 import { BottleFeedRow, ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren, getEntryForChild, getOwnTime } from '../edited-entries';
+import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -132,13 +132,11 @@ export class BottleForm {
 
   private createModel(): BottleFormModel {
     const editedBottles: TimelineEntryRow[] = this.editedBottles();
-    if (editedBottles.length) {
+    if (this.isEditing()) {
       const happenedAt: string = toDateTimeValue(new Date(editedBottles[0].happened_at));
       return {
         happenedAt,
-        children: this.children().map((child: ChildRow) =>
-          this.createEditedEntryForChild(child, happenedAt),
-        ),
+        children: this.children().map((child: ChildRow) => this.createEditedEntryForChild(child)),
       };
     }
     return {
@@ -160,14 +158,15 @@ export class BottleForm {
   }
 
   /** Their bottle as it was saved. */
-  private createEditedEntryForChild(child: ChildRow, sharedHappenedAt: string): BottleEntryModel {
+  private createEditedEntryForChild(child: ChildRow): BottleEntryModel {
     const editedBottle: TimelineEntryRow | null = getEntryForChild(this.editedBottles(), child.id);
     return {
       childId: child.id,
       isIncluded: true,
       milk: editedBottle?.bottle_feeds?.milk ?? 'breast_milk',
       oz: editedBottle?.bottle_feeds?.oz ?? 3,
-      happenedAt: getOwnTime(editedBottle?.happened_at ?? null, sharedHappenedAt),
+      // A timeline line's entries are in the same minute, so each follows the shared time.
+      happenedAt: null,
     };
   }
 

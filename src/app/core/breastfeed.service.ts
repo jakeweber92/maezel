@@ -116,7 +116,7 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     });
   }
 
-  /** Pause Both / Resume Both on these feeds: if any is counting, they all pause; otherwise all go on. */
+  /** Start Both / Pause Both: if any of these feeds is counting, they all pause; otherwise all go. */
   toggleAllStopwatches(
     runningBreastfeeds: RunningBreastfeedRow[],
     unsavedBreastfeeds: UnsavedBreastfeed[],
@@ -252,12 +252,10 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     const resumedAtMs: number = Date.now();
     return this.runSave(async () => {
       const breastfeed: BreastfeedRow | null = finishedBreastfeed.breastfeeds;
-      const endedAtMs: number = Date.parse(
-        breastfeed?.ended_at ?? new Date(resumedAtMs).toISOString(),
-      );
-      const pausedSinceEndMs: number = Math.max(0, resumedAtMs - endedAtMs);
-      const pausedSeconds: number =
-        (breastfeed?.paused_seconds ?? 0) + Math.round(pausedSinceEndMs / 1000);
+      if (!breastfeed?.ended_at)
+        throw new Error(`Breastfeed ${finishedBreastfeed.id} isn't finished`);
+      const pausedSinceEndMs: number = Math.max(0, resumedAtMs - Date.parse(breastfeed.ended_at));
+      const pausedSeconds: number = breastfeed.paused_seconds + Math.round(pausedSinceEndMs / 1000);
       const { error }: PostgrestSingleResponse<null> = await this.supabase
         .from('breastfeeds')
         .update({ ended_at: null, paused_since: null, paused_seconds: pausedSeconds })
@@ -408,7 +406,7 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     return `${name}'s feed can't be longer than ${MAX_BREASTFEED_MINUTES} minutes. Fix the time or the start.`;
   }
 
-  getAlreadyFeedingMessage(childId: string | null): string {
+  private getAlreadyFeedingMessage(childId: string | null): string {
     return `${this.getChildName(childId)} is already feeding`;
   }
 
@@ -462,7 +460,7 @@ export function isStopwatchCounting(runningBreastfeed: RunningBreastfeedRow): bo
 }
 
 /** The start picked, or (with none picked) the minutes picked before `nowMs`. */
-function getUnsavedStartMs(unsavedBreastfeed: UnsavedBreastfeed, nowMs: number): number {
+export function getUnsavedStartMs(unsavedBreastfeed: UnsavedBreastfeed, nowMs: number): number {
   if (unsavedBreastfeed.unsavedStartedAt) {
     return Date.parse(unsavedBreastfeed.unsavedStartedAt);
   }

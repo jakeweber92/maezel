@@ -29,7 +29,7 @@ import { toDateTimeValue } from '../../core/time';
 import { DiaperChangeToSave, EditedDiaperChange } from '../../core/models';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren, getEntryForChild, getOwnTime } from '../edited-entries';
+import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -138,13 +138,11 @@ export class DiaperForm {
 
   private createModel(): DiaperFormModel {
     const editedDiaperChanges: TimelineEntryRow[] = this.editedDiaperChanges();
-    if (editedDiaperChanges.length) {
+    if (this.isEditing()) {
       const happenedAt: string = toDateTimeValue(new Date(editedDiaperChanges[0].happened_at));
       return {
         happenedAt,
-        children: this.children().map((child: ChildRow) =>
-          this.createEditedEntryForChild(child, happenedAt),
-        ),
+        children: this.children().map((child: ChildRow) => this.createEditedEntryForChild(child)),
       };
     }
     return {
@@ -159,10 +157,7 @@ export class DiaperForm {
   }
 
   /** Their change as it was saved. */
-  private createEditedEntryForChild(
-    child: ChildRow,
-    sharedHappenedAt: string,
-  ): DiaperChangeEntryModel {
+  private createEditedEntryForChild(child: ChildRow): DiaperChangeEntryModel {
     const editedDiaperChange: TimelineEntryRow | null = getEntryForChild(
       this.editedDiaperChanges(),
       child.id,
@@ -171,7 +166,8 @@ export class DiaperForm {
       childId: child.id,
       isIncluded: true,
       contents: editedDiaperChange?.diaper_changes?.contents ?? null,
-      happenedAt: getOwnTime(editedDiaperChange?.happened_at ?? null, sharedHappenedAt),
+      // A timeline line's entries are in the same minute, so each follows the shared time.
+      happenedAt: null,
     };
   }
 

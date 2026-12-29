@@ -41,13 +41,13 @@
             [inert]="mode() !== 'bottle'"
             (saved)="closed.emit()"
           />
-          <app-breast-timer-form
+          <app-breastfeed-form
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
             [class.invisible]="mode() !== 'breast'"
             [class.hidden!]="isSheetFull() && mode() !== 'breast'"
             [inert]="mode() !== 'breast'"
             (saved)="closed.emit()"
-            (stopwatchStarted)="stopwatchStarted.emit()"
+            (stopwatchStarted)="showFeedsGoing()"
           />
           <app-diaper-form
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
@@ -71,9 +71,8 @@
             (saved)="closed.emit()"
           />
         } @else if (shownContent.view === 'feeding') {
-          <app-breast-timer-form
+          <app-breast-timer
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
-            [content]="shownContent"
             (saved)="closed.emit()"
             (breastfeedDiscarded)="closed.emit()"
           />
@@ -87,11 +86,11 @@
               />
             }
             @case ('breast') {
-              <app-breast-timer-form
+              <app-breastfeed-form
                 class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
                 [content]="shownContent"
                 (saved)="closed.emit()"
-                (breastfeedDiscarded)="closed.emit()"
+                (stopwatchStarted)="showFeedsGoing()"
               />
             }
             @case ('diaper') {

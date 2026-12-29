@@ -127,8 +127,6 @@ export class SleepService implements SaveState, HouseholdFeature {
   }
 
   private async setSleep(sleep: EditedSleep): Promise<void> {
-    const wokeUpAt: string | null =
-      sleep.wokeUpAt === null ? null : new Date(sleep.wokeUpAt).toISOString();
     await Promise.all([
       this.supabase
         .from('timeline_entries')
@@ -137,7 +135,7 @@ export class SleepService implements SaveState, HouseholdFeature {
         .then(getDataOrThrow),
       this.supabase
         .from('sleeps')
-        .update({ ended_at: wokeUpAt })
+        .update({ ended_at: new Date(sleep.wokeUpAt).toISOString() })
         .eq('timeline_entry_id', sleep.timelineEntryId)
         .then(getDataOrThrow),
     ]);

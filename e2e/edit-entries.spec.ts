@@ -199,15 +199,21 @@ test('Resume starts a finished breastfeed again, from where it ended', async ({ 
   await expect(page.getByRole('button', { name: /Breastfeeding/ })).toHaveCount(0);
 });
 
-test('the Breast tab adds a past feed while another is going', async ({ page }) => {
+test('the Breast tab adds a past feed while another is going, once its times are clear of it', async ({
+  page,
+}) => {
   await saveRunningBreastfeed(1, 10, 0);
   await signIn(page, PARENT_A);
 
   const sheet: Locator = await openAddSheet(page, 'Breast');
   const babyA: Locator = childCard(sheet, 'Baby A');
   // A new feed: nothing from the one going.
-  await expect(babyA.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await expect(babyA.getByRole('button', { name: 'Time in minutes' })).toHaveText('0:00');
+
+  // 5 minutes ago runs into the feed going (started 10 minutes ago).
+  await pickDateTime(timeButton(babyA, 'Started'), new Date(Date.now() - 5 * 60_000));
+  await expect(babyA.getByText('Overlaps an existing feed')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 
   await pickDateTime(timeButton(babyA, 'Started'), getHoursAgo(2));
   await pickStopwatchMinutes(babyA, 20);
@@ -225,14 +231,15 @@ test("the Breast tab won't start a second feed for a baby already feeding", asyn
   const sheet: Locator = await openAddSheet(page, 'Breast');
   const babyA: Locator = childCard(sheet, 'Baby A');
   await expect(babyA.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
-  await expect(babyA.getByText('Baby A is already feeding')).toBeVisible();
+  // Started now, Baby A's new feed would overlap the one going.
+  await expect(babyA.getByText('Overlaps an existing feed')).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Start Both' })).toBeDisabled();
 
   // Baby B can still start, and the sheet goes on to both feeds.
   await childCard(sheet, 'Baby B').getByRole('button', { name: 'Start', exact: true }).click();
   await expect(childCard(sheet, 'Baby B').getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(childCard(sheet, 'Baby A').getByRole('button', { name: 'Resume' })).toBeVisible();
-  await expect(childCard(sheet, 'Baby A').getByText('Baby A is already feeding')).toHaveCount(0);
+  await expect(childCard(sheet, 'Baby A').getByText('Overlaps an existing feed')).toHaveCount(0);
 });
 
 test('Start on the Breast tab goes on to the feeds going, with every baby, as the banner shows them', async ({

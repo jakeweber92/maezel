@@ -96,7 +96,7 @@ export class NoteForm {
 
   private createModel(): NoteFormModel {
     const editedNotes: TimelineEntryRow[] = this.editedNotes();
-    if (editedNotes.length) {
+    if (this.isEditing()) {
       return {
         happenedAt: toDateTimeValue(new Date(editedNotes[0].happened_at)),
         text: editedNotes[0].note ?? '',

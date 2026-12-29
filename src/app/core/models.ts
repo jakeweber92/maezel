@@ -33,11 +33,11 @@ export interface EditedDiaperChange {
   contents: DiaperContents;
 }
 
-/** A saved sleep's times after an edit: woke up null while it's still going. */
+/** A saved sleep's times after an edit (a sleep still going ends at its Woke up). */
 export interface EditedSleep {
   timelineEntryId: string;
   fellAsleepAt: string;
-  wokeUpAt: string | null;
+  wokeUpAt: string;
 }
 
 /** A finished breastfeed's start and length after an edit, and its paused time as saved. */

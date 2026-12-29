@@ -163,7 +163,7 @@ export class Home implements OnInit, OnDestroy {
     this.isAddSheetOpen.set(true);
   }
 
-  /** The Breastfeeding banner, or a Start on the Breast tab: the feeds going now. */
+  /** The Breastfeeding banner: the feeds going now. */
   protected editRunningBreastfeeds(): void {
     this.openEditSheet({ view: 'feeding' });
   }

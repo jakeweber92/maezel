@@ -16,7 +16,8 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subscriber, switchMap } from 'rxjs';
 import { BottleForm } from './bottle-form/bottle-form';
-import { BreastTimerForm } from './breast-timer-form/breast-timer-form';
+import { BreastTimer } from './breast-timer/breast-timer';
+import { BreastfeedForm } from './breastfeed-form/breastfeed-form';
 import { DiaperForm } from './diaper-form/diaper-form';
 import { NoteForm } from './note-form/note-form';
 import { SleepForm } from './sleep-form/sleep-form';
@@ -56,7 +57,8 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
   selector: 'app-add-sheet',
   imports: [
     BottleForm,
-    BreastTimerForm,
+    BreastTimer,
+    BreastfeedForm,
     DiaperForm,
     NoteForm,
     SleepForm,
@@ -81,8 +83,6 @@ export class AddSheet {
   readonly content: ModelSignal<SheetContent> = model<SheetContent>(ADD_CONTENT);
   /** Emitted on Close, a swipe down, Escape, a backdrop tap, after any form saves, or after Discard on the Timer. */
   readonly closed: OutputEmitterRef<void> = output<void>();
-  /** A Start on the Breast tab: Home moves the sheet on to editing the feeds going. */
-  readonly stopwatchStarted: OutputEmitterRef<void> = output<void>();
   protected readonly closeIcon: string = closeOutline;
   /** Whether the tallest tab didn't fit, so the sheet is at its full height and scrolls. */
   protected readonly isSheetFull: WritableSignal<boolean> = signal(false);
@@ -124,6 +124,11 @@ export class AddSheet {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.setSheetHeightToTallestTab());
+  }
+
+  /** A Start on the Breast tab: the sheet goes on to the feeds going, with their stopwatches. */
+  protected showFeedsGoing(): void {
+    this.content.set({ view: 'feeding' });
   }
 
   /**
