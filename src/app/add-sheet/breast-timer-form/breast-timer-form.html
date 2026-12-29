@@ -38,7 +38,7 @@
           [isBusy]="breastfeedService.isSaving()"
           [hasStopwatchCircle]="hasStopwatchCircles()"
           [hasRemoveButton]="hasRemoveButton(children()[index].id)"
-          [startLabel]="startLabel()"
+          [startLabel]="getStartLabel(children()[index].id)"
           (removed)="removeChild(entry)"
           (stopwatchToggled)="toggleStopwatch(entry)"
         />

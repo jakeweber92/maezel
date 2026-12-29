@@ -70,6 +70,13 @@
             [inert]="mode() !== 'note'"
             (saved)="closed.emit()"
           />
+        } @else if (shownContent.view === 'feeding') {
+          <app-breast-timer-form
+            class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            [content]="shownContent"
+            (saved)="closed.emit()"
+            (breastfeedDiscarded)="closed.emit()"
+          />
         } @else {
           @switch (shownContent.kind) {
             @case ('bottle') {

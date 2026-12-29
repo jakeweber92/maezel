@@ -212,7 +212,7 @@ test('the Breast tab adds a past feed while another is going', async ({ page }) 
   await expect(page.getByRole('button', { name: /Breastfeeding/ })).toBeVisible();
 });
 
-test('Start on the Breast tab goes on to the feeds going, as the banner shows them', async ({
+test('Start on the Breast tab goes on to the feeds going, with every baby, as the banner shows them', async ({
   page,
 }) => {
   await signIn(page, PARENT_A);
@@ -222,7 +222,10 @@ test('Start on the Breast tab goes on to the feeds going, as the banner shows th
   await expect(sheet.getByText('Edit breastfeed')).toBeVisible();
   const babyB: Locator = childCard(sheet, 'Baby B');
   await expect(babyB.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(childCard(sheet, 'Baby A')).toHaveCount(0);
+  // Every baby shows, so Baby A can start while Baby B feeds.
+  await expect(
+    childCard(sheet, 'Baby A').getByRole('button', { name: 'Start', exact: true }),
+  ).toBeVisible();
 
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toBeHidden();

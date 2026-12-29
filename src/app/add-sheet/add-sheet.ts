@@ -91,6 +91,7 @@ export class AddSheet {
   protected readonly title: Signal<string> = computed(() => {
     const content: SheetContent = this.content();
     if (content.view === 'edit') return EDIT_TITLE[content.kind];
+    if (content.view === 'feeding') return EDIT_TITLE.breast;
     return '';
   });
 

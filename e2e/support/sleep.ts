@@ -1,4 +1,5 @@
-import { expect, Locator } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
+import { childCard, getAddSheet, includeBaby } from './add-sheet';
 import { pickDateTime } from './wheels';
 
 /**
@@ -22,7 +23,22 @@ export async function expectAsleepOnSheet(card: Locator): Promise<void> {
   await expect(card.getByRole('button', { name: /^Remove .+'s sleep$/ })).toBeVisible();
 }
 
-/** Waits until a sleep card shows the baby awake. */
-export async function expectAwakeOnSheet(card: Locator): Promise<void> {
-  await expect(card.getByText('Awake', { exact: true })).toBeVisible();
+/** Waits until a sleep card on the Edit sheet shows the sleep ended: it has no × any more. */
+export async function expectSleepEndedOnSheet(card: Locator): Promise<void> {
+  await expect(card.getByRole('button', { name: /^Remove .+'s sleep$/ })).toHaveCount(0);
+}
+
+/** Taps the Sleeping banner, which opens the sleeps going now to edit, and returns the sheet. */
+export async function openRunningSleeps(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: /Sleeping/ }).click();
+  const sheet: Locator = getAddSheet(page);
+  await expect(sheet.getByText('Edit sleep', { exact: true })).toBeVisible();
+  return sheet;
+}
+
+/** On the Sleep tab: turns on each named baby's switch, then Save, and waits for the sheet to close. */
+export async function saveNewSleeps(sheet: Locator, names: string[]): Promise<void> {
+  for (const name of names) await includeBaby(childCard(sheet, name), 'Include in this sleep');
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet).toBeHidden();
 }

@@ -16,7 +16,7 @@ import { ClockService } from '../core/clock.service';
 import { HouseholdService } from '../core/household.service';
 import { SleepService } from '../core/sleep.service';
 import { formatStopwatch, formatTimeSince } from '../core/time';
-import { ChildRow, RunningBreastfeedRow, SleepEntryRow } from '../database/database-rows';
+import { ChildRow, SleepEntryRow } from '../database/database-rows';
 import { TimelineService } from '../core/timeline.service';
 import { HouseholdDataService } from '../core/household-data.service';
 import { LiveSyncService } from '../database/live-sync.service';
@@ -163,15 +163,9 @@ export class Home implements OnInit, OnDestroy {
     this.isAddSheetOpen.set(true);
   }
 
-  /** The Breastfeeding banner, or a Start on the Breast tab: every feed going now. */
+  /** The Breastfeeding banner, or a Start on the Breast tab: the feeds going now. */
   protected editRunningBreastfeeds(): void {
-    this.openEditSheet({
-      view: 'edit',
-      kind: 'breast',
-      entryIds: this.breastfeedService
-        .runningBreastfeeds()
-        .map((runningBreastfeed: RunningBreastfeedRow) => runningBreastfeed.id),
-    });
+    this.openEditSheet({ view: 'feeding' });
   }
 
   /** The Sleeping banner: every sleep going now. */

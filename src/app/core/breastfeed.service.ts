@@ -451,7 +451,7 @@ export function getBreastfeedMinutes(
   return Math.round(getBreastfeedMs(startedAt, breastfeed, nowMs) / 60000);
 }
 
-function isStopwatchCounting(runningBreastfeed: RunningBreastfeedRow): boolean {
+export function isStopwatchCounting(runningBreastfeed: RunningBreastfeedRow): boolean {
   return runningBreastfeed.breastfeeds.paused_since === null;
 }
 
