@@ -36,7 +36,7 @@ import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { SleepService } from '../../core/sleep.service';
 import { TimelineService } from '../../core/timeline.service';
-import { formatTime, toDateTimeValue, toMinute } from '../../core/time';
+import { toDateTimeValue, toMinute } from '../../core/time';
 import { ChildRow, SleepEntryRow, TimelineEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
@@ -240,7 +240,7 @@ export class SleepForm {
   /**
    * A sleep ends in a later minute than it started, so it never shows as 0m. Without a picked Woke
    * up time, ending a sleep ends it now: that waits for the next minute. A sleep can't overlap the
-   * baby's other sleep going, or their last finished one.
+   * baby's other sleep going, or their last finished one (a sleep with no Woke up runs until now).
    */
   private getSleepError(
     entry: SleepEntryModel,
@@ -270,30 +270,24 @@ export class SleepForm {
     const hasStartTime: boolean = startTime !== '';
     const hasWokeUpTime: boolean = wokeUpTime !== '';
     const wokeUpMs: number | null = hasWokeUpTime ? Date.parse(wokeUpTime) : null;
+    const endMs: number = getSleepEndMs(wokeUpMs);
     const lastSleepEndedAt: string | null = lastFinishedSleep?.sleeps.ended_at ?? null;
-    const name: string = this.getChildName(entry.childId);
 
     const isWokeUpTooSoon: boolean =
       hasStartTime && wokeUpMs !== null && toMinute(wokeUpMs) <= toMinute(startMs);
     const isRunningSleepUnderAMinute: boolean =
       runningSleep !== null && !hasWokeUpTime && toMinute(this.clock.nowMs()) <= toMinute(startMs);
     const isNewOrEditedSleep: boolean = isCardShown && runningSleep === null;
-    const isStillAsleep: boolean = isNewOrEditedSleep && wokeUpMs === null;
-    const isAlreadyAsleep: boolean = isStillAsleep && otherRunningSleep !== null;
-    const isEndingAfterOtherSleepStarted: boolean =
+    const isOverlappingRunningSleep: boolean =
       isNewOrEditedSleep &&
       otherRunningSleep !== null &&
-      wokeUpMs !== null &&
-      wokeUpMs > Date.parse(otherRunningSleep.happened_at);
-    const isFellAsleepBeforeLastSleepEnded: boolean =
-      isStillAsleep && lastSleepEndedAt !== null && startMs < Date.parse(lastSleepEndedAt);
+      endMs > Date.parse(otherRunningSleep.happened_at);
     const isOverlappingLastSleep: boolean =
       isNewOrEditedSleep &&
       lastFinishedSleep !== null &&
       lastSleepEndedAt !== null &&
-      wokeUpMs !== null &&
       startMs < Date.parse(lastSleepEndedAt) &&
-      wokeUpMs > Date.parse(lastFinishedSleep.happened_at);
+      endMs > Date.parse(lastFinishedSleep.happened_at);
 
     if (isWokeUpTooSoon) {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
@@ -301,32 +295,10 @@ export class SleepForm {
     if (isRunningSleepUnderAMinute) {
       return { kind: 'asleepUnderAMinute', message: 'Save works once a minute has passed' };
     }
-    if (isAlreadyAsleep) {
-      return { kind: 'alreadyAsleep', message: `${name} is already asleep` };
-    }
-    if (isEndingAfterOtherSleepStarted && otherRunningSleep !== null) {
-      return {
-        kind: 'wokeUpAfterOtherSleepStarted',
-        message: `Woke up must be before ${name} fell asleep (${formatTime(otherRunningSleep.happened_at)})`,
-      };
-    }
-    if (isFellAsleepBeforeLastSleepEnded && lastSleepEndedAt !== null) {
-      return {
-        kind: 'fellAsleepBeforeLastSleepEnded',
-        message: `Fell asleep must be after ${name}'s last sleep ended (${formatTime(lastSleepEndedAt)})`,
-      };
-    }
-    if (isOverlappingLastSleep && lastFinishedSleep !== null && lastSleepEndedAt !== null) {
-      return {
-        kind: 'overlapsLastSleep',
-        message: `${name} was asleep from ${formatTime(lastFinishedSleep.happened_at)} to ${formatTime(lastSleepEndedAt)}`,
-      };
+    if (isOverlappingRunningSleep || isOverlappingLastSleep) {
+      return { kind: 'overlapsSleep', message: 'Overlaps an existing sleep' };
     }
     return null;
-  }
-
-  private getChildName(childId: string): string {
-    return this.children().find((child: ChildRow) => child.id === childId)?.name ?? '';
   }
 
   private getFellAsleepTime(entry: FieldTree<SleepEntryModel>): string {
@@ -428,6 +400,12 @@ export class SleepForm {
     const isLastCard: boolean = this.shownChildren().length === 0;
     if (isRemoved && this.isEditing() && isLastCard) this.saved.emit();
   }
+}
+
+/** When the sleep ends: at Woke up, or (still going) never. */
+function getSleepEndMs(wokeUpMs: number | null): number {
+  if (wokeUpMs === null) return Number.POSITIVE_INFINITY;
+  return wokeUpMs;
 }
 
 /** The baby's sleep, unless it's the one being edited. */
