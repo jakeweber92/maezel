@@ -7,7 +7,7 @@
           <app-date-time-picker
             slot="end"
             title="Fell asleep at"
-            placeholder="Set time"
+            placeholder="Now"
             [formField]="sleepForm.sharedFellAsleepAt"
           />
         </ion-item>
@@ -18,7 +18,7 @@
           <app-date-time-picker
             slot="end"
             title="Woke up at"
-            placeholder="Set time"
+            [placeholder]="sharedWokeUpPlaceholder()"
             [formField]="sleepForm.sharedWokeUpAt"
           />
         </ion-item>
@@ -46,7 +46,7 @@
   @if (hasSeveralBabies) {
     <div class="grow"></div>
     <app-save-bar
-      [label]="saveAllLabel()"
+      [label]="saveAllLabel"
       [disabled]="isSaveAllDisabled()"
       [message]="saveBlockedMessage()"
     />

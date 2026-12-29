@@ -195,7 +195,7 @@ function getEntryLines(entries: TimelineEntryRow[]): EntryLine[] {
 /**
  * Newest first. In the same minute, falling asleep goes on top and waking up at the bottom: a feed
  * at the minute they woke up came after it, and one at the minute they fell asleep came before. The
- * time wheels save whole minutes and End Sleep saves the second, so the seconds can't tell.
+ * time wheels save whole minutes and Save with Woke up at Now saves the second, so the seconds can't tell.
  */
 function compareNewestFirst(a: EntryLine, b: EntryLine): number {
   const isSameMinute: boolean = toMinute(a.happenedAtMs) === toMinute(b.happenedAtMs);

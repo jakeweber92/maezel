@@ -36,7 +36,7 @@
         } @else {
           <app-child-date-time-picker
             title="Fell asleep at"
-            placeholder="Set time"
+            placeholder="Now"
             [formField]="entry().fellAsleepAt"
             [sharedValue]="sharedFellAsleepAt()"
           />
@@ -47,7 +47,7 @@
           <span class="me-1">Woke up</span>
           <app-child-date-time-picker
             title="Woke up at"
-            placeholder="Set time"
+            [placeholder]="wokeUpPlaceholder()"
             [formField]="entry().wokeUpAt"
             [sharedValue]="sharedWokeUpAt()"
           />
@@ -69,7 +69,7 @@
         [disabled]="sleepService.isSaving() || entry()().invalid()"
         (click)="savePressed.emit()"
       >
-        {{ buttonLabel() }}
+        Save
       </ion-button>
     </ion-card-content>
   </ion-card>

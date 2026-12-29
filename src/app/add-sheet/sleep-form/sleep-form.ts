@@ -48,8 +48,8 @@ function getPickedTimeOrNull(pickedTime: string): string | null {
 
 /**
  * Sleep: every child side by side, with one shared Fell asleep and Woke up time that each baby
- * follows unless theirs is changed. Picking a time only fills the form in: each card's button saves
- * that baby's sleep, and Save All saves every baby with a picked time.
+ * follows unless theirs is changed. A time left empty means now. Picking a time only fills the form
+ * in: each card's Save saves that baby's sleep, and Save Both saves every card as it shows.
  */
 @Component({
   selector: 'app-sleep-form',
@@ -94,6 +94,14 @@ export class SleepForm {
     return hasSeveralAsleepBabies || hasSharedFellAsleep;
   });
 
+  // With two or more asleep babies an empty Woke up ends their sleeps now; otherwise it shows a
+  // shared Fell asleep, and empty leaves the sleeps running.
+  protected readonly sharedWokeUpPlaceholder: Signal<string> = computed(() => {
+    const hasSeveralAsleepBabies: boolean = this.asleepChildren().length > 1;
+    if (hasSeveralAsleepBabies) return 'Now';
+    return 'Still asleep';
+  });
+
   private readonly model: WritableSignal<SleepFormModel> = signal<SleepFormModel>({
     sharedFellAsleepAt: '',
     sharedWokeUpAt: '',
@@ -120,27 +128,16 @@ export class SleepForm {
     { submission: { action: () => this.saveAllSleeps() } },
   );
 
-  // Nothing picked saves every baby now, when they're all awake or all asleep.
-  protected readonly saveAllLabel: Signal<string> = computed(() => {
-    const allChildrenWord: string = getAllChildrenWord(this.children.length);
-    const hasPickedTimes: boolean = this.getPickedEntries().length > 0;
-    const isEveryBabyAwake: boolean = this.asleepChildren().length === 0;
-    const isEveryBabyAsleep: boolean = this.awakeChildren().length === 0;
-    if (!hasPickedTimes && isEveryBabyAwake) return `${allChildrenWord} Asleep Now`;
-    if (!hasPickedTimes && isEveryBabyAsleep) return `${allChildrenWord} Woke Up Now`;
-    return 'Save All';
-  });
+  protected readonly saveAllLabel: string = `Save ${getAllChildrenWord(this.children.length)}`;
   protected readonly saveBlockedMessage: Signal<string | null> = computed(() => {
     const firstError: ValidationError | undefined = this.sleepForm().errorSummary()[0];
     if (firstError) return firstError.message ?? null;
-    if (this.getEntriesToSave().length === 0) return 'Pick a time first';
     return null;
   });
   protected readonly isSaveAllDisabled: Signal<boolean> = computed(() => {
-    const hasNothingToSave: boolean = this.getEntriesToSave().length === 0;
     const isBusy: boolean = this.sleepForm().submitting() || this.sleepService.isSaving();
     const isInvalid: boolean = this.sleepForm().invalid();
-    return isInvalid || hasNothingToSave || isBusy;
+    return isInvalid || isBusy;
   });
 
   /**
@@ -187,7 +184,7 @@ export class SleepForm {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
     }
     if (isRunningSleepUnderAMinute) {
-      return { kind: 'asleepUnderAMinute', message: 'Woke Up Now works once a minute has passed' };
+      return { kind: 'asleepUnderAMinute', message: 'Save works once a minute has passed' };
     }
     if (isNewRunningSleep && isFellAsleepBeforeLastSleepEnded && lastSleepEndedAt !== null) {
       return {
@@ -219,27 +216,6 @@ export class SleepForm {
     );
   }
 
-  /** Awake babies with a Fell asleep time, and asleep babies with a Woke up time. */
-  private getPickedEntries(): FieldTree<SleepEntryModel>[] {
-    return [...this.sleepForm.children].filter((entry: FieldTree<SleepEntryModel>) => {
-      const isAsleep: boolean = this.isAsleep(entry.childId().value());
-      const hasFellAsleepTime: boolean = this.getFellAsleepTime(entry) !== '';
-      const hasWokeUpTime: boolean = this.getWokeUpTime(entry) !== '';
-      if (isAsleep) return hasWokeUpTime;
-      return hasFellAsleepTime;
-    });
-  }
-
-  /** The babies with a picked time; with none picked, every baby when they're all in one state. */
-  private getEntriesToSave(): FieldTree<SleepEntryModel>[] {
-    const pickedEntries: FieldTree<SleepEntryModel>[] = this.getPickedEntries();
-    const isEveryBabyInOneState: boolean =
-      this.awakeChildren().length === 0 || this.asleepChildren().length === 0;
-    if (pickedEntries.length > 0) return pickedEntries;
-    if (isEveryBabyInOneState) return [...this.sleepForm.children];
-    return [];
-  }
-
   // A shared time is used up by the first save that follows it. Only an awake baby follows the
   // shared Fell asleep.
   protected async saveSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
@@ -253,7 +229,7 @@ export class SleepForm {
   }
 
   private async saveAllSleeps(): Promise<void> {
-    for (const entry of this.getEntriesToSave()) {
+    for (const entry of this.sleepForm.children) {
       const isSaved: boolean = await this.saveSleepForEntry(entry);
       if (!isSaved) return;
     }
