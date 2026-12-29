@@ -1,29 +1,27 @@
 import { Component, inject, input, InputSignal, output, OutputEmitterRef } from '@angular/core';
-import { IonItem } from '@ionic/angular/ion-item';
-import { IonLabel } from '@ionic/angular/ion-label';
-import { IonList } from '@ionic/angular/ion-list';
+import { IonButton } from '@ionic/angular/ion-button';
 import { TimelineService } from '../../core/timeline.service';
 import { TimelineEntryRow } from '../../database/database-rows';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 
 /**
- * Under an edited entry's form: a red Delete Entry, which asks first and then deletes every baby's
+ * Under an edited entry's form: a red text button, Delete Entry, which asks first and then deletes every baby's
  * entry on the timeline line.
  */
 @Component({
   selector: 'app-delete-entry-button',
-  imports: [IonItem, IonLabel, IonList],
+  imports: [IonButton],
   template: `
-    <ion-list [inset]="true">
-      <ion-item
-        [button]="true"
-        [detail]="false"
+    <div class="ion-padding-horizontal ion-text-center">
+      <ion-button
+        fill="clear"
+        color="danger"
         [disabled]="timelineService.isSaving()"
         (click)="deleteEntries()"
       >
-        <ion-label color="danger">Delete Entry</ion-label>
-      </ion-item>
-    </ion-list>
+        Delete Entry
+      </ion-button>
+    </div>
   `,
 })
 export class DeleteEntryButton {
