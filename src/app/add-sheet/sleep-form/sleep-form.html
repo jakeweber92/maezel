@@ -1,10 +1,13 @@
 <div class="contents">
-  <!-- The shared times, each with the button that uses it, in one list above the cards. -->
+  <!-- The shared times, each with the button that uses it, in one list above the cards. The
+       caption stays on one line, and the button (at most half the row) wraps its names instead:
+       Ionic's button keeps its text on one line inside its "native" part and doesn't grow, hence
+       the part's whitespace-normal, h-auto and room above and below its text. -->
   @if (hasSeveralAwakeBabies() || hasSeveralAsleepBabies()) {
     <ion-list [inset]="true">
       @if (hasSeveralAwakeBabies()) {
         <ion-item>
-          <ion-label>Fell asleep</ion-label>
+          <ion-label class="ion-text-nowrap">Fell asleep</ion-label>
           <app-date-time-picker
             slot="end"
             title="Fell asleep at"
@@ -14,6 +17,7 @@
           <ion-button
             slot="end"
             fill="outline"
+            class="h-auto max-w-1/2 [--padding-bottom:0.5rem] [--padding-top:0.5rem] [&::part(native)]:whitespace-normal"
             [disabled]="sleepService.isSaving() || isStartAllBlocked()"
             (click)="startAllSleeps()"
           >
@@ -23,7 +27,7 @@
       }
       @if (hasSeveralAsleepBabies()) {
         <ion-item>
-          <ion-label>Woke up</ion-label>
+          <ion-label class="ion-text-nowrap">Woke up</ion-label>
           <app-date-time-picker
             slot="end"
             title="Woke up at"
@@ -33,6 +37,7 @@
           <ion-button
             slot="end"
             fill="outline"
+            class="h-auto max-w-1/2 [--padding-bottom:0.5rem] [--padding-top:0.5rem] [&::part(native)]:whitespace-normal"
             [disabled]="sleepService.isSaving() || isEndAllBlocked()"
             (click)="endAllSleeps()"
           >
