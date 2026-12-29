@@ -199,7 +199,7 @@ test.describe('on one phone', () => {
       sheet.getByRole('button', { name: 'Fell asleep at' }).first(),
       new Date(Date.now() - 20 * 60_000),
     );
-    await sheet.getByRole('button', { name: 'Start Baby A and Baby B' }).click();
+    await sheet.getByRole('button', { name: 'Start Both' }).click();
     await expectAsleepOnSheet(childCard(sheet, 'Baby A'));
     await expectAsleepOnSheet(childCard(sheet, 'Baby B'));
     await closeSheet(sheet);
@@ -286,13 +286,13 @@ test.describe('on one phone', () => {
     await expect(banner).toHaveCount(0);
   });
 
-  test('Start Baby A and Baby B, then End Baby A and Baby B, at Now', async ({ page }) => {
+  test('Start Both, then End Both, at Now', async ({ page }) => {
     const sheet: Locator = await openAddSheet(page, 'Sleep');
     const babyA: Locator = childCard(sheet, 'Baby A');
     const babyB: Locator = childCard(sheet, 'Baby B');
 
     await expect(sheet.getByRole('button', { name: 'Fell asleep at' }).first()).toHaveText(/Now/);
-    await sheet.getByRole('button', { name: 'Start Baby A and Baby B' }).click();
+    await sheet.getByRole('button', { name: 'Start Both' }).click();
     await expectAsleepOnSheet(babyA);
     await expectAsleepOnSheet(babyB);
     await expect(page.getByText(ASLEEP_ON_CARD)).toHaveCount(2);
@@ -300,7 +300,7 @@ test.describe('on one phone', () => {
     await moveFellAsleepBack(babyB, 5);
 
     await expect(sheet.getByRole('button', { name: 'Woke up at' }).first()).toHaveText(/Now/);
-    await sheet.getByRole('button', { name: 'End Baby A and Baby B' }).click();
+    await sheet.getByRole('button', { name: 'End Both' }).click();
     await expectAwakeOnSheet(babyA);
     await expectAwakeOnSheet(babyB);
     await closeSheet(sheet);

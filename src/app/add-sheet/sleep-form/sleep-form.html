@@ -1,8 +1,10 @@
 <div class="contents">
-  <!-- The shared times, each with the button that uses it, in one list above the cards. The
-       caption stays on one line, and the button (at most half the row) wraps its names instead:
-       Ionic's button keeps its text on one line inside its "native" part and doesn't grow, hence
-       the part's whitespace-normal, h-auto and room above and below its text. -->
+  <!-- The shared times in one list above the cards. With two babies, Start Both / End Both is
+       under the list, as the Breast timer's Start Both is. With more, the button names the babies
+       and sits beside its time: the caption stays on one line, and the button (at most half the
+       row) wraps its names instead. Ionic's button keeps its text on one line inside its "native"
+       part and doesn't grow, hence the part's whitespace-normal, h-auto and room above and below
+       its text. -->
   @if (hasSeveralAwakeBabies() || hasSeveralAsleepBabies()) {
     <ion-list [inset]="true">
       @if (hasSeveralAwakeBabies()) {
@@ -14,15 +16,17 @@
             placeholder="Now"
             [formField]="sleepForm.sharedFellAsleepAt"
           />
-          <ion-button
-            slot="end"
-            fill="outline"
-            class="h-auto max-w-1/2 [--padding-bottom:0.5rem] [--padding-top:0.5rem] [&::part(native)]:whitespace-normal"
-            [disabled]="sleepService.isSaving() || isStartAllBlocked()"
-            (click)="startAllSleeps()"
-          >
-            {{ startAllLabel() }}
-          </ion-button>
+          @if (!hasTwoBabies) {
+            <ion-button
+              slot="end"
+              fill="outline"
+              class="h-auto max-w-1/2 [--padding-bottom:0.5rem] [--padding-top:0.5rem] [&::part(native)]:whitespace-normal"
+              [disabled]="sleepService.isSaving() || isStartAllBlocked()"
+              (click)="startAllSleeps()"
+            >
+              {{ startAllLabel() }}
+            </ion-button>
+          }
         </ion-item>
       }
       @if (hasSeveralAsleepBabies()) {
@@ -34,18 +38,42 @@
             placeholder="Now"
             [formField]="sleepForm.sharedWokeUpAt"
           />
-          <ion-button
-            slot="end"
-            fill="outline"
-            class="h-auto max-w-1/2 [--padding-bottom:0.5rem] [--padding-top:0.5rem] [&::part(native)]:whitespace-normal"
-            [disabled]="sleepService.isSaving() || isEndAllBlocked()"
-            (click)="endAllSleeps()"
-          >
-            {{ endAllLabel() }}
-          </ion-button>
+          @if (!hasTwoBabies) {
+            <ion-button
+              slot="end"
+              fill="outline"
+              class="h-auto max-w-1/2 [--padding-bottom:0.5rem] [--padding-top:0.5rem] [&::part(native)]:whitespace-normal"
+              [disabled]="sleepService.isSaving() || isEndAllBlocked()"
+              (click)="endAllSleeps()"
+            >
+              {{ endAllLabel() }}
+            </ion-button>
+          }
         </ion-item>
       }
     </ion-list>
+  }
+  @if (hasTwoBabies && hasSeveralAwakeBabies()) {
+    <ion-button
+      class="ion-margin"
+      expand="block"
+      fill="outline"
+      [disabled]="sleepService.isSaving() || isStartAllBlocked()"
+      (click)="startAllSleeps()"
+    >
+      {{ startAllLabel() }}
+    </ion-button>
+  }
+  @if (hasTwoBabies && hasSeveralAsleepBabies()) {
+    <ion-button
+      class="ion-margin"
+      expand="block"
+      fill="outline"
+      [disabled]="sleepService.isSaving() || isEndAllBlocked()"
+      (click)="endAllSleeps()"
+    >
+      {{ endAllLabel() }}
+    </ion-button>
   }
 
   <app-child-card-grid [count]="children.length">

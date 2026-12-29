@@ -33,6 +33,11 @@ function getPickedTimeOrNow(pickedTime: string): string {
   return new Date(pickedTime).toISOString();
 }
 
+function getAllBabiesLabel(action: string, children: ChildRow[], hasTwoBabies: boolean): string {
+  if (hasTwoBabies) return `${action} Both`;
+  return `${action} ${joinNames(children.map((child: ChildRow) => child.name))}`;
+}
+
 /**
  * The sleep timer: every child side by side. Start Sleep starts an awake baby's sleep, and End
  * Sleep ends an asleep baby's, each right away, at the time picked above it (now, when none is
@@ -77,13 +82,18 @@ export class SleepForm {
   protected readonly hasSeveralAsleepBabies: Signal<boolean> = computed(
     () => this.asleepChildren().length > 1,
   );
-  /** "Start Baby B and Baby C": the babies awake, whose sleeps it starts. */
-  protected readonly startAllLabel: Signal<string> = computed(
-    () => `Start ${joinNames(this.awakeChildren().map((child: ChildRow) => child.name))}`,
+  /**
+   * Two babies: Start Both / End Both, stretched out on their own line under the shared time. More:
+   * the button names the babies, beside the time.
+   */
+  protected readonly hasTwoBabies: boolean = this.children.length === 2;
+  /** "Start Both", or "Start Baby B and Baby C": the babies awake, whose sleeps it starts. */
+  protected readonly startAllLabel: Signal<string> = computed(() =>
+    getAllBabiesLabel('Start', this.awakeChildren(), this.hasTwoBabies),
   );
-  /** "End Baby A and Baby D": the babies asleep, whose sleeps it ends. */
-  protected readonly endAllLabel: Signal<string> = computed(
-    () => `End ${joinNames(this.asleepChildren().map((child: ChildRow) => child.name))}`,
+  /** "End Both", or "End Baby A and Baby D": the babies asleep, whose sleeps it ends. */
+  protected readonly endAllLabel: Signal<string> = computed(() =>
+    getAllBabiesLabel('End', this.asleepChildren(), this.hasTwoBabies),
   );
 
   /** What's picked and not saved yet: the times Start Sleep and End Sleep use. */
