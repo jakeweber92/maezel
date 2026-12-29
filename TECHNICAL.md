@@ -467,8 +467,10 @@ outside. It stays open when a save fails (the error shows in the toast).
   - An asleep baby's card: Fell asleep (a new pick moves the start right away,
     `setSleepStartTime`), Woke up "Now ▾" and **End Sleep**, which ends it at the picked time or
     now (`setSleepsEndedAt`). The × throws the sleep away.
-  - With two or more awake, a shared Fell asleep row with "Start Baby A and Baby B"; with two or
-    more asleep, a shared Woke up row with "End …". Each names the babies it does.
+  - With two or more awake, a shared Fell asleep row and its Start button; with two or more
+    asleep, a shared Woke up row and its End button. With two babies, it's Start Both / End Both
+    under the row, as the Breast timer's Start Both is; with more, the button names the babies it
+    does ("Start Baby A and Baby C"), beside the time.
   - Validation: a new sleep can't start before the baby's last sleep ended ("Overlaps an existing
     sleep"); a sleep ends in a later minute than it started, so ending now waits a minute and a
     picked Woke up must be after Fell asleep. The card's button is off while it has a problem.
