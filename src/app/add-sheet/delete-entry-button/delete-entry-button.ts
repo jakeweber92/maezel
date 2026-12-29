@@ -5,8 +5,8 @@ import { TimelineEntryRow } from '../../database/database-rows';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 
 /**
- * Under an edited entry's form: a red text button, Delete Entry, which asks first and then deletes every baby's
- * entry on the timeline line.
+ * Under an edited entry's form: Delete Entry, a red text button, which asks first and then deletes
+ * every baby's entry on the timeline line.
  */
 @Component({
   selector: 'app-delete-entry-button',
