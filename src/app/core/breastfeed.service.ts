@@ -237,7 +237,7 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     });
   }
 
-  /** An edit: each feed's new start and how long. The paused time is kept, so it ends that much later. */
+  /** An edit: each feed's new start and how long. Its paused time is kept, so it ends later. */
   setFinishedBreastfeeds(editedBreastfeeds: EditedBreastfeed[]): Promise<boolean> {
     return this.runSave(async () => {
       await Promise.all(

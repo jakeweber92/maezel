@@ -30,7 +30,7 @@ import { DiaperChangeToSave, EditedDiaperChange } from '../../core/models';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { applyIncludedBabyRules } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren, getEntryForChild } from '../edited-entries';
+import { getEditedChildren, getEntryForChild, getEditedEntryIds } from '../edited-entries';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -72,11 +72,9 @@ export class DiaperForm {
 
   private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The changes being edited (none when adding), as loaded now. */
-  private readonly editedDiaperChanges: Signal<TimelineEntryRow[]> = computed(() => {
-    const content: SheetContent = this.content();
-    if (content.view !== 'edit') return [];
-    return this.timelineService.getFinishedEntries(content.entryIds);
-  });
+  private readonly editedDiaperChanges: Signal<TimelineEntryRow[]> = computed(() =>
+    this.timelineService.getFinishedEntries(getEditedEntryIds(this.content())),
+  );
   // Taken once when the form opens (the Add button is disabled until data has loaded).
   protected readonly children: Signal<ChildRow[]> = computed(() =>
     untracked(() => this.getChildren()),

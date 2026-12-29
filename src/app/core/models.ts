@@ -18,6 +18,12 @@ export const POOP_CONTENTS: DiaperContents[] = ['poop', 'both'];
 
 export type DiaperChangeToSave = CompositeTypes<'diaper_change_to_save'>;
 
+/** When something started and ended, in milliseconds; one still going never ends (Infinity). */
+export interface TimeSpan {
+  startMs: number;
+  endMs: number;
+}
+
 /** A saved bottle's values after an edit. */
 export interface EditedBottle {
   timelineEntryId: string;

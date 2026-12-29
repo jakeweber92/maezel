@@ -1,3 +1,4 @@
+import { TimeSpan } from './models';
 /** "1:40 PM" (or "13:40"), in the browser's locale. */
 export function formatTime(date: Date | string | number): string {
   return new Date(date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -86,4 +87,9 @@ export function formatDayAndTime(date: Date | string | number, nowMs: number): s
 /** The whole minute a time falls in, for comparing times the way the app shows them (to the minute). */
 export function toMinute(ms: number): number {
   return Math.floor(ms / 60_000);
+}
+
+/** Whether two spans of time share any of it (one ending as the other starts doesn't count). */
+export function isOverlapping(span: TimeSpan, otherSpan: TimeSpan): boolean {
+  return span.startMs < otherSpan.endMs && otherSpan.startMs < span.endMs;
 }

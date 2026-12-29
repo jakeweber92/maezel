@@ -41,13 +41,21 @@
             [inert]="mode() !== 'bottle'"
             (saved)="closed.emit()"
           />
-          <app-breast-tab
+          <app-timer-or-past-tabs
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            pastLabel="Past feed"
             [class.invisible]="mode() !== 'breast'"
             [class.hidden!]="isSheetFull() && mode() !== 'breast'"
             [inert]="mode() !== 'breast'"
-            (saved)="closed.emit()"
-          />
+          >
+            <app-breast-timer-form
+              timer
+              class="flex grow flex-col"
+              (saved)="closed.emit()"
+              (breastfeedDiscarded)="closed.emit()"
+            />
+            <app-past-feed-form past class="flex grow flex-col" (saved)="closed.emit()" />
+          </app-timer-or-past-tabs>
           <app-diaper-form
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
             [class.invisible]="mode() !== 'diaper'"
@@ -55,13 +63,16 @@
             [inert]="mode() !== 'diaper'"
             (saved)="closed.emit()"
           />
-          <app-sleep-tab
+          <app-timer-or-past-tabs
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            pastLabel="Past sleep"
             [class.invisible]="mode() !== 'sleep'"
             [class.hidden!]="isSheetFull() && mode() !== 'sleep'"
             [inert]="mode() !== 'sleep'"
-            (saved)="closed.emit()"
-          />
+          >
+            <app-sleep-form timer class="flex grow flex-col" />
+            <app-past-sleep-form past class="flex grow flex-col" (saved)="closed.emit()" />
+          </app-timer-or-past-tabs>
           <app-note-form
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
             [class.invisible]="mode() !== 'note'"

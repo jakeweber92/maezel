@@ -368,7 +368,7 @@ outside. It stays open when a save fails (the error shows in the toast).
   baby is their own entry with their `diaper_changes` row, all in one transaction.
 
 ### Breast: Timer (`add-sheet/breast-timer-form/`) and Past feed (`add-sheet/past-feed-form/`)
-- The Breast tab has two tabs of its own (`breast-tab/`): **Timer**, the live stopwatches
+- The Breast tab has two tabs of its own (`timer-or-past-tabs/`): **Timer**, the live stopwatches
   described here, and **Past feed** (below), for a feed that already happened. Timer shows first.
 - One independent stopwatch per child, plus a "Start Both / Pause Both" shortcut.
 - **State lives in the database, not the phone:**
@@ -457,7 +457,7 @@ outside. It stays open when a save fails (the error shows in the toast).
   its stopwatches go back to Start (the saved entries show in the timeline).
 
 ### Sleep: Timer (`add-sheet/sleep-form/`) and Past sleep (`add-sheet/past-sleep-form/`)
-- The Sleep tab has two tabs of its own (`sleep-tab/`): **Timer**, for a sleep going now, and
+- The Sleep tab has two tabs of its own (`timer-or-past-tabs/`): **Timer**, for a sleep going now, and
   **Past sleep** (below), for one that already happened. Timer shows first.
 - A sleep is a timeline entry (`happened_at` = fell asleep) with a `sleeps` row (`ended_at` = woke
   up, null while asleep).
@@ -631,7 +631,7 @@ src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ion
   join/            where an invite link lands
   home/            home page + one folder per section (running-banner, baby-cards, ...) + LastSeenService
   profile/         the Profile modal + its pages (profile-page, household-page, change-password-page) and sections (appearance-setting, baby-card-settings, household-invite)
-  add-sheet/       the Add sheet + one folder per form (bottle-form, breast-timer-form, past-feed-form, ...) and the Breast and Sleep tabs (breast-tab, sleep-tab)
+  add-sheet/       the Add sheet + one folder per form (bottle-form, breast-timer-form, past-feed-form, ...) and the Breast and Sleep tabs' own Timer | Past tabs (timer-or-past-tabs)
 ```
 
 - **A file one screen uses lives in that screen's folder** (`LastSeenService` in `home/`). What several screens use goes in `core/`, `database/` or `shared/`.

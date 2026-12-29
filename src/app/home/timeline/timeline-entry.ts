@@ -31,9 +31,9 @@ import {
 
 /**
  * One timeline entry, as an Ionic list item. The entry is the frame every kind shares: its time,
- * a dot on the timeline's rail, the gap above it (an hour or more), tap to edit and swipe-to-Delete. The text
- * is a row per baby (BabyLines), or for a note, NoteEntryBody. With sleep lanes on, each baby's
- * lane sits between the time and the rail.
+ * a dot on the timeline's rail, the gap above it (an hour or more), tap to edit and swipe-to-Delete.
+ * The text is a row per baby (BabyLines), or for a note, NoteEntryBody. With sleep lanes on, each
+ * baby's lane sits between the time and the rail.
  */
 @Component({
   selector: 'app-timeline-entry',

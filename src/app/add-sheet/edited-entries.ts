@@ -1,5 +1,12 @@
 import { toDateTimeValue } from '../core/time';
 import { ChildRow, TimelineEntryRow } from '../database/database-rows';
+import { SheetContent } from './add-sheet.model';
+
+/** The timeline line's entries being edited; none when adding. */
+export function getEditedEntryIds(content: SheetContent): string[] {
+  if (content.view === 'edit') return content.entryIds;
+  return [];
+}
 
 /** The babies the edited entries are for, in household order. */
 export function getEditedChildren(

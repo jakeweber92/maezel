@@ -8,7 +8,10 @@ export interface SleepFormModel {
   children: SleepEntryModel[];
 }
 
-/** One baby's own times (Fell asleep while awake, Woke up while asleep), or null while they follow the shared ones. */
+/**
+ * One baby's own times (Fell asleep while awake, Woke up while asleep), or null while they follow
+ * the shared ones.
+ */
 export interface SleepEntryModel {
   childId: string;
   fellAsleepAt: string | null;

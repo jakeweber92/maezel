@@ -28,10 +28,10 @@ import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
 import { ChildColors, getChildColorsInHousehold, getSaveLabel } from '../../core/child-display';
 import { HouseholdService } from '../../core/household.service';
-import { EditedSleep } from '../../core/models';
+import { EditedSleep, TimeSpan } from '../../core/models';
 import { SleepService } from '../../core/sleep.service';
 import { TimelineService } from '../../core/timeline.service';
-import { toMinute } from '../../core/time';
+import { isOverlapping, toMinute } from '../../core/time';
 import { ChildRow, SleepEntryRow, TimelineEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -39,7 +39,7 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { applyIncludedBabyRules } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren, getEntryForChild } from '../edited-entries';
+import { getEditedChildren, getEntryForChild, getEditedEntryIds } from '../edited-entries';
 import { PastSleepChildCard } from './past-sleep-child-card';
 import {
   createEditedPastSleepModel,
@@ -80,11 +80,9 @@ export class PastSleepForm {
 
   private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The sleeps being edited (none when adding), as loaded now. */
-  private readonly editedSleeps: Signal<TimelineEntryRow[]> = computed(() => {
-    const content: SheetContent = this.content();
-    if (content.view !== 'edit') return [];
-    return this.timelineService.getFinishedEntries(content.entryIds);
-  });
+  private readonly editedSleeps: Signal<TimelineEntryRow[]> = computed(() =>
+    this.timelineService.getFinishedEntries(getEditedEntryIds(this.content())),
+  );
   // Taken once when the form opens (the Add button is disabled until data has loaded).
   protected readonly children: Signal<ChildRow[]> = computed(() =>
     untracked(() => this.getChildren()),
@@ -168,8 +166,13 @@ export class PastSleepForm {
     const endMs: number = Date.parse(wokeUpAt);
     const isWokeUpTooSoon: boolean =
       hasFellAsleep && hasWokeUp && toMinute(endMs) <= toMinute(startMs);
-    const isOverlapping: boolean =
-      hasFellAsleep && hasWokeUp && this.isOverlappingOtherSleep(entry.childId, startMs, endMs);
+    const sleepSpan: TimeSpan = { startMs, endMs };
+    const isOverlappingOtherSleep: boolean =
+      hasFellAsleep &&
+      hasWokeUp &&
+      this.getOtherSleepSpans(entry.childId).some((otherSleepSpan: TimeSpan) =>
+        isOverlapping(sleepSpan, otherSleepSpan),
+      );
 
     if (entry.isIncluded && !hasFellAsleep) {
       return { kind: 'noFellAsleep', message: 'Pick when they fell asleep' };
@@ -180,30 +183,31 @@ export class PastSleepForm {
     if (entry.isIncluded && isWokeUpTooSoon) {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
     }
-    if (entry.isIncluded && isOverlapping) {
+    if (entry.isIncluded && isOverlappingOtherSleep) {
       return { kind: 'overlapsSleep', message: 'Overlaps an existing sleep' };
     }
     return null;
   }
 
-  /** Whether these times overlap the baby's sleep going or their last finished one. */
-  private isOverlappingOtherSleep(childId: string, startMs: number, endMs: number): boolean {
-    const editedSleepId: string | null = this.getEditedSleep(childId)?.id ?? null;
+  /** The baby's sleep going and their last finished sleep, unless it's the one being edited. */
+  private getOtherSleepSpans(childId: string): TimeSpan[] {
     const runningSleep: SleepEntryRow | null = this.sleepService.getRunningSleepForChild(childId);
     const lastFinishedSleep: SleepEntryRow | null =
       this.sleepService.getLastFinishedSleepForChild(childId);
     const lastSleepEndedAt: string | null = lastFinishedSleep?.sleeps.ended_at ?? null;
     const isLastSleepEdited: boolean =
-      lastFinishedSleep !== null && lastFinishedSleep.id === editedSleepId;
-    const isOverlappingRunningSleep: boolean =
-      runningSleep !== null && endMs > Date.parse(runningSleep.happened_at);
-    const isOverlappingLastSleep: boolean =
-      lastFinishedSleep !== null &&
-      lastSleepEndedAt !== null &&
-      !isLastSleepEdited &&
-      startMs < Date.parse(lastSleepEndedAt) &&
-      endMs > Date.parse(lastFinishedSleep.happened_at);
-    return isOverlappingRunningSleep || isOverlappingLastSleep;
+      lastFinishedSleep !== null && this.getEditedSleep(childId)?.id === lastFinishedSleep.id;
+    const otherSleepSpans: TimeSpan[] = [];
+    if (runningSleep) {
+      otherSleepSpans.push({ startMs: Date.parse(runningSleep.happened_at), endMs: Infinity });
+    }
+    if (lastFinishedSleep && lastSleepEndedAt !== null && !isLastSleepEdited) {
+      otherSleepSpans.push({
+        startMs: Date.parse(lastFinishedSleep.happened_at),
+        endMs: Date.parse(lastSleepEndedAt),
+      });
+    }
+    return otherSleepSpans;
   }
 
   private async save(): Promise<void> {

@@ -16,12 +16,13 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subscriber, switchMap } from 'rxjs';
 import { BottleForm } from './bottle-form/bottle-form';
-import { BreastTab } from './breast-tab/breast-tab';
+import { BreastTimerForm } from './breast-timer-form/breast-timer-form';
 import { DiaperForm } from './diaper-form/diaper-form';
 import { NoteForm } from './note-form/note-form';
 import { PastFeedForm } from './past-feed-form/past-feed-form';
 import { PastSleepForm } from './past-sleep-form/past-sleep-form';
-import { SleepTab } from './sleep-tab/sleep-tab';
+import { SleepForm } from './sleep-form/sleep-form';
+import { TimerOrPastTabs } from './timer-or-past-tabs/timer-or-past-tabs';
 import { Tab, TabSwitcher } from '../shared/controls/tab-switcher';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -52,18 +53,19 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
  * tallest tab, so switching tabs doesn't change its height; each tab keeps what was entered until
  * the sheet closes. Once a tab is too tall for the screen (e.g. four babies), the sheet is full
  * height and each tab scrolls only as far as its own content.
- * Opened on a timeline line or a running banner, it shows just that form, to edit, under a title.
+ * Opened on a timeline line, it shows just that line's form, to edit, under a title.
  */
 @Component({
   selector: 'app-add-sheet',
   imports: [
     BottleForm,
-    BreastTab,
+    BreastTimerForm,
     DiaperForm,
     NoteForm,
     PastFeedForm,
     PastSleepForm,
-    SleepTab,
+    SleepForm,
+    TimerOrPastTabs,
     TabSwitcher,
     IonButton,
     IonButtons,

@@ -23,12 +23,6 @@ export interface PastFeedEntryModel {
   minutes: number | null;
 }
 
-/** When a feed started and ended, in milliseconds; a feed going never ends. */
-export interface FeedTimes {
-  startMs: number;
-  endMs: number;
-}
-
 /** A new past feed: nothing picked; an only child is included, with several each starts off. */
 export function createNewPastFeedModel(children: ChildRow[]): PastFeedFormModel {
   return {

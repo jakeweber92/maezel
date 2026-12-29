@@ -120,7 +120,7 @@ export function getChildColorName(child: ChildRow, index: number): ChildColorNam
   return OLD_CHILD_COLOR_NAMES[color] ?? CHILD_COLOR_NAMES[index % CHILD_COLOR_NAMES.length];
 }
 
-/** getChildColors, for a baby shown apart from the others (e.g. only Baby B, editing their entry). */
+/** getChildColors, for a baby shown apart from the others (e.g. only Baby B, when editing). */
 export function getChildColorsInHousehold(
   child: ChildRow,
   householdChildren: ChildRow[],

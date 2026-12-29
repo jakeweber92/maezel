@@ -31,10 +31,11 @@ import { BreastfeedService, getMaxBreastfeedMinutes } from '../../core/breastfee
 import { ChildColors, getChildColorsInHousehold, getSaveLabel } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
-import { EditedBreastfeed, UnsavedBreastfeed } from '../../core/models';
+import { EditedBreastfeed, TimeSpan, UnsavedBreastfeed } from '../../core/models';
 import { TimelineService } from '../../core/timeline.service';
 import { ChildRow, RunningBreastfeedRow, TimelineEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
+import { isOverlapping } from '../../core/time';
 import { getChildAmount } from '../../shared/controls/child-amount-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { AmountPicker } from '../../shared/controls/amount-picker';
@@ -42,20 +43,14 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { applyIncludedBabyRules } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren, getEntryForChild } from '../edited-entries';
+import { getEditedChildren, getEntryForChild, getEditedEntryIds } from '../edited-entries';
 import { PastFeedChildCard } from './past-feed-child-card';
 import {
   createEditedPastFeedModel,
   createNewPastFeedModel,
-  FeedTimes,
   PastFeedEntryModel,
   PastFeedFormModel,
 } from './past-feed-form.model';
-
-/** Whether two feeds share any time. */
-function isOverlappingFeed(feedTimes: FeedTimes, otherFeedTimes: FeedTimes): boolean {
-  return feedTimes.startMs < otherFeedTimes.endMs && otherFeedTimes.startMs < feedTimes.endMs;
-}
 
 /**
  * Past feed: a breastfeed that already happened, for every baby side by side, with one shared
@@ -91,11 +86,9 @@ export class PastFeedForm {
 
   private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The feeds being edited (none when adding), as loaded now. */
-  private readonly editedBreastfeeds: Signal<TimelineEntryRow[]> = computed(() => {
-    const content: SheetContent = this.content();
-    if (content.view !== 'edit') return [];
-    return this.timelineService.getFinishedEntries(content.entryIds);
-  });
+  private readonly editedBreastfeeds: Signal<TimelineEntryRow[]> = computed(() =>
+    this.timelineService.getFinishedEntries(getEditedEntryIds(this.content())),
+  );
   // Taken once when the form opens (the Add button is disabled until data has loaded).
   protected readonly children: Signal<ChildRow[]> = computed(() =>
     untracked(() => this.getChildren()),
@@ -195,11 +188,11 @@ export class PastFeedForm {
     const minutes: number = getChildAmount(entry.minutes, sharedMinutes);
     const hasStart: boolean = startedAt !== '';
     const startMs: number = Date.parse(startedAt);
-    const feedTimes: FeedTimes = { startMs, endMs: startMs + minutes * 60000 };
-    const isOverlapping: boolean =
+    const feedSpan: TimeSpan = { startMs, endMs: startMs + minutes * 60000 };
+    const isOverlappingOtherFeed: boolean =
       hasStart &&
-      this.getOtherFeedTimes(entry.childId).some((otherFeedTimes: FeedTimes) =>
-        isOverlappingFeed(feedTimes, otherFeedTimes),
+      this.getOtherFeedSpans(entry.childId).some((otherFeedSpan: TimeSpan) =>
+        isOverlapping(feedSpan, otherFeedSpan),
       );
 
     if (entry.isIncluded && !hasStart) {
@@ -208,31 +201,31 @@ export class PastFeedForm {
     if (entry.isIncluded && minutes === 0) {
       return { kind: 'noMinutes', message: 'Pick how long' };
     }
-    if (entry.isIncluded && isOverlapping) {
+    if (entry.isIncluded && isOverlappingOtherFeed) {
       return { kind: 'overlapsFeed', message: 'Overlaps an existing feed' };
     }
     return null;
   }
 
   /** The baby's feed going and their last finished feed, unless it's the one being edited. */
-  private getOtherFeedTimes(childId: string): FeedTimes[] {
+  private getOtherFeedSpans(childId: string): TimeSpan[] {
     const runningBreastfeed: RunningBreastfeedRow | null =
       this.breastfeedService.getRunningBreastfeedForChild(childId);
     const lastFeed: TimelineEntryRow | null = this.timelineService.getLastFeedForChild(childId);
     const lastBreastfeedEndedAt: string | null = lastFeed?.breastfeeds?.ended_at ?? null;
     const isLastFeedEdited: boolean =
       lastFeed !== null && this.getEditedBreastfeed(childId)?.id === lastFeed.id;
-    const otherFeedTimes: FeedTimes[] = [];
+    const otherFeedSpans: TimeSpan[] = [];
     if (runningBreastfeed) {
-      otherFeedTimes.push({ startMs: Date.parse(runningBreastfeed.happened_at), endMs: Infinity });
+      otherFeedSpans.push({ startMs: Date.parse(runningBreastfeed.happened_at), endMs: Infinity });
     }
     if (lastFeed && lastBreastfeedEndedAt !== null && !isLastFeedEdited) {
-      otherFeedTimes.push({
+      otherFeedSpans.push({
         startMs: Date.parse(lastFeed.happened_at),
         endMs: Date.parse(lastBreastfeedEndedAt),
       });
     }
-    return otherFeedTimes;
+    return otherFeedSpans;
   }
 
   private async save(): Promise<void> {
