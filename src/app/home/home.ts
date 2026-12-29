@@ -152,30 +152,16 @@ export class Home implements OnInit, OnDestroy {
     this.accountSettingsService.clearError();
   }
 
-  protected openAddSheet(): void {
+  /** "+ Add", or a running banner (on its tab), or a sleep going on the timeline (the Sleep tab). */
+  protected openAddSheet(mode?: SheetMode): void {
+    if (mode) this.addSheetMode.set(mode);
     this.addSheetContent.set(ADD_CONTENT);
     this.isAddSheetOpen.set(true);
   }
 
-  /** A timeline line was tapped, or a running banner: the sheet opens on those entries. */
+  /** A timeline line was tapped: the sheet opens on its entries, to edit them. */
   protected openEditSheet(content: SheetContent): void {
     this.addSheetContent.set(content);
     this.isAddSheetOpen.set(true);
-  }
-
-  /** The Breastfeeding banner: the feeds going now. */
-  protected editRunningBreastfeeds(): void {
-    this.openEditSheet({ view: 'feeding' });
-  }
-
-  /** The Sleeping banner: every sleep going now. */
-  protected editRunningSleeps(): void {
-    this.openEditSheet({
-      view: 'edit',
-      kind: 'sleep',
-      entryIds: this.sleepService
-        .runningSleeps()
-        .map((runningSleep: SleepEntryRow) => runningSleep.id),
-    });
   }
 }

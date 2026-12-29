@@ -1,22 +1,15 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { childCard, includeBaby, openAddSheet } from './support/add-sheet';
 import { confirmInAlert } from './support/alerts';
-import {
-  deleteAddedBabies,
-  resetEntriesAndNames,
-  saveRunningSleep,
-  saveSleeps,
-} from './support/local-database';
+import { deleteAddedBabies, resetEntriesAndNames, saveSleeps } from './support/local-database';
 import { PARENT_A, signIn } from './support/parents';
 import { getProfile, openProfile } from './support/profile';
 import { moveStartBack, pickStopwatchMinutes, savedFeedLine } from './support/stopwatch';
 import {
   expectAsleepOnSheet,
-  expectSleepEndedOnSheet,
+  expectAwakeOnSheet,
   moveFellAsleepBack,
-  openRunningSleeps,
   saveButton,
-  saveNewSleeps,
 } from './support/sleep';
 import { pickAmount, pickDateTime } from './support/wheels';
 
@@ -204,23 +197,21 @@ test("four babies' diapers each get their own row", async ({ page }) => {
 test("four babies' breastfeeds each get their own row", async ({ page }) => {
   await addBabies(page, 2);
 
-  // Baby D fed earlier, logged on the Breast tab.
-  let sheet: Locator = await openAddSheet(page, 'Breast');
-  await pickStopwatchMinutes(childCard(sheet, 'Baby D'), 15);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(sheet).toBeHidden();
-
-  // Baby A and Baby C feed, Baby C pauses; Baby B doesn't feed.
-  sheet = await openAddSheet(page, 'Breast');
+  const sheet: Locator = await openAddSheet(page, 'Breast');
   const babyA: Locator = childCard(sheet, 'Baby A');
   const babyC: Locator = childCard(sheet, 'Baby C');
+  const babyD: Locator = childCard(sheet, 'Baby D');
+
+  // Baby A and Baby C feed, Baby C pauses; Baby D fed earlier; Baby B doesn't feed.
   await babyA.getByRole('button', { name: 'Start', exact: true }).click();
   await moveStartBack(babyA, 7);
   await babyC.getByRole('button', { name: 'Start', exact: true }).click();
   await moveStartBack(babyC, 12);
   await babyC.getByRole('button', { name: 'Pause' }).click();
   await expect(babyC.getByRole('button', { name: 'Resume' })).toBeVisible();
+  await pickStopwatchMinutes(babyD, 15);
   await sheet.getByRole('button', { name: 'Done & Save' }).click();
+  await confirmInAlert(page, 'Baby A still feeding', 'Finish All');
 
   await expect(sheet).toBeHidden();
   await expect(savedFeedLine(page, 'Baby A', 7)).toBeVisible();
@@ -262,7 +253,13 @@ test("four babies' sleeps each get their own row", async ({ page }) => {
   await addBabies(page, 2);
   const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
 
-  await saveNewSleeps(await openAddSheet(page, 'Sleep'), names);
+  const sheet: Locator = await openAddSheet(page, 'Sleep');
+  for (const name of names) {
+    await saveButton(childCard(sheet, name)).click();
+    await expectAsleepOnSheet(childCard(sheet, name));
+  }
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
 
   for (const name of names) {
     await expect(page.getByText(`${name}: Fell asleep`, { exact: true })).toBeVisible();
@@ -270,80 +267,101 @@ test("four babies' sleeps each get their own row", async ({ page }) => {
   await expect(page.getByText(/^Asleep\b.*●$/)).toHaveCount(4);
 });
 
-test("Save with the times left at Now puts all four to sleep, one baby's Save ends only theirs, and Save All the rest", async ({
+test("Save All with the times left at Now puts all four to sleep and wakes them, and one baby's Save ends only theirs", async ({
   page,
 }) => {
-  // Five picks on the time wheels take longer than the usual 30 seconds.
+  // Six picks on the time wheels take longer than the usual 30 seconds.
   test.slow();
   await addBabies(page, 2);
   const names: string[] = ['Baby A', 'Baby B', 'Baby C', 'Baby D'];
 
-  await saveNewSleeps(await openAddSheet(page, 'Sleep'), names);
-  const sheet: Locator = await openRunningSleeps(page);
+  const sheet: Locator = await openAddSheet(page, 'Sleep');
+  await sheet.getByRole('button', { name: 'Save All' }).click();
   for (const name of names) {
     await expectAsleepOnSheet(childCard(sheet, name));
     await moveFellAsleepBack(childCard(sheet, name), 5);
   }
 
+  // Baby B woke up 3 minutes ago, so their next sleep can start 2 minutes ago without overlapping.
   await pickDateTime(
     childCard(sheet, 'Baby B').getByRole('button', { name: 'Woke up at' }),
     new Date(Date.now() - 3 * 60_000),
   );
   await saveButton(childCard(sheet, 'Baby B')).click();
-  await expectSleepEndedOnSheet(childCard(sheet, 'Baby B'));
+  await expectAwakeOnSheet(childCard(sheet, 'Baby B'));
   for (const name of ['Baby A', 'Baby C', 'Baby D']) {
     await expectAsleepOnSheet(childCard(sheet, name));
   }
 
+  await saveButton(childCard(sheet, 'Baby B')).click();
+  await expectAsleepOnSheet(childCard(sheet, 'Baby B'));
+  await moveFellAsleepBack(childCard(sheet, 'Baby B'), 2);
   await sheet.getByRole('button', { name: 'Save All' }).click();
-  await expect(sheet).toBeHidden();
   for (const name of names) {
-    await expect(page.getByText(new RegExp(`^${name}: Woke up`))).toBeVisible();
+    await expectAwakeOnSheet(childCard(sheet, name));
   }
-  await expect(page.getByRole('button', { name: /Sleeping/ })).toHaveCount(0);
 });
 
-test('with two asleep, the Sleep tab starts the other two at their shared time', async ({
+test('with two asleep and two awake, Save All wakes the asleep pair now and starts the awake pair at their shared time', async ({
   page,
 }) => {
+  test.slow();
   await addBabies(page, 2);
-  await saveRunningSleep(1, 1);
-  await saveRunningSleep(2, 1);
-  await page.reload();
-
   const sheet: Locator = await openAddSheet(page, 'Sleep');
+  for (const name of ['Baby A', 'Baby B']) {
+    await saveButton(childCard(sheet, name)).click();
+    await expectAsleepOnSheet(childCard(sheet, name));
+    await moveFellAsleepBack(childCard(sheet, name), 5);
+  }
+
   // The shared row's Fell asleep is the first on the sheet, above the cards.
   await pickDateTime(
     sheet.getByRole('button', { name: 'Fell asleep at' }).first(),
     new Date(Date.now() - 10 * 60_000),
   );
-  await saveNewSleeps(sheet, ['Baby C', 'Baby D']);
+  // Baby A and Baby B's Woke up shows Now, so Save All ends their sleeps too.
+  await sheet.getByRole('button', { name: 'Save All' }).click();
+  for (const name of ['Baby A', 'Baby B']) {
+    await expectAwakeOnSheet(childCard(sheet, name));
+  }
+  for (const name of ['Baby C', 'Baby D']) {
+    await expectAsleepOnSheet(childCard(sheet, name));
+  }
+  await sheet.getByRole('button', { name: 'Close' }).click();
 
   await expect(page.getByText(/^Asleep\s*(9|10|11)m\s*●$/)).toHaveCount(2);
-  await expect(page.getByText(/^Asleep\s*1h\b.*●$/)).toHaveCount(2);
+  await expect(page.getByText(/^Baby A: Woke up/)).toBeVisible();
+  await expect(page.getByText(/^Baby B: Woke up/)).toBeVisible();
 });
 
-test("with three babies, the banner's shared Woke up ends both sleeps going", async ({ page }) => {
+test('with three babies, Save All ends two sleeps at the shared Woke up and puts the awake one to sleep now', async ({
+  page,
+}) => {
   await addBabies(page, 1);
-  await saveRunningSleep(1, 1);
-  await saveRunningSleep(2, 1);
-  await page.reload();
-
-  const sheet: Locator = await openRunningSleeps(page);
-  // Only the babies asleep: Baby C's sleep isn't going.
-  await expect(childCard(sheet, 'Baby C')).toHaveCount(0);
+  const sheet: Locator = await openAddSheet(page, 'Sleep');
+  for (const name of ['Baby A', 'Baby B']) {
+    await saveButton(childCard(sheet, name)).click();
+    await expectAsleepOnSheet(childCard(sheet, name));
+    await moveFellAsleepBack(childCard(sheet, name), 5);
+  }
+  // Baby C is the only one awake: their own card starts them, so there's no shared Fell asleep.
+  await expect(sheet.getByRole('button', { name: 'Fell asleep at' })).toHaveCount(3);
 
   // The shared row's Woke up is the first on the sheet, above the cards.
   await pickDateTime(
     sheet.getByRole('button', { name: 'Woke up at' }).first(),
     new Date(Date.now() - 2 * 60_000),
   );
-  await sheet.getByRole('button', { name: 'Save Both' }).click();
-  await expect(sheet).toBeHidden();
+  await sheet.getByRole('button', { name: 'Save All' }).click();
+  for (const name of ['Baby A', 'Baby B']) {
+    await expectAwakeOnSheet(childCard(sheet, name));
+  }
+  await expectAsleepOnSheet(childCard(sheet, 'Baby C'));
+  await sheet.getByRole('button', { name: 'Close' }).click();
 
   await expect(page.getByText(/^Baby A: Woke up/)).toBeVisible();
   await expect(page.getByText(/^Baby B: Woke up/)).toBeVisible();
-  await expect(page.getByText(/^Baby C:/)).toHaveCount(0);
+  await expect(page.getByText('Baby C: Fell asleep', { exact: true })).toBeVisible();
 });
 
 test('a gap all four babies slept through says so', async ({ page }) => {

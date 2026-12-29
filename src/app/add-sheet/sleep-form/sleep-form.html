@@ -26,32 +26,27 @@
     </ion-list>
   }
 
-  <app-child-card-grid [count]="shownChildren().length">
+  <app-child-card-grid [count]="children.length">
     @for (entry of sleepForm.children; track $index; let index = $index) {
-      @if (isCardShown(children()[index].id)) {
-        <app-sleep-child-card
-          [child]="children()[index]"
-          [colors]="getChildColors(children()[index])"
-          [entry]="entry"
-          [runningSleep]="getRunningSleep(children()[index].id)"
-          [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
-          [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
-          [hasIncludeSwitch]="hasIncludeSwitch()"
-          [hasSaveButton]="hasCardSaveButtons()"
-          (savePressed)="saveSleep(entry)"
-          (removed)="removeSleep(children()[index])"
-        />
-      }
+      <app-sleep-child-card
+        [child]="children[index]"
+        [colors]="getChildColors(children[index], index)"
+        [entry]="entry"
+        [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
+        [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
+        (savePressed)="saveSleep(entry)"
+        (removed)="removeSleep(children[index])"
+      />
     } @empty {
       <ion-item lines="none"
         ><ion-label color="medium">No children set up yet.</ion-label></ion-item
       >
     }
   </app-child-card-grid>
-  @if (isSaveBarShown()) {
+  @if (hasSeveralBabies) {
     <div class="grow"></div>
     <app-save-bar
-      [label]="saveAllLabel()"
+      [label]="saveAllLabel"
       [disabled]="isSaveAllDisabled()"
       [message]="saveBlockedMessage()"
     />

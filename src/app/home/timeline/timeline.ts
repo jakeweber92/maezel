@@ -84,6 +84,8 @@ export class Timeline {
 
   /** An entry was tapped: the sheet opens on every entry on its line. */
   readonly editRequested: OutputEmitterRef<SheetContent> = output<SheetContent>();
+  /** A sleep still going was tapped: the Sleep tab's timer is where it's ended or fixed. */
+  readonly sleepTimerRequested: OutputEmitterRef<void> = output<void>();
 
   /** Which baby's entries show: a child's id, or allBabiesTabId for everyone's. Not saved. */
   protected readonly shownBabyTabId: WritableSignal<string> = signal<string>(allBabiesTabId);
@@ -157,6 +159,13 @@ export class Timeline {
   }
 
   protected editEntry(row: TimelineRow): void {
+    const isSleepGoing: boolean =
+      row.kind === 'sleep' &&
+      row.babies.some((baby: SleepTimelineBaby) => baby.wokeUpAtMs === null);
+    if (isSleepGoing) {
+      this.sleepTimerRequested.emit();
+      return;
+    }
     this.editRequested.emit({ view: 'edit', kind: row.kind, entryIds: getEntryIds(row) });
   }
 

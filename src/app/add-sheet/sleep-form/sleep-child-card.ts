@@ -15,14 +15,14 @@ import { IonCardContent } from '@ionic/angular/ion-card-content';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
-import { IonToggle } from '@ionic/angular/ion-toggle';
 import { closeOutline } from 'ionicons/icons';
 import { ChildColors } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { SleepService } from '../../core/sleep.service';
-import { formatTimeSince } from '../../core/time';
+import { formatTimeSince, toDateTimeValue } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
 import { ChildDateTimePicker, getChildTime } from '../../shared/controls/child-date-time-picker';
+import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
@@ -41,15 +41,15 @@ export function getWokeUpTime(
 }
 
 /**
- * A time left empty shows as Now, and every time waits for Save. Adding several babies, each
- * starts off, and is turned on with their switch or by changing a time. Without a running sleep:
- * Woke up shows once Fell asleep is picked, and empty leaves the sleep running. With one: Save
- * ends the sleep at Woke up.
+ * A time left empty shows as Now. Awake: Woke up shows once Fell asleep is picked, and empty
+ * leaves the sleep running. Save starts a sleep at Fell asleep, or saves a finished one with both
+ * times. Asleep: a new Fell asleep time is saved right away; Save ends the sleep at Woke up.
  */
 @Component({
   selector: 'app-sleep-child-card',
   imports: [
     ChildDateTimePicker,
+    DateTimePicker,
     FormField,
     IonButton,
     IonCard,
@@ -57,7 +57,6 @@ export function getWokeUpTime(
     IonIcon,
     IonItem,
     IonLabel,
-    IonToggle,
   ],
   templateUrl: './sleep-child-card.html',
   host: { class: 'contents' },
@@ -71,19 +70,30 @@ export class SleepChildCard {
   /** This child's fields in the parent's Signal Form. */
   readonly entry: InputSignal<FieldTree<SleepEntryModel>> =
     input.required<FieldTree<SleepEntryModel>>();
-  /** The sleep going on this card: none when adding a new one. */
-  readonly runningSleep: InputSignal<SleepEntryRow | null> = input.required<SleepEntryRow | null>();
   readonly sharedFellAsleepAt: InputSignal<string> = input.required<string>();
   readonly sharedWokeUpAt: InputSignal<string> = input.required<string>();
-  /** Adding several babies: a switch to include them (the form's one Save saves those). */
-  readonly hasIncludeSwitch: InputSignal<boolean> = input(false);
-  /** Off when adding: the form's one Save saves every baby included. */
-  readonly hasSaveButton: InputSignal<boolean> = input(true);
   readonly savePressed: OutputEmitterRef<void> = output<void>();
   readonly removed: OutputEmitterRef<void> = output<void>();
 
   protected readonly removeIcon: string = closeOutline;
 
+  protected readonly runningSleep: Signal<SleepEntryRow | null> = computed(() =>
+    this.sleepService.getRunningSleepForChild(this.child().id),
+  );
+  protected readonly fellAsleepValue: Signal<string> = computed(() => {
+    const runningSleep: SleepEntryRow | null = this.runningSleep();
+    return runningSleep ? toDateTimeValue(new Date(runningSleep.happened_at)) : '';
+  });
+  /** A running sleep can't be moved to before the baby's last sleep ended. */
+  protected readonly earliestFellAsleep: Signal<string | undefined> = computed(() => {
+    const lastFinishedSleep: SleepEntryRow | null = this.sleepService.getLastFinishedSleepForChild(
+      this.child().id,
+    );
+    if (lastFinishedSleep?.sleeps.ended_at) {
+      return toDateTimeValue(new Date(lastFinishedSleep.sleeps.ended_at));
+    }
+    return undefined;
+  });
   private readonly fellAsleepTime: Signal<string> = computed(() =>
     getChildTime(this.entry().fellAsleepAt().value(), this.sharedFellAsleepAt()),
   );
@@ -115,13 +125,16 @@ export class SleepChildCard {
     const fellAsleepTime: string = this.fellAsleepTime();
     const wokeUpTime: string = this.wokeUpTime();
     const hasWokeUpTime: boolean = wokeUpTime !== '';
-    const hasBothTimes: boolean = fellAsleepTime !== '' && hasWokeUpTime;
-    if (hasBothTimes) return formatTimeSince(fellAsleepTime, Date.parse(wokeUpTime));
-    if (runningSleep) return formatTimeSince(fellAsleepTime, this.clock.nowMs());
+    const hasBothPickedTimes: boolean = fellAsleepTime !== '' && hasWokeUpTime;
+    if (runningSleep && hasWokeUpTime) {
+      return formatTimeSince(runningSleep.happened_at, Date.parse(wokeUpTime));
+    }
+    if (runningSleep) return formatTimeSince(runningSleep.happened_at, this.clock.nowMs());
+    if (hasBothPickedTimes) return formatTimeSince(fellAsleepTime, Date.parse(wokeUpTime));
     return null;
   }
 
-  protected includeInSleep(): void {
-    this.entry().isIncluded().value.set(true);
+  protected async setFellAsleepAt(fellAsleepAt: string): Promise<void> {
+    await this.sleepService.setSleepStartTime(this.child().id, fellAsleepAt);
   }
 }

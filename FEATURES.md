@@ -51,10 +51,10 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Before Start, how long alone is saved as just finished | `e2e/breastfeed-timer.spec.ts`: with no start set, how long alone is saved as just finished |
 | Done & Save logs each baby's minutes | `e2e/breastfeed-timer.spec.ts`: Done & save logs the minutes for each baby who fed |
 | Each baby's breastfeed is their own entry, at their own start | `e2e/breastfeed-timer.spec.ts`: each baby's breastfeed is its own entry; a paused and resumed breastfeed is saved at the time it first started; `e2e/household-babies.spec.ts`: four babies' breastfeeds each get their own row |
-| The Breast tab adds a past feed while another baby's (or the same baby's) feed is going | `e2e/edit-entries.spec.ts`: the Breast tab adds a past feed while another is going, once its times are clear of it; `e2e/breastfeed-timer.spec.ts`: one baby's running timer doesn't touch the other baby's feed |
-| A feed can't overlap the baby's feed going or their last one ("Overlaps an existing feed"), so a baby already feeding can't Start on the Breast tab | `e2e/edit-entries.spec.ts`: the Breast tab won't start a second feed for a baby already feeding |
-| Start on the Breast tab goes on to the stopwatches, where every baby shows, so a second baby can start while the first feeds | `e2e/edit-entries.spec.ts`: Start on the Breast tab goes on to the feeds going, with every baby, as the banner shows them; `e2e/two-phones-breastfeed.spec.ts`: one parent starts a feed, the other joins in and saves it |
-| Take one baby out of a running breastfeed (the × on their card); the sheet stays open | `e2e/breastfeed-timer.spec.ts`: removing the only running baby's timer keeps the sheet open |
+| With a baby still feeding and another added after the fact, Done & Save asks: save the added baby and keep the timer going, finish everyone, or cancel | `e2e/breastfeed-timer.spec.ts`: with a baby still feeding, a baby added after the fact can be saved on their own; Cancel on the still feeding question saves nothing; one baby's running timer doesn't touch the other baby's feed |
+| A paused baby isn't still feeding: Done & Save saves everyone without asking | `e2e/breastfeed-timer.spec.ts`: a paused baby isn't still feeding, so Done & save saves everyone without asking |
+| One baby's running timer doesn't touch the other baby's feed (removing it, saving both) | `e2e/breastfeed-timer.spec.ts`: one baby's running timer doesn't touch the other baby's feed |
+| Take one baby out of a running breastfeed (the × on their card) | No end-to-end test yet |
 | Clear one baby's start or how long picked before Start (the × on their card shows as soon as either is picked) | `e2e/breastfeed-timer.spec.ts`: a baby's × shows once a start or how long is picked, and clears just that baby |
 | Discard a running breastfeed | `e2e/breastfeed-timer.spec.ts`: Discard throws the running breastfeed away |
 | A running breastfeed shows a banner that reopens the stopwatches | `e2e/breastfeed-timer.spec.ts`: a running breastfeed shows a banner that reopens the stopwatches |
@@ -86,35 +86,22 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 
 | Feature | Tests |
 |---|---|
-| The Sleep tab: each baby's card starts off, and is turned on with their switch or by changing a time; Save saves every baby included | `e2e/sleep.spec.ts`: Save with the times left at Now starts a sleep, then ends it; `e2e/edit-entries.spec.ts`: a past sleep can be added on the Sleep tab while the baby is asleep |
-| Times left empty mean now; picking Fell asleep starts the sleep then, on Save | `e2e/sleep.spec.ts`: picking a Fell asleep time waits for Save, which starts the sleep then |
-| A past sleep is saved in one go with both times; Woke up must be after Fell asleep | `e2e/sleep.spec.ts`: a past sleep is saved in one go with both times, and the baby stays awake; a past sleep that wakes up before it fell asleep is not saved |
-| A shared Fell asleep (and Woke up) time for every baby included | `e2e/sleep.spec.ts`: the shared Fell asleep time, with Save, starts both babies then; the shared Fell asleep and Woke up times, with Save, log a past sleep for both; `e2e/household-babies.spec.ts`: with two asleep, the Sleep tab starts the other two at their shared time |
-| A sleep can't overlap the baby's sleep going or their last one ("Overlaps an existing sleep") | `e2e/sleep.spec.ts`: a baby can't start sleeping before their last sleep ended; `e2e/edit-entries.spec.ts`: a past sleep can be added on the Sleep tab while the baby is asleep |
-| A Sleeping banner shows while a baby sleeps ("Baby B 1h 31m"), and tapping it edits the sleeps going: Woke up reads Now, so Save ends a sleep | `e2e/sleep.spec.ts`: a Sleeping banner shows while a baby sleeps, and opens their sleep to edit; `e2e/edit-entries.spec.ts`: the Sleeping banner edits the sleep going, and Save ends it now |
-| Ending a sleep now waits until it's a minute old, so no sleep is 0 minutes | `e2e/sleep.spec.ts`: ending a sleep now waits until it is a minute old, so no sleep is 0 minutes |
-| Each card's own Save, and Save Both / Save All for every card, when editing | `e2e/sleep.spec.ts`: Save with the times left at Now puts both to sleep, then Save Both wakes both; `e2e/household-babies.spec.ts`: Save with the times left at Now puts all four to sleep, one baby's Save ends only theirs, and Save All the rest; with three babies, the banner's shared Woke up ends both sleeps going |
-| A sleep going ends at a picked Woke up time, on Save | `e2e/sleep.spec.ts`: a running sleep ends at a picked Woke up time, and picking it alone ends nothing |
-| A sleep started by mistake is removed with its × | `e2e/sleep.spec.ts`: a sleep started by mistake is removed with its ×, after a confirm |
+| An awake baby's card on the Sleep tab has a Fell asleep time and "Start Sleep" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| Start Sleep starts the sleep now; picking a Fell asleep time starts it at that time | `e2e/sleep.spec.ts`: picking a Fell asleep time starts the sleep then |
+| While a baby is asleep, their card shows the time asleep, a Woke up time and "End Sleep", which ends it at the picked Woke up time or now | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
+| End Sleep is disabled in the minute the sleep started, so no sleep is 0 minutes | `e2e/sleep.spec.ts`: End Sleep waits until the sleep is a minute old, so no sleep is 0 minutes |
+| "Start Both" / "End Both" for twins, "Start All" / "End All" for 3 or 4 babies | `e2e/sleep.spec.ts`: Start Both, then End Both, updates both babies; `e2e/household-babies.spec.ts`: Start All and End All control all four, and one baby's End Sleep ends only theirs |
+| Log a past sleep: pick Fell asleep (it starts), pick Woke up, End Sleep; picking Woke up alone ends nothing, and it must be after Fell asleep | `e2e/sleep.spec.ts`: a past sleep is logged with both times, and picking Woke up alone ends nothing |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
-| A sleep shows in the timeline as "Fell asleep" and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Save with the times left at Now starts a sleep, then ends it |
+| A sleep shows in the timeline as "Fell asleep" and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Start Sleep, then End Sleep, shows on the card and the timeline |
 | In the minute a baby wakes up, anything else logged shows above (after) the Woke up line; in the minute they fall asleep, below (before) the Fell asleep line | `e2e/sleep.spec.ts`: a bottle logged at the minute a baby woke up shows above their Woke up line |
+| A Sleeping banner shows while a baby sleeps ("Baby B 1h 31m"), and tapping it opens the Sleep tab | `e2e/sleep.spec.ts`: a Sleeping banner shows while a baby sleeps, and opens the Sleep tab |
 | A wake-up counts as new in "Since you last checked" | No end-to-end test yet |
 | Sleep lanes: a thin column per baby beside the rail, filled while they were asleep | No end-to-end test yet |
 | A gap line says "· both asleep" when every baby was asleep across it | `e2e/sleep.spec.ts`: a gap both babies slept through says so |
 | Deleting either sleep line deletes the sleep | `e2e/sleep.spec.ts`: deleting either line of a sleep removes both |
-| A sleep started on one phone shows on the other | `e2e/sleep.spec.ts`: a sleep saved on one phone shows on the other |
+| A sleep started on one phone shows on the other | `e2e/sleep.spec.ts`: Start Sleep on one phone shows on the other |
 | A baby card line: "Asleep 40m ●" in the baby's color, "Awake 1h 5m", or "Sleep none" (Profile → Baby cards → Sleep) | `e2e/sleep.spec.ts`: turning off Sleep takes it off the cards, and it stays off |
-
-## Editing
-
-| Feature | Tests |
-|---|---|
-| Tap a timeline line to edit it: every baby on the line, with what was saved | `e2e/edit-entries.spec.ts`: tapping a bottle on the timeline edits it; tapping a diaper on the timeline edits it |
-| Edit a note's text and who it's for | `e2e/edit-entries.spec.ts`: tapping a note on the timeline edits its text and who it is for |
-| Edit a finished sleep's times | `e2e/edit-entries.spec.ts`: tapping a finished sleep on the timeline edits its times |
-| Edit how long a finished breastfeed was | `e2e/edit-entries.spec.ts`: tapping a finished breastfeed edits how long it was |
-| Resume a finished breastfeed: it starts again from where it ended | `e2e/edit-entries.spec.ts`: Resume starts a finished breastfeed again, from where it ended |
 
 ## Timeline and home screen
 

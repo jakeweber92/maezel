@@ -19,14 +19,14 @@
       <app-running-banner
         title="Breastfeeding"
         [lines]="breastfeedingLines()"
-        (opened)="editRunningBreastfeeds()"
+        (opened)="openAddSheet('breast')"
       />
     }
     @if (sleepingLines().length) {
       <app-running-banner
         title="Sleeping"
         [lines]="sleepingLines()"
-        (opened)="editRunningSleeps()"
+        (opened)="openAddSheet('sleep')"
       />
     }
 
@@ -34,7 +34,10 @@
       <p class="muted ion-padding-horizontal">Loading…</p>
     } @else {
       <app-baby-cards />
-      <app-timeline (editRequested)="openEditSheet($event)" />
+      <app-timeline
+        (editRequested)="openEditSheet($event)"
+        (sleepTimerRequested)="openAddSheet('sleep')"
+      />
     }
   </main>
 </ion-content>

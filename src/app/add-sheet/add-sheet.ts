@@ -16,11 +16,12 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subscriber, switchMap } from 'rxjs';
 import { BottleForm } from './bottle-form/bottle-form';
-import { BreastTimer } from './breast-timer/breast-timer';
-import { BreastfeedForm } from './breastfeed-form/breastfeed-form';
+import { BreastTab } from './breast-tab/breast-tab';
 import { DiaperForm } from './diaper-form/diaper-form';
 import { NoteForm } from './note-form/note-form';
-import { SleepForm } from './sleep-form/sleep-form';
+import { PastFeedForm } from './past-feed-form/past-feed-form';
+import { PastSleepForm } from './past-sleep-form/past-sleep-form';
+import { SleepTab } from './sleep-tab/sleep-tab';
 import { Tab, TabSwitcher } from '../shared/controls/tab-switcher';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -57,11 +58,12 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
   selector: 'app-add-sheet',
   imports: [
     BottleForm,
-    BreastTimer,
-    BreastfeedForm,
+    BreastTab,
     DiaperForm,
     NoteForm,
-    SleepForm,
+    PastFeedForm,
+    PastSleepForm,
+    SleepTab,
     TabSwitcher,
     IonButton,
     IonButtons,
@@ -91,7 +93,6 @@ export class AddSheet {
   protected readonly title: Signal<string> = computed(() => {
     const content: SheetContent = this.content();
     if (content.view === 'edit') return EDIT_TITLE[content.kind];
-    if (content.view === 'feeding') return EDIT_TITLE.breast;
     return '';
   });
 
@@ -124,11 +125,6 @@ export class AddSheet {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.setSheetHeightToTallestTab());
-  }
-
-  /** A Start on the Breast tab: the sheet goes on to the feeds going, with their stopwatches. */
-  protected showFeedsGoing(): void {
-    this.content.set({ view: 'feeding' });
   }
 
   /**

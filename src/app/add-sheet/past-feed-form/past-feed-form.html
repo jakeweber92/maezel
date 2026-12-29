@@ -1,0 +1,37 @@
+<form class="contents" [formRoot]="pastFeedForm">
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-label>Started</ion-label>
+      <app-date-time-picker
+        slot="end"
+        title="Started"
+        placeholder="Set time"
+        [formField]="pastFeedForm.sharedStartedAt"
+      />
+    </ion-item>
+  </ion-list>
+
+  <!-- Each baby's feed (each baby is saved as their own entry). -->
+  <app-child-card-grid [count]="children().length">
+    @for (entry of pastFeedForm.children; track $index; let index = $index) {
+      <app-past-feed-child-card
+        [child]="children()[index]"
+        [colors]="getChildColors(children()[index])"
+        [entry]="entry"
+        [sharedStartedAt]="pastFeedForm.sharedStartedAt().value()"
+        [hasIncludeSwitch]="hasIncludeSwitch()"
+      />
+    } @empty {
+      <ion-item lines="none"
+        ><ion-label color="medium">No children set up yet.</ion-label></ion-item
+      >
+    }
+  </app-child-card-grid>
+  <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
+  <div class="grow"></div>
+  <app-save-bar
+    label="Save"
+    [disabled]="pastFeedForm().invalid() || pastFeedForm().submitting()"
+    [message]="saveBlockedMessage()"
+  />
+</form>

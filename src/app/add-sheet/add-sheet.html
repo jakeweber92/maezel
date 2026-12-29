@@ -41,13 +41,12 @@
             [inert]="mode() !== 'bottle'"
             (saved)="closed.emit()"
           />
-          <app-breastfeed-form
+          <app-breast-tab
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
             [class.invisible]="mode() !== 'breast'"
             [class.hidden!]="isSheetFull() && mode() !== 'breast'"
             [inert]="mode() !== 'breast'"
             (saved)="closed.emit()"
-            (stopwatchStarted)="showFeedsGoing()"
           />
           <app-diaper-form
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
@@ -56,7 +55,7 @@
             [inert]="mode() !== 'diaper'"
             (saved)="closed.emit()"
           />
-          <app-sleep-form
+          <app-sleep-tab
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
             [class.invisible]="mode() !== 'sleep'"
             [class.hidden!]="isSheetFull() && mode() !== 'sleep'"
@@ -70,12 +69,6 @@
             [inert]="mode() !== 'note'"
             (saved)="closed.emit()"
           />
-        } @else if (shownContent.view === 'feeding') {
-          <app-breast-timer
-            class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
-            (saved)="closed.emit()"
-            (breastfeedDiscarded)="closed.emit()"
-          />
         } @else {
           @switch (shownContent.kind) {
             @case ('bottle') {
@@ -86,11 +79,10 @@
               />
             }
             @case ('breast') {
-              <app-breastfeed-form
+              <app-past-feed-form
                 class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
                 [content]="shownContent"
                 (saved)="closed.emit()"
-                (stopwatchStarted)="showFeedsGoing()"
               />
             }
             @case ('diaper') {
@@ -101,7 +93,7 @@
               />
             }
             @case ('sleep') {
-              <app-sleep-form
+              <app-past-sleep-form
                 class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
                 [content]="shownContent"
                 (saved)="closed.emit()"

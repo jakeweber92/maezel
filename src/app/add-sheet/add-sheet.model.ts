@@ -3,14 +3,11 @@ import { TimelineEntryKind } from '../core/models';
 /** Which tab of the add sheet is showing. */
 export type SheetMode = 'bottle' | 'breast' | 'diaper' | 'sleep' | 'note';
 
-/**
- * What the sheet shows: the tabs, to add something new; entries to edit, from a timeline line or
- * the Sleeping banner; or the feeds going now with every baby's stopwatch, from the Breastfeeding
- * banner or a Start on the Breast tab (so a second baby can start while the first feeds).
- */
+/** On the Breast and Sleep tabs: the live timer, or something that already happened. */
+export type TimerOrPast = 'timer' | 'past';
+
+/** What the sheet shows: the tabs, to add something new; or a timeline line's entries, to edit. */
 export type SheetContent =
-  | { view: 'add' }
-  | { view: 'edit'; kind: TimelineEntryKind; entryIds: string[] }
-  | { view: 'feeding' };
+  { view: 'add' } | { view: 'edit'; kind: TimelineEntryKind; entryIds: string[] };
 
 export const ADD_CONTENT: SheetContent = { view: 'add' };

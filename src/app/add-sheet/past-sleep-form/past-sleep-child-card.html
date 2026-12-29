@@ -1,0 +1,52 @@
+<!-- The group named after the baby is a plain div: ion-card moves an aria-label from its host
+     onto its own inner element, so the card itself can't carry the name. -->
+<div role="group" [attr.aria-label]="child().name" class="min-w-0">
+  <ion-card
+    class="border-t-4 border-child text-ink"
+    [style.--c]="colors().color"
+    [style.--c-soft]="colors().soft"
+    [style.--c-rgb]="colors().rgb"
+  >
+    <ion-item lines="none">
+      <ion-label>{{ child().name }}</ion-label>
+      @if (hasIncludeSwitch()) {
+        <ion-toggle
+          slot="end"
+          color="child"
+          [formField]="entry().isIncluded"
+          aria-label="Include in this sleep"
+        />
+      }
+    </ion-item>
+    <!-- Toggled off: the times fade but can still be changed, and changing one turns the baby on. -->
+    <ion-card-content class="ion-text-center" [class.opacity-35]="!entry().isIncluded().value()">
+      <p>
+        <span class="me-1">Fell asleep</span>
+        <app-child-date-time-picker
+          title="Fell asleep at"
+          placeholder="Set time"
+          [formField]="entry().fellAsleepAt"
+          [sharedValue]="sharedFellAsleepAt()"
+          (touch)="includeInSleep()"
+        />
+      </p>
+      <p>
+        <span class="me-1">Woke up</span>
+        <app-child-date-time-picker
+          title="Woke up at"
+          placeholder="Set time"
+          [formField]="entry().wokeUpAt"
+          [sharedValue]="sharedWokeUpAt()"
+          (touch)="includeInSleep()"
+        />
+      </p>
+      @if (entry()().errors()[0]?.message; as message) {
+        <p class="error">{{ message }}</p>
+      }
+      @if (sleepLengthText(); as sleepLengthText) {
+        <!-- text-4xl font-bold: the sleep's length is big, like the stopwatch's time. -->
+        <p class="my-4 text-4xl font-bold tabular-nums">{{ sleepLengthText }}</p>
+      }
+    </ion-card-content>
+  </ion-card>
+</div>

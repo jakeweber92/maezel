@@ -140,7 +140,7 @@ test('a feed can be logged after the fact: the start, then how long', async ({ p
   await pickStopwatchMinutes(babyA, 20);
   await expect(babyA.getByText('20:00', { exact: true })).toBeVisible();
   await expect(timeButton(babyA, 'Started')).toHaveText(showsTime(startedAt));
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
 
   await expect(sheet).toBeHidden();
   await expectTwentyMinuteFeedAt(page, startedAt);
@@ -155,7 +155,7 @@ test('a feed can be logged after the fact: how long, then the start', async ({ p
   // The start doesn't change how long, even 8 hours back.
   const startedAt = await setStartEightHoursAgo(babyA);
   await expect(babyA.getByText('20:00', { exact: true })).toBeVisible();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
 
   await expect(sheet).toBeHidden();
   await expectTwentyMinuteFeedAt(page, startedAt);
@@ -167,7 +167,7 @@ test('with no start set, how long alone is saved as just finished', async ({ pag
 
   await pickStopwatchMinutes(babyA, 20);
   await expect(babyA.getByText('20:00', { exact: true })).toBeVisible();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(savedFeedLine(page, 'Baby A', 20)).toBeVisible();
@@ -214,7 +214,7 @@ test('a second start before Start keeps how long', async ({ page }) => {
   const howLong = await babyA.getByText(STOPWATCH_TIME).textContent();
   const startedAt = await setStartEightHoursAgo(babyA);
   await expect(babyA.getByText(STOPWATCH_TIME)).toHaveText(howLong!);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
 
   await expect(sheet).toBeHidden();
   const entry = page.getByRole('group').filter({ has: savedFeedLine(page, 'Baby A', 5) });
@@ -388,34 +388,95 @@ test("each baby's breastfeed is its own entry", async ({ page }) => {
 });
 
 test("one baby's running timer doesn't touch the other baby's feed", async ({ page }) => {
-  // Baby A feeds now.
-  let sheet = await openAddSheet(page, 'Breast');
-  await childCard(sheet, 'Baby A').getByRole('button', { name: 'Start', exact: true }).click();
-  await moveStartBack(childCard(sheet, 'Baby A'), 10);
-  await sheet.getByRole('button', { name: 'Close' }).click();
-  await expect(sheet).toBeHidden();
-
-  // Meanwhile Baby B's feed from 8 hours ago is logged on the Breast tab.
-  sheet = await openAddSheet(page, 'Breast');
+  const sheet = await openAddSheet(page, 'Breast');
+  const babyA = childCard(sheet, 'Baby A');
   const babyB = childCard(sheet, 'Baby B');
+
+  // Baby A feeds now; Baby B's feed from 8 hours ago is logged at the same time.
+  await babyA.getByRole('button', { name: 'Start', exact: true }).click();
+  await moveStartBack(babyA, 10);
   const babyBStart = await setStartEightHoursAgo(babyB);
   await pickStopwatchMinutes(babyB, 15);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(sheet).toBeHidden();
 
   // Throwing Baby A's timer away leaves Baby B's feed as it was.
-  await page.getByRole('button', { name: /Breastfeeding/ }).click();
-  const babyA = childCard(sheet, 'Baby A');
   await babyA.getByRole('button', { name: "Remove Baby A's timer" }).click();
   await confirmInAlert(page, "Remove Baby A's timer?", 'Remove');
   await expect(babyA.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
-  await sheet.getByRole('button', { name: 'Close' }).click();
-  await expect(sheet).toBeHidden();
+  await expect(babyB.getByText('15:00', { exact: true })).toBeVisible();
+  await expect(timeButton(babyB, 'Started')).toHaveText(showsTime(babyBStart));
 
-  await expect(page.getByText(/^Baby A:/)).toHaveCount(0);
+  // Started again, Baby A is saved as their own entry, at their own start.
+  await babyA.getByRole('button', { name: 'Start', exact: true }).click();
+  const babyARestart = await moveStartBack(babyA, 10);
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
+  // Baby A is still feeding while Baby B was added after the fact, so it asks: finish both.
+  await confirmInAlert(page, 'Baby A still feeding', 'Finish Both');
+
+  await expect(sheet).toBeHidden();
+  await expect(
+    timelineEntry(page, savedFeedLine(page, 'Baby A', 10)).getByText(babyARestart, {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     timelineEntry(page, savedFeedLine(page, 'Baby B', 15)).getByText(babyBStart, { exact: true }),
   ).toBeVisible();
+});
+
+test('with a baby still feeding, a baby added after the fact can be saved on their own', async ({
+  page,
+}) => {
+  const sheet = await openAddSheet(page, 'Breast');
+  const babyA = childCard(sheet, 'Baby A');
+  const babyB = childCard(sheet, 'Baby B');
+
+  // Baby A is feeding now; Baby B fed 15 minutes earlier and wasn't logged.
+  await babyA.getByRole('button', { name: 'Start', exact: true }).click();
+  await pickStopwatchMinutes(babyB, 15);
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
+  await confirmInAlert(page, 'Baby A still feeding', 'Save Baby B');
+
+  // Baby B is saved, Baby A keeps going, and the sheet stays open.
+  await expect(savedFeedLine(page, 'Baby B', 15)).toBeVisible();
+  await expect(page.getByText(/^Baby A:/)).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(babyA.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(babyB.getByText('0:00', { exact: true })).toBeVisible();
+});
+
+test('Cancel on the still feeding question saves nothing', async ({ page }) => {
+  const sheet = await openAddSheet(page, 'Breast');
+  const babyA = childCard(sheet, 'Baby A');
+  const babyB = childCard(sheet, 'Baby B');
+
+  await babyA.getByRole('button', { name: 'Start', exact: true }).click();
+  await pickStopwatchMinutes(babyB, 15);
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
+  await confirmInAlert(page, 'Baby A still feeding', 'Cancel');
+
+  await expect(sheet).toBeVisible();
+  await expect(babyA.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(babyB.getByText('15:00', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Baby (A|B):/)).toHaveCount(0);
+});
+
+test("a paused baby isn't still feeding, so Done & save saves everyone without asking", async ({
+  page,
+}) => {
+  const sheet = await openAddSheet(page, 'Breast');
+  const babyA = childCard(sheet, 'Baby A');
+  const babyB = childCard(sheet, 'Baby B');
+
+  await babyA.getByRole('button', { name: 'Start', exact: true }).click();
+  await moveStartBack(babyA, 10);
+  await babyA.getByRole('button', { name: 'Pause' }).click();
+  await expect(babyA.getByRole('button', { name: 'Resume' })).toBeVisible();
+  await pickStopwatchMinutes(babyB, 15);
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
+
+  await expect(sheet).toBeHidden();
+  await expect(savedFeedLine(page, 'Baby A', 10)).toBeVisible();
+  await expect(savedFeedLine(page, 'Baby B', 15)).toBeVisible();
 });
 
 test('a shared Started time fills in how long on both cards, and Start Both counts on from there', async ({
@@ -452,7 +513,7 @@ test("a baby's own Started time wins over the shared one", async ({ page }) => {
   await expect(babyA.getByText('10:00', { exact: true })).toBeVisible();
   await expect(babyB.getByText('5:00', { exact: true })).toBeVisible();
 
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Done & Save' }).click();
   await expect(sheet).toBeHidden();
   await expect(savedFeedLine(page, 'Baby A', 10)).toBeVisible();
   await expect(savedFeedLine(page, 'Baby B', 5)).toBeVisible();

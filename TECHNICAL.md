@@ -367,15 +367,7 @@ outside. It stays open when a save fails (the error shows in the toast).
 - Save (`TimelineService.saveDiaperChanges`, the database's `save_diaper_changes`): each included
   baby is their own entry with their `diaper_changes` row, all in one transaction.
 
-### Breast: the form (`add-sheet/breastfeed-form/`) and the stopwatches (`add-sheet/breast-timer/`)
-- Two components, because one is a form and the other isn't:
-  - **`BreastfeedForm`**: the Breast tab (a new feed per baby) and editing a finished feed from the
-    timeline. A Signal Form like Bottle's: each baby's start and how long, a shared Started, one
-    validation section, then Save. Start (Resume on a finished feed) starts the stopwatch from what's
-    picked, and the sheet goes on to the stopwatches.
-  - **`BreastTimer`**: the feeds going, from the Breastfeeding banner or a Start. Live controls:
-    every tap is saved right away, so there's nothing typed to keep. Every baby shows; one not
-    feeding has Start, so a second baby can start while the first feeds.
+### Breast (`add-sheet/breast-timer-form/`): live stopwatches, also for logging after the fact
 - One independent stopwatch per child, plus a "Start Both / Pause Both" shortcut.
 - **State lives in the database, not the phone:**
   - Each baby's breastfeed is their own timeline entry: Start (`save_breastfeed`) creates it, with
@@ -395,12 +387,8 @@ outside. It stays open when a save fails (the error shows in the toast).
   `ended_at` isn't set) allows **at most one breastfeed going per baby**. `breastfeeds` repeats the
   entry's `child_id` for this (a two-column key keeps them the same). If both phones press Start
   for the same baby at once, the second `save_breastfeed` fails with Postgres error `23505` and
-  saves nothing; that phone shows "Baby A is already feeding" (`BreastfeedService.startStopwatch`).
-- **Overlaps are validation:** the form's schema won't let a feed overlap the baby's feed going or
-  their last finished one ("Overlaps an existing feed"). A card's feed is its start for how long
-  was picked, or, with nothing picked, from now on (as Start would run it), so a baby already
-  feeding can't Start on the Breast tab, but a past feed for them saves once its times are clear.
-  The card's Start and Start Both are off while its feed has a problem.
+  saves nothing; that phone's reload then shows the other phone's (`BreastfeedService.startStopwatch`),
+  so the baby is started either way.
 - Timestamps use the time of the **tap**, not the time the network call finishes.
 - **Fixing the time or the start.** Each is fixed on its own:
   - **The time window** is now − start. It's split into the time counted (the stopwatch) and the
@@ -413,21 +401,21 @@ outside. It stays open when a save fails (the error shows in the toast).
   - "Started" sits above the orb.
   - **Where it lives:** a started baby's stopwatch is their running breastfeed in
     `BreastfeedService` (the database's, live from either phone); the card shows (paused since, or
-    now) − start − paused seconds, worked out every second. The Breastfeed form
-    (`BreastfeedFormModel`) holds only what's typed on this phone and not saved yet: per baby, the
-    start and how long picked before Start.
+    now) − start − paused seconds, worked out every second. The Timer form
+    (`BreastTimerFormModel`) holds only what's typed on this phone and not saved yet: per baby, the
+    start and how long picked before Start. Start uses up the picks and clears them.
   - **Before Start** (never started), the start and how long are a draft in the form on this phone
     (gone when the sheet closes). Nothing is saved. A start picked while how long is still 0:00
     fills it in with the time since that start (e.g. a start 10 minutes ago reads 10:00);
     otherwise neither moves the other. The form's schema
     holds the rules: at most 120 minutes, and it can't end in the future
     (`getMaxBreastfeedMinutes`, also the How long wheel's end), and there has to be something to
-    save (minutes picked), which is what turns Save on. The row reads "Started Set time ▾" until a start is picked; the
+    save (a started stopwatch, or minutes picked), which is what turns Done & Save on. The row reads "Started Set time ▾" until a start is picked; the
     time reads the minutes picked, or 0:00.
     - Started goes back 7 days (the `DateTimePicker` default), up to now minus the minutes picked.
       How long goes up to 120, or the time since the picked start. The feed can't end after now.
-    - **Save** saves the draft straight as that baby's finished entry: from the start (or
-      now minus the minutes, with no start picked) for the minutes (`savePastBreastfeeds`).
+    - **Done & Save** saves the draft straight as that baby's finished entry: from the start (or
+      now minus the minutes, with no start picked) for the minutes (`saveUnsavedBreastfeed`).
       E.g. 20 minutes, then a start 8 hours ago (either order).
     - **Start** never jumps the time: it carries on from what's shown (the minutes picked, or
       0:00). A picked start is kept and the gap from it to now is saved as paused; with no start
@@ -442,8 +430,7 @@ outside. It stays open when a save fails (the error shows in the toast).
   - The paused time itself isn't shown: the card shows the time counted and the start.
   The end is never moved. Not the phone's time picker: on Android that's a big clock dialog.
 - **The × on a started card** throws that baby's running breastfeed away (e.g. Start tapped on the
-  wrong baby; `deleteBreastfeeds` deletes their entry). The other babies go on. On the Breast tab,
-  a card's × clears what's picked.
+  wrong baby; `deleteBreastfeedForChild` deletes their entry). The other babies go on.
 - **A stopwatch left running** is fixed in place: tap the time and pick how long.
 - **Limit: 120 minutes per baby** (`MAX_BREASTFEED_MINUTES` in `breastfeed.service.ts`). Longer is a
   mistake (a stopwatch left running, a start on the wrong day). Every wheel only offers values within
@@ -455,32 +442,34 @@ outside. It stays open when a save fails (the error shows in the toast).
   slowly breathes while the stopwatch runs. With four babies (two by two) there's no disc, just the
   time. There's no progress graphic: the numbers say how long. On a narrow card the "Started"
   caption is hidden (screen readers still hear it).
-- **Done & Save** on the stopwatches (`finishBreastfeeds`): saves every baby in one tap, each as their own entry
+- **Done & Save** (`saveFinishedBreastfeeds`): saves every baby in one tap, each as their own entry
   (`finishBreastfeed`, the database's `finish_breastfeed`): their feed ends (`ended_at` = when they
   were paused, or now if still running), and `created_by` = the parent who pressed
   it (the entry is logged by whoever saved it, not whoever started the stopwatch). A baby with under
   half a minute is thrown away instead.
 - **Discard** (under the cards): "Discard this feed?", then deletes every baby's running entry
-  (cascades their breastfeeds rows) and closes the sheet (`BreastTimer.breastfeedDiscarded`).
+  (cascades their breastfeeds rows) and closes the sheet (`BreastTimerForm.breastfeedDiscarded`).
 - **A baby's ×:** "Remove {name}'s timer?", then deletes just that baby's running entry. The sheet
   stays open.
 - **Two phones:** if the other phone saves or discards the feeds, an open sheet here stays open and
   its stopwatches go back to Start (the saved entries show in the timeline).
 
 ### Sleep (`add-sheet/sleep-form/`)
-- A sleep is a timeline entry (`happened_at` = fell asleep) with a `sleeps` row (`ended_at` = woke
-  up, null while asleep). Every time on the sheet waits for Save; a time left empty means now.
-- **The Sleep tab** (new sleeps): every baby, like Bottle and Diaper. With several babies each card
-  starts off and is turned on with its switch or by changing a time. Fell asleep "Now ▾"; once it's
-  picked, Woke up shows ("Still asleep ▾"). Save saves every baby included: a sleep going from Fell
-  asleep, or a finished one with both times (`SleepService.saveSleeps`, the database's
-  `save_sleeps`), and closes the sheet. A shared Fell asleep (and Woke up) row is above the cards.
-- **Editing** (a timeline line, or the Sleeping banner's sleeps going): those sleeps with their
-  times, each card with its own Save and Save Both for all (`setSleeps`). On a sleep going, Woke up
-  reads "Now", so Save ends it now. The × on a sleep going throws it away.
-- **Validation** (the schema, `getSleepError`): Woke up after Fell asleep (a later minute, so none
-  is 0 minutes; ending a sleep now waits for the next minute), and no overlap with the baby's sleep
-  going or their last finished one ("Overlaps an existing sleep").
+- One rule: starting a sleep saves right away; ending one takes a button. There's no Save bar on
+  this tab (the one tab without `SaveBar`): a start can always be fixed or deleted, an end can't
+  be undone.
+- An awake baby's card: Fell asleep "Set time ▾" and "Start Sleep". Start Sleep starts the sleep
+  now; picking a Fell asleep time (Done on the wheels) starts it at that time
+  (`SleepService.saveSleeps`, the database's `save_sleeps`).
+- An asleep baby's card (their running sleep in `SleepService`): Fell asleep (a new pick moves the
+  start right away, `setSleepStartTime`), Woke up "Set time ▾", the time asleep, and "End Sleep".
+  Picking Woke up only fills in the time (the form's one field, checked to be after Fell asleep);
+  End Sleep ends the sleep at it, or now (`setSleepsEndedAt` sets `sleeps.ended_at`). A sleep
+  ends in a later minute than it started, so none is 0 minutes: in the minute it started, End
+  Sleep is disabled ("End Sleep works once a minute has passed"), and End Both skips that baby.
+- A past nap is the same two steps: pick Fell asleep (it starts), pick Woke up, End Sleep.
+- "Start Both" / "End Both" ("Start All" / "End All" for 3 or 4): Start starts every awake baby now
+  (one `save_sleeps`, all or none); End ends each baby at their picked Woke up time, or now.
 - A partial unique index `sleeps_one_going_per_child` allows **at most one sleep going per baby**
   (`sleeps` repeats the entry's `child_id` for it, like `breastfeeds`). If both phones put the
   same baby to sleep at once, the second `save_sleeps` fails with `23505`, which is taken as done.
@@ -491,18 +480,6 @@ outside. It stays open when a save fails (the error shows in the toast).
   Stored by `save_notes`: a `timeline_entries` row with `kind='note'` per checked baby, or one
   with no `child_id`. On the timeline, the same note for several babies is one line (same minute,
   same text): "Baby A · Baby B", then the note.
-
-### Editing (tap a timeline line, or a running banner)
-- The sheet opens on what's tapped (`SheetContent` in `add-sheet.model.ts`): the tabs (`add`), a
-  timeline line's entries (`edit`, every baby on that line, the same grouping as its dot), or the
-  feeds going (`feeding`, the Breastfeeding banner). The Sleeping banner edits the sleeps going.
-- Each form takes the content as an input and fills itself in from the saved entries once, when it
-  opens (so a reload doesn't undo what's been changed). Save updates them (`setBottles`,
-  `setDiaperChanges`, `setNotes`, `setSleeps`, `setFinishedBreastfeeds`): plain updates, which the
-  household rules allow. A note whose babies change is saved again for them, and the old entries
-  are deleted.
-- The tabs only add: Breast and Sleep start empty even while something is going.
-- Sheets close on the form's final Save (Save, Save Both, Done & Save), on Discard, or with the ×.
 
 ## 5. Keeping both phones in sync (data layer)
 
@@ -628,7 +605,7 @@ src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ion
   join/            where an invite link lands
   home/            home page + one folder per section (running-banner, baby-cards, ...) + LastSeenService
   profile/         the Profile modal + its pages (profile-page, household-page, change-password-page) and sections (appearance-setting, baby-card-settings, household-invite)
-  add-sheet/       the Add sheet + one folder per form (bottle-form, breastfeed-form, breast-timer, ...)
+  add-sheet/       the Add sheet + one folder per form (bottle-form, breast-timer-form, ...)
 ```
 
 - **A file one screen uses lives in that screen's folder** (`LastSeenService` in `home/`). What several screens use goes in `core/`, `database/` or `shared/`.

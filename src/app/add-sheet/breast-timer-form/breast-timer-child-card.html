@@ -13,7 +13,7 @@
   >
     <ion-item lines="none">
       <ion-label>{{ child().name }}</ion-label>
-      @if (hasRemoveButton() && hasPicks()) {
+      @if (isStarted() || hasPicks()) {
         <ion-button
           slot="end"
           fill="clear"
@@ -34,15 +34,16 @@
           placeholder="Set time"
           [value]="ownStartedValue()"
           [sharedValue]="sharedStartedValue()"
+          [min]="earliestStart()"
           [max]="latestStart()"
           [disabled]="isBusy()"
           (valueChange)="pickStart($event)"
         />
       </p>
-      @if (errorMessage(); as errorMessage) {
-        <p class="error ion-text-center">{{ errorMessage }}</p>
+      @if (tooLongMessage(); as tooLongMessage) {
+        <p class="error ion-text-center">{{ tooLongMessage }}</p>
       }
-      <app-stopwatch-orb [isRunning]="false" [hasCircle]="hasStopwatchCircle()">
+      <app-stopwatch-orb [isRunning]="isCounting()" [hasCircle]="hasStopwatchCircle()">
         <!-- One line, so no space is added around the time. -->
         <!-- prettier-ignore -->
         <button type="button" class="text-4xl font-bold tabular-nums" aria-label="Time in minutes" [disabled]="isBusy()" (click)="openMinutes()">{{ stopwatchText() }}</button>
@@ -56,16 +57,16 @@
           (closed)="isPickingMinutes.set(false)"
         />
       }
-      <!-- A feed with a problem (e.g. an overlap) can't start. -->
       <ion-button
         class="mt-4"
         expand="block"
         size="large"
         color="child"
-        [disabled]="isBusy() || entry()().invalid()"
-        (click)="startPressed.emit()"
+        [fill]="isCounting() ? 'outline' : 'solid'"
+        [disabled]="isBusy()"
+        (click)="stopwatchToggled.emit()"
       >
-        {{ startLabel() }}
+        {{ buttonLabel() }}
       </ion-button>
     </ion-card-content>
   </ion-card>
