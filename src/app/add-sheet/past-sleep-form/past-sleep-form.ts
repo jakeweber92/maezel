@@ -31,7 +31,7 @@ import { HouseholdService } from '../../core/household.service';
 import { EditedSleep } from '../../core/models';
 import { SleepService } from '../../core/sleep.service';
 import { TimelineService } from '../../core/timeline.service';
-import { toDateTimeValue, toMinute } from '../../core/time';
+import { toMinute } from '../../core/time';
 import { ChildRow, SleepEntryRow, TimelineEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -40,7 +40,12 @@ import { SaveBar } from '../../shared/save-bar/save-bar';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
 import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { PastSleepChildCard } from './past-sleep-child-card';
-import { PastSleepEntryModel, PastSleepFormModel } from './past-sleep-form.model';
+import {
+  createEditedPastSleepModel,
+  createNewPastSleepModel,
+  PastSleepEntryModel,
+  PastSleepFormModel,
+} from './past-sleep-form.model';
 
 /**
  * Past sleep: a sleep that already happened, for every baby side by side, with shared Fell asleep
@@ -151,21 +156,9 @@ export class PastSleepForm {
     return children;
   }
 
-  /** Editing: each sleep's saved times, as the baby's own (a line's sleeps can end apart). */
   private createModel(): PastSleepFormModel {
-    return {
-      sharedFellAsleepAt: '',
-      sharedWokeUpAt: '',
-      children: this.children().map((child: ChildRow): PastSleepEntryModel => {
-        const editedSleep: TimelineEntryRow | null = this.getEditedSleep(child.id);
-        return {
-          childId: child.id,
-          isIncluded: this.isEditing() || this.children().length === 1,
-          fellAsleepAt: getPickedTime(editedSleep?.happened_at ?? null),
-          wokeUpAt: getPickedTime(editedSleep?.sleeps?.ended_at ?? null),
-        };
-      }),
-    };
+    if (this.isEditing()) return createEditedPastSleepModel(this.children(), this.editedSleeps());
+    return createNewPastSleepModel(this.children());
   }
 
   private getEditedSleep(childId: string): TimelineEntryRow | null {
@@ -263,10 +256,4 @@ export class PastSleepForm {
     }
     if (await this.sleepService.setSleeps(sleeps)) this.saved.emit();
   }
-}
-
-/** A saved time as a picked one on the wheels, or null when there's none. */
-function getPickedTime(savedAt: string | null): string | null {
-  if (savedAt === null) return null;
-  return toDateTimeValue(new Date(savedAt));
 }

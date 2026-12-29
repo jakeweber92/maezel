@@ -27,17 +27,12 @@ import {
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
-import {
-  BreastfeedService,
-  getBreastfeedMinutes,
-  getMaxBreastfeedMinutes,
-} from '../../core/breastfeed.service';
+import { BreastfeedService, getMaxBreastfeedMinutes } from '../../core/breastfeed.service';
 import { ChildColors, getChildColorsInHousehold } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { EditedBreastfeed, UnsavedBreastfeed } from '../../core/models';
 import { TimelineService } from '../../core/timeline.service';
-import { toDateTimeValue } from '../../core/time';
 import { ChildRow, RunningBreastfeedRow, TimelineEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -46,7 +41,13 @@ import { SaveBar } from '../../shared/save-bar/save-bar';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
 import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { PastFeedChildCard } from './past-feed-child-card';
-import { FeedTimes, PastFeedEntryModel, PastFeedFormModel } from './past-feed-form.model';
+import {
+  createEditedPastFeedModel,
+  createNewPastFeedModel,
+  FeedTimes,
+  PastFeedEntryModel,
+  PastFeedFormModel,
+} from './past-feed-form.model';
 
 /** Whether two feeds share any time. */
 function isOverlappingFeed(feedTimes: FeedTimes, otherFeedTimes: FeedTimes): boolean {
@@ -169,36 +170,14 @@ export class PastFeedForm {
   }
 
   private createModel(): PastFeedFormModel {
-    const editedBreastfeeds: TimelineEntryRow[] = this.editedBreastfeeds();
     if (this.isEditing()) {
-      return {
-        sharedStartedAt: toDateTimeValue(new Date(editedBreastfeeds[0].happened_at)),
-        children: this.children().map((child: ChildRow) => this.createEditedEntryForChild(child)),
-      };
-    }
-    return {
-      sharedStartedAt: '',
-      children: this.children().map((child: ChildRow): PastFeedEntryModel => ({
-        childId: child.id,
-        isIncluded: this.children().length === 1,
-        startedAt: null,
-        minutes: 0,
-      })),
-    };
-  }
-
-  /** Their feed as it was saved. A timeline line's feeds start in the same minute, so each follows the shared start. */
-  private createEditedEntryForChild(child: ChildRow): PastFeedEntryModel {
-    const editedBreastfeed: TimelineEntryRow | null = this.getEditedBreastfeed(child.id);
-    let minutes: number = 0;
-    if (editedBreastfeed?.breastfeeds) {
-      minutes = getBreastfeedMinutes(
-        editedBreastfeed.happened_at,
-        editedBreastfeed.breastfeeds,
+      return createEditedPastFeedModel(
+        this.children(),
+        this.editedBreastfeeds(),
         this.clock.nowMs(),
       );
     }
-    return { childId: child.id, isIncluded: true, startedAt: null, minutes };
+    return createNewPastFeedModel(this.children());
   }
 
   private getEditedBreastfeed(childId: string): TimelineEntryRow | null {
