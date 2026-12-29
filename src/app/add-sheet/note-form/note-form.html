@@ -21,6 +21,9 @@
       />
     </ion-item>
   </ion-list>
+  @if (isEditing()) {
+    <app-edited-entry-details [entries]="editedNotes()" (deleted)="saved.emit()" />
+  }
   <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
   <div class="grow"></div>
   <app-save-bar label="Save Note" [disabled]="noteForm().invalid() || noteForm().submitting()" />

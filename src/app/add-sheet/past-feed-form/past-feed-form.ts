@@ -51,6 +51,7 @@ import {
   PastFeedEntryModel,
   PastFeedFormModel,
 } from './past-feed-form.model';
+import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details';
 
 /**
  * Past feed: a breastfeed that already happened, for every baby side by side, with one shared
@@ -60,6 +61,7 @@ import {
 @Component({
   selector: 'app-past-feed-form',
   imports: [
+    EditedEntryDetails,
     AmountPicker,
     ChildCardGrid,
     DateTimePicker,
@@ -84,9 +86,9 @@ export class PastFeedForm {
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
-  private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
+  protected readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The feeds being edited (none when adding), as loaded now. */
-  private readonly editedBreastfeeds: Signal<TimelineEntryRow[]> = computed(() =>
+  protected readonly editedBreastfeeds: Signal<TimelineEntryRow[]> = computed(() =>
     this.timelineService.getFinishedEntries(getEditedEntryIds(this.content())),
   );
   // Taken once when the form opens (the Add button is disabled until data has loaded).

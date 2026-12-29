@@ -292,11 +292,10 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     const pausedMs: number = editedBreastfeed.pausedSeconds * 1000;
     const endedAtMs: number = startedAtMs + pausedMs + editedBreastfeed.minutes * 60000;
     await Promise.all([
-      this.supabase
-        .from('timeline_entries')
-        .update({ happened_at: new Date(startedAtMs).toISOString() })
-        .eq('id', editedBreastfeed.timelineEntryId)
-        .then(getDataOrThrow),
+      this.timelineService.setEditedEntryTime(
+        editedBreastfeed.timelineEntryId,
+        new Date(startedAtMs).toISOString(),
+      ),
       this.setBreastfeed(editedBreastfeed.timelineEntryId, {
         ended_at: new Date(endedAtMs).toISOString(),
       }),

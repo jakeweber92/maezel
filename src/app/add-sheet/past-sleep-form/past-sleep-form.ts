@@ -47,6 +47,7 @@ import {
   PastSleepEntryModel,
   PastSleepFormModel,
 } from './past-sleep-form.model';
+import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details';
 
 /**
  * Past sleep: a sleep that already happened, for every baby side by side, with shared Fell asleep
@@ -56,6 +57,7 @@ import {
 @Component({
   selector: 'app-past-sleep-form',
   imports: [
+    EditedEntryDetails,
     ChildCardGrid,
     DateTimePicker,
     FormField,
@@ -78,9 +80,9 @@ export class PastSleepForm {
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
-  private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
+  protected readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The sleeps being edited (none when adding), as loaded now. */
-  private readonly editedSleeps: Signal<TimelineEntryRow[]> = computed(() =>
+  protected readonly editedSleeps: Signal<TimelineEntryRow[]> = computed(() =>
     this.timelineService.getFinishedEntries(getEditedEntryIds(this.content())),
   );
   // Taken once when the form opens (the Add button is disabled until data has loaded).

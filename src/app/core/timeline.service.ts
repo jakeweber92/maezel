@@ -1,7 +1,13 @@
 import { inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { PostgrestSingleResponse, SupabaseClient } from '@supabase/supabase-js';
-import { BottleFeedRow, ChildRow, TimelineEntryRow } from '../database/database-rows';
+import {
+  BottleFeedRow,
+  ChildRow,
+  TimelineEntryEditRow,
+  TimelineEntryRow,
+} from '../database/database-rows';
 import { Database } from '../database/database.types';
+import { AuthService } from './auth.service';
 import { HouseholdFeature } from './household-data.service';
 import { HouseholdService } from './household.service';
 import {
@@ -30,6 +36,7 @@ export class TimelineService implements SaveState, HouseholdFeature {
   private readonly supabaseService: SupabaseService = inject(SupabaseService);
   private readonly supabase: SupabaseClient<Database> = this.supabaseService.client;
   private readonly householdService: HouseholdService = inject(HouseholdService);
+  private readonly authService: AuthService = inject(AuthService);
 
   readonly finishedEntries: WritableSignal<TimelineEntryRow[]> = signal<TimelineEntryRow[]>([], {
     equal: isSameData,
@@ -256,7 +263,7 @@ export class TimelineService implements SaveState, HouseholdFeature {
         getDataOrThrow(
           await this.supabase
             .from('timeline_entries')
-            .update({ happened_at: happenedAt.toISOString(), note: text })
+            .update({ happened_at: happenedAt.toISOString(), note: text, ...this.getEntryEdit() })
             .in('id', timelineEntryIds),
         );
         return;
@@ -284,9 +291,19 @@ export class TimelineService implements SaveState, HouseholdFeature {
     });
   }
 
+  /** An edited entry's new time, marked as edited now by whoever's signed in. */
+  async setEditedEntryTime(timelineEntryId: string, happenedAt: string): Promise<void> {
+    getDataOrThrow(
+      await this.supabase
+        .from('timeline_entries')
+        .update({ happened_at: new Date(happenedAt).toISOString(), ...this.getEntryEdit() })
+        .eq('id', timelineEntryId),
+    );
+  }
+
   private async setBottle(bottle: EditedBottle): Promise<void> {
     await Promise.all([
-      this.setEntryTime(bottle.timelineEntryId, bottle.happenedAt),
+      this.setEditedEntryTime(bottle.timelineEntryId, bottle.happenedAt),
       this.supabase
         .from('bottle_feeds')
         .update({ milk: bottle.milk, oz: bottle.oz })
@@ -297,22 +314,13 @@ export class TimelineService implements SaveState, HouseholdFeature {
 
   private async setDiaperChange(diaperChange: EditedDiaperChange): Promise<void> {
     await Promise.all([
-      this.setEntryTime(diaperChange.timelineEntryId, diaperChange.happenedAt),
+      this.setEditedEntryTime(diaperChange.timelineEntryId, diaperChange.happenedAt),
       this.supabase
         .from('diaper_changes')
         .update({ contents: diaperChange.contents })
         .eq('timeline_entry_id', diaperChange.timelineEntryId)
         .then(getDataOrThrow),
     ]);
-  }
-
-  private async setEntryTime(timelineEntryId: string, happenedAt: string): Promise<void> {
-    getDataOrThrow(
-      await this.supabase
-        .from('timeline_entries')
-        .update({ happened_at: new Date(happenedAt).toISOString() })
-        .eq('id', timelineEntryId),
-    );
   }
 
   private getLastDiaperChangeForChild(
@@ -389,6 +397,13 @@ export class TimelineService implements SaveState, HouseholdFeature {
         .order('happened_at', { ascending: false })
         .limit(1),
     );
+  }
+
+  private getEntryEdit(): TimelineEntryEditRow {
+    return {
+      edited_at: new Date().toISOString(),
+      edited_by: this.authService.session()?.user.id ?? null,
+    };
   }
 
   private runSave(write: () => Promise<void>): Promise<boolean> {

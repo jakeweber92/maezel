@@ -39,6 +39,7 @@ import { BottleEntryModel, BottleFormModel } from './bottle-form.model';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
+import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details';
 
 /** The most a single bottle can be, in ounces (the amount list goes up to this, in half ounces). */
 const MAX_BOTTLE_OZ: number = 10;
@@ -52,6 +53,7 @@ const MAX_BOTTLE_OZ: number = 10;
 @Component({
   selector: 'app-bottle-form',
   imports: [
+    EditedEntryDetails,
     BottleChildCard,
     ChildCardGrid,
     DateTimePicker,
@@ -72,9 +74,9 @@ export class BottleForm {
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
-  private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
+  protected readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The bottles being edited (none when adding), as loaded now. */
-  private readonly editedBottles: Signal<TimelineEntryRow[]> = computed(() =>
+  protected readonly editedBottles: Signal<TimelineEntryRow[]> = computed(() =>
     this.timelineService.getFinishedEntries(getEditedEntryIds(this.content())),
   );
   // Taken once when the form opens (the Add button is disabled until data has loaded).
