@@ -1,47 +1,46 @@
 <div class="contents">
-  @if (hasSeveralAwakeBabies()) {
+  <!-- The shared times, each with the button that uses it, in one list above the cards. -->
+  @if (hasSeveralAwakeBabies() || hasSeveralAsleepBabies()) {
     <ion-list [inset]="true">
-      <ion-item>
-        <ion-label>Fell asleep</ion-label>
-        <app-date-time-picker
-          slot="end"
-          title="Fell asleep at"
-          placeholder="Now"
-          [formField]="sleepForm.sharedFellAsleepAt"
-        />
-      </ion-item>
+      @if (hasSeveralAwakeBabies()) {
+        <ion-item>
+          <ion-label>Fell asleep</ion-label>
+          <app-date-time-picker
+            slot="end"
+            title="Fell asleep at"
+            placeholder="Now"
+            [formField]="sleepForm.sharedFellAsleepAt"
+          />
+          <ion-button
+            slot="end"
+            fill="outline"
+            [disabled]="sleepService.isSaving() || isStartAllBlocked()"
+            (click)="startAllSleeps()"
+          >
+            {{ startAllLabel() }}
+          </ion-button>
+        </ion-item>
+      }
+      @if (hasSeveralAsleepBabies()) {
+        <ion-item>
+          <ion-label>Woke up</ion-label>
+          <app-date-time-picker
+            slot="end"
+            title="Woke up at"
+            placeholder="Now"
+            [formField]="sleepForm.sharedWokeUpAt"
+          />
+          <ion-button
+            slot="end"
+            fill="outline"
+            [disabled]="sleepService.isSaving() || isEndAllBlocked()"
+            (click)="endAllSleeps()"
+          >
+            {{ endAllLabel() }}
+          </ion-button>
+        </ion-item>
+      }
     </ion-list>
-    <ion-button
-      class="ion-margin"
-      expand="block"
-      fill="outline"
-      [disabled]="sleepService.isSaving() || isStartAllBlocked()"
-      (click)="startAllSleeps()"
-    >
-      {{ startAllLabel() }}
-    </ion-button>
-  }
-  @if (hasSeveralAsleepBabies()) {
-    <ion-list [inset]="true">
-      <ion-item>
-        <ion-label>Woke up</ion-label>
-        <app-date-time-picker
-          slot="end"
-          title="Woke up at"
-          placeholder="Now"
-          [formField]="sleepForm.sharedWokeUpAt"
-        />
-      </ion-item>
-    </ion-list>
-    <ion-button
-      class="ion-margin"
-      expand="block"
-      fill="outline"
-      [disabled]="sleepService.isSaving() || isEndAllBlocked()"
-      (click)="endAllSleeps()"
-    >
-      {{ endAllLabel() }}
-    </ion-button>
   }
 
   <app-child-card-grid [count]="children.length">
