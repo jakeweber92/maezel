@@ -34,7 +34,7 @@ test('swiping an entry left offers Delete, which removes it once confirmed', asy
   const entry = page.getByText('Delete me');
 
   await swipeEntryLeft(page, entry);
-  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await answerDeleteEntryAlert(page, 'the note', 'Delete');
 
   await expect(entry).toBeHidden();
