@@ -1,13 +1,19 @@
+import { resource, ResourceRef, Signal } from '@angular/core';
 import {
   email,
   FieldContext,
   maxLength,
   minLength,
+  PathKind,
   pattern,
   required,
   SchemaPath,
+  SchemaPathRules,
   validate,
+  validateAsync,
+  ValidationError,
 } from '@angular/forms/signals';
+import { OverlapCheck } from './models';
 
 /** Must match `minimum_password_length` in supabase/config.toml and the dashboard's password policy. */
 export const MINIMUM_PASSWORD_LENGTH: number = 8;
@@ -71,5 +77,34 @@ export function applyIncludedBabyRules<Entry extends { isIncluded: boolean }>(
       return { kind: 'noChildIncluded', message: 'Include at least one baby' };
     }
     return null;
+  });
+}
+
+/**
+ * A baby's entry can't overlap another of theirs: asked of the database once the entry's own rules
+ * pass, so every saved entry counts, not just the loaded ones. getOverlapCheck says what to ask,
+ * or undefined when there's nothing to check (e.g. the baby isn't included).
+ */
+export function applyNoOverlapRule<Entry>(
+  entry: SchemaPath<Entry, SchemaPathRules.Supported, PathKind.Item>,
+  getOverlapCheck: (context: FieldContext<Entry, PathKind.Item>) => OverlapCheck | undefined,
+  getOverlappingEntryIds: (overlapCheck: OverlapCheck) => Promise<string[]>,
+  overlapMessage: string,
+): void {
+  validateAsync<Entry, OverlapCheck | undefined, string[], PathKind.Item>(entry, {
+    params: getOverlapCheck,
+    factory: (overlapCheck: Signal<OverlapCheck | undefined>): ResourceRef<string[] | undefined> =>
+      resource({
+        params: overlapCheck,
+        loader: ({ params }: { params: OverlapCheck }) => getOverlappingEntryIds(params),
+      }),
+    onSuccess: (overlappingEntryIds: string[]): ValidationError | null => {
+      if (overlappingEntryIds.length > 0) return { kind: 'overlaps', message: overlapMessage };
+      return null;
+    },
+    onError: (): ValidationError => ({
+      kind: 'overlapCheckFailed',
+      message: "Couldn't check for overlaps",
+    }),
   });
 }

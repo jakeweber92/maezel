@@ -483,9 +483,12 @@ outside. It stays open when a save fails (the error shows in the toast).
   forms like Bottle: a card per baby with an include switch (each starts off), shared rows above
   the cards for several babies (Started and How long; Fell asleep and Woke up), and "Save
   Selected". Every time is required.
-- Validation: a feed or sleep can't overlap the baby's one going or their last finished one
-  ("Overlaps an existing feed / sleep"); a sleep's Woke up is after its Fell asleep; a feed is at
-  most 120 minutes and ends by now.
+- Validation: a feed or sleep can't overlap any other of the baby's, going or finished ("Overlaps
+  an existing feed / sleep"), leaving out the ones being edited. It's asked of the database
+  (`getOverlappingSleepIds`, `getOverlappingBreastfeedIds`) once the card's own rules pass, by
+  `applyNoOverlapRule` in `core/form-rules.ts` (Signal Forms' `validateAsync`), since the app only
+  has the timeline's loaded pages; Save waits while it's being asked. A sleep's Woke up is after
+  its Fell asleep; a feed is at most 120 minutes and ends by now.
 - Save: `BreastfeedService.savePastBreastfeeds` (each a finished `save_breastfeed`), or
   `SleepService.saveSleeps` with both times.
 

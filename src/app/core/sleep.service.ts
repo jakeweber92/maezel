@@ -1,10 +1,10 @@
 import { inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { PostgrestSingleResponse, SupabaseClient } from '@supabase/supabase-js';
-import { ChildRow, SleepEntryRow } from '../database/database-rows';
+import { ChildRow, SleepEntryRow, SleepSpanRow } from '../database/database-rows';
 import { Database } from '../database/database.types';
 import { HouseholdFeature } from './household-data.service';
 import { HouseholdService } from './household.service';
-import { EditedSleep } from './models';
+import { EditedSleep, OverlapCheck } from './models';
 import { getErrorMessage, runSave, SaveState } from './run-save';
 import { getDataOrThrow, isSameData } from '../database/supabase-result';
 import { SupabaseService } from '../database/supabase.service';
@@ -95,6 +95,27 @@ export class SleepService implements SaveState, HouseholdFeature {
       this.lastFinishedSleeps().find((sleep: SleepEntryRow) => sleep.sleeps.child_id === childId) ??
       null
     );
+  }
+
+  /**
+   * The baby's sleeps that share any time with this span (one still going counts), leaving out
+   * the ones being edited. Read straight from the database, so every saved sleep counts.
+   */
+  async getOverlappingSleepIds(overlapCheck: OverlapCheck): Promise<string[]> {
+    const { childId, span, excludedTimelineEntryIds }: OverlapCheck = overlapCheck;
+    const rows: SleepSpanRow[] = getDataOrThrow(
+      await this.supabase
+        .from('timeline_entries')
+        .select('id, sleeps!inner(ended_at)')
+        .eq('child_id', childId)
+        .lt('happened_at', new Date(span.endMs).toISOString())
+        .or(`ended_at.is.null,ended_at.gt.${new Date(span.startMs).toISOString()}`, {
+          referencedTable: 'sleeps',
+        }),
+    );
+    return rows
+      .map((row: SleepSpanRow) => row.id)
+      .filter((id: string) => !excludedTimelineEntryIds.includes(id));
   }
 
   /** Saves a sleep for each of these babies: finished with a Woke up time, running without one. */
