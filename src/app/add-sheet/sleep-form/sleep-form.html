@@ -1,29 +1,47 @@
-<form class="contents" [formRoot]="sleepForm">
-  @if (isSharedFellAsleepShown() || isSharedWokeUpShown()) {
+<div class="contents">
+  @if (hasSeveralAwakeBabies()) {
     <ion-list [inset]="true">
-      @if (isSharedFellAsleepShown()) {
-        <ion-item>
-          <ion-label>Fell asleep</ion-label>
-          <app-date-time-picker
-            slot="end"
-            title="Fell asleep at"
-            placeholder="Now"
-            [formField]="sleepForm.sharedFellAsleepAt"
-          />
-        </ion-item>
-      }
-      @if (isSharedWokeUpShown()) {
-        <ion-item>
-          <ion-label>Woke up</ion-label>
-          <app-date-time-picker
-            slot="end"
-            title="Woke up at"
-            [placeholder]="sharedWokeUpPlaceholder()"
-            [formField]="sleepForm.sharedWokeUpAt"
-          />
-        </ion-item>
-      }
+      <ion-item>
+        <ion-label>Fell asleep</ion-label>
+        <app-date-time-picker
+          slot="end"
+          title="Fell asleep at"
+          placeholder="Now"
+          [formField]="sleepForm.sharedFellAsleepAt"
+        />
+      </ion-item>
     </ion-list>
+    <ion-button
+      class="ion-margin"
+      expand="block"
+      fill="outline"
+      [disabled]="sleepService.isSaving() || isStartAllBlocked()"
+      (click)="startAllSleeps()"
+    >
+      {{ startAllLabel() }}
+    </ion-button>
+  }
+  @if (hasSeveralAsleepBabies()) {
+    <ion-list [inset]="true">
+      <ion-item>
+        <ion-label>Woke up</ion-label>
+        <app-date-time-picker
+          slot="end"
+          title="Woke up at"
+          placeholder="Now"
+          [formField]="sleepForm.sharedWokeUpAt"
+        />
+      </ion-item>
+    </ion-list>
+    <ion-button
+      class="ion-margin"
+      expand="block"
+      fill="outline"
+      [disabled]="sleepService.isSaving() || isEndAllBlocked()"
+      (click)="endAllSleeps()"
+    >
+      {{ endAllLabel() }}
+    </ion-button>
   }
 
   <app-child-card-grid [count]="children.length">
@@ -34,7 +52,7 @@
         [entry]="entry"
         [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
         [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
-        (savePressed)="saveSleep(entry)"
+        (sleepToggled)="toggleSleep(entry)"
         (removed)="removeSleep(children[index])"
       />
     } @empty {
@@ -43,12 +61,4 @@
       >
     }
   </app-child-card-grid>
-  @if (hasSeveralBabies) {
-    <div class="grow"></div>
-    <app-save-bar
-      [label]="saveAllLabel"
-      [disabled]="isSaveAllDisabled()"
-      [message]="saveBlockedMessage()"
-    />
-  }
-</form>
+</div>
