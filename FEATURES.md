@@ -136,8 +136,8 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 
 | Feature | Tests |
 |---|---|
-| The chart button on Home opens Analytics: each total (feeds, sleep, wet and dirty diapers, bottle ounces, breastfeed minutes) as a bar chart and day by day, for the first baby to start, over the last 7 days | `e2e/analytics.spec.ts`: the chart button opens Analytics, with each total day by day for the first baby |
-| A tab per baby | `e2e/analytics.spec.ts`: each baby's tab shows that baby's totals |
+| The chart button on Home opens Analytics: each total (feeds, sleep, wet and dirty diapers, bottle ounces, breastfeed minutes) as a line chart with a line per baby in their color, and day by day, over the last 7 days | `e2e/analytics.spec.ts`: the chart button opens Analytics, with each total day by day for each baby |
+| A chip per baby, in their color, turns their line and numbers on or off; every baby is on to start | `e2e/analytics.spec.ts`: every baby shows side by side, and turning a baby's chip off hides their numbers |
 | Calendar days: a sleep across midnight counts on each day | `e2e/analytics.spec.ts`: a sleep across midnight counts on each day |
 | From and To pick the days shown | `e2e/analytics.spec.ts`: To picks the last day shown |
 | Export: a CSV with a row per baby per day and every total (shared through the phone's share sheet where it can, else downloaded) | `e2e/analytics.spec.ts`: Export gives a CSV with a row per baby per day, every total in it |

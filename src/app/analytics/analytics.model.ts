@@ -4,7 +4,7 @@ import { formatDuration } from '../core/time';
 /** One of the totals the Analytics page charts, e.g. "Feeds". */
 export interface AnalyticsStat {
   heading: string;
-  /** The number the bar is drawn from: a count, ounces, minutes, or hours for sleep. */
+  /** The number the line is drawn from: a count, ounces, minutes, or hours for sleep. */
   getValue: (totals: BabyTotals) => number;
   /** The number as shown in the day-by-day list: "7", "23 oz", "14h 13m". */
   formatValue: (value: number) => string;
@@ -12,32 +12,53 @@ export interface AnalyticsStat {
   axisUnit: string;
 }
 
-/** One day's totals for the baby showing. */
+/** One day's totals for one baby. */
 export interface AnalyticsDay {
   dayStartMs: number;
-  /** "Mon 21": under its bar. */
+  /** "Mon 21": along the chart's bottom. */
   shortLabel: string;
   /** "Monday, Dec 21": in the day-by-day list. */
   longLabel: string;
   totals: BabyTotals;
 }
 
-/** One bar: the day under it, and its height. */
-export interface ChartBar {
+/** A shown baby's days, oldest first. */
+export interface AnalyticsBaby {
+  name: string;
+  /** The line's and the numbers' color (a CSS color, e.g. "var(--child-blue)"). */
+  color: string;
+  days: AnalyticsDay[];
+}
+
+/** One point on a line: the day under it, and its height. */
+export interface ChartPoint {
   name: string;
   value: number;
 }
 
-/** One day in a stat's day-by-day list: "Monday, Dec 21  7". */
+/** One baby's line, as ngx-charts takes it. */
+export interface ChartLine {
+  name: string;
+  series: ChartPoint[];
+}
+
+/** One baby's number on a day, e.g. Baby A's feeds: "7". */
+export interface AnalyticsValue {
+  babyName: string;
+  color: string;
+  valueText: string;
+}
+
+/** One day in a stat's day-by-day list: "Monday, Dec 21  7  8", a number per shown baby. */
 export interface AnalyticsRow {
   dayLabel: string;
-  valueText: string;
+  values: AnalyticsValue[];
 }
 
 /** One stat's chart and its day-by-day list. */
 export interface AnalyticsChart {
   heading: string;
-  bars: ChartBar[];
+  lines: ChartLine[];
   /** Newest day first. */
   rows: AnalyticsRow[];
   /** "12h": a number up the chart's side. */

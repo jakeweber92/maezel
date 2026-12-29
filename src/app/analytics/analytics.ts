@@ -9,7 +9,7 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { BarChartModule } from '@swimlane/ngx-charts';
+import { LineChartModule } from '@swimlane/ngx-charts';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -24,7 +24,7 @@ import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
-import { getChildColors } from '../core/child-display';
+import { ChildColors, getChildColors } from '../core/child-display';
 import { ClockService } from '../core/clock.service';
 import { formatCsv } from '../core/csv';
 import { HouseholdDataService } from '../core/household-data.service';
@@ -34,14 +34,16 @@ import { getStartOfDayMs, toDateTimeValue } from '../core/time';
 import { DayRange, getTotals, TotalsService } from '../core/totals.service';
 import { ChildRow, TimelineEntryRow } from '../database/database-rows';
 import { DateTimePicker } from '../shared/controls/date-time-picker';
-import { Tab, TabSwitcher } from '../shared/controls/tab-switcher';
+import { MultiChoice, MultiChoiceChips } from '../shared/controls/multi-choice-chips';
 import {
   ANALYTICS_STATS,
+  AnalyticsBaby,
   AnalyticsChart,
   AnalyticsDay,
   AnalyticsRow,
   AnalyticsStat,
-  ChartBar,
+  AnalyticsValue,
+  ChartLine,
 } from './analytics.model';
 
 /** The range the page opens on: the last 7 days, today included. */
@@ -58,14 +60,14 @@ const MAX_DAYS_BACK: number = 365;
 
 /**
  * Each baby's totals by day, over the days picked (From and To, midnight to midnight; the last 7
- * days to start): a bar chart per total (feeds, sleep, wet and dirty diapers, bottle ounces,
- * breastfeed minutes), each with its numbers day by day. With several babies, a tab per baby.
- * Export shares (or downloads) every baby's day-by-day totals as a CSV file.
+ * days to start): a line chart per total (feeds, sleep, wet and dirty diapers, bottle ounces,
+ * breastfeed minutes), a line per baby in their color, each with its numbers day by day. With
+ * several babies, a chip per baby turns their line on or off. Export shares (or downloads) every
+ * baby's day-by-day totals as a CSV file.
  */
 @Component({
   selector: 'app-analytics',
   imports: [
-    BarChartModule,
     DateTimePicker,
     IonBackButton,
     IonButton,
@@ -81,7 +83,8 @@ const MAX_DAYS_BACK: number = 365;
     IonList,
     IonTitle,
     IonToolbar,
-    TabSwitcher,
+    LineChartModule,
+    MultiChoiceChips,
   ],
   templateUrl: './analytics.html',
   host: { class: 'ion-page' },
@@ -105,38 +108,28 @@ export class Analytics implements OnInit, OnDestroy {
   );
   protected readonly todayValue: string = toDateTimeValue(new Date(getDaysBackMs(0)));
 
-  protected readonly shownChildId: WritableSignal<string> = signal('');
+  /** The babies whose chip is off. Every baby shows at first, also one added later. Not saved. */
+  private readonly hiddenChildIds: WritableSignal<string[]> = signal<string[]>([]);
 
-  protected readonly babyTabs: Signal<Tab<string>[]> = computed(() =>
+  /** One chip per baby in household order, in their color. */
+  protected readonly babyChoices: Signal<MultiChoice<string>[]> = computed(() => {
+    const children: ChildRow[] = this.householdService.children();
+    return children.map((child: ChildRow, index: number): MultiChoice<string> => ({
+      id: child.id,
+      label: child.name,
+      colors: getChildColors(child, index),
+    }));
+  });
+  /** The babies whose chip is on, in household order. */
+  protected readonly shownChildIds: Signal<string[]> = computed(() =>
     this.householdService
       .children()
-      .map((child: ChildRow): Tab<string> => ({ id: child.id, label: child.name })),
+      .map((child: ChildRow) => child.id)
+      .filter((childId: string) => !this.hiddenChildIds().includes(childId)),
   );
   protected readonly hasSeveralBabies: Signal<boolean> = computed(
     () => this.householdService.children().length > 1,
   );
-
-  /** The baby whose tab is picked, or the first baby until one is. */
-  private readonly shownChild: Signal<ChildRow | null> = computed(() => {
-    const children: ChildRow[] = this.householdService.children();
-    const pickedChild: ChildRow | undefined = children.find(
-      (child: ChildRow) => child.id === this.shownChildId(),
-    );
-    if (pickedChild) return pickedChild;
-    if (children.length) return children[0];
-    return null;
-  });
-
-  /** The shown baby's tab: the first baby's until one is picked. */
-  protected readonly shownChildTabId: Signal<string> = computed(() => this.shownChild()?.id ?? '');
-
-  /** The shown baby's color, for the bars. */
-  protected readonly shownColor: Signal<string> = computed(() => {
-    const child: ChildRow | null = this.shownChild();
-    const children: ChildRow[] = this.householdService.children();
-    if (child) return getChildColors(child, children.indexOf(child)).color;
-    return '';
-  });
 
   private readonly range: Signal<DayRange> = computed(
     (): DayRange => ({
@@ -146,16 +139,41 @@ export class Analytics implements OnInit, OnDestroy {
     { equal: isSameRange },
   );
 
-  private readonly days: Signal<AnalyticsDay[]> = computed(() => {
-    const child: ChildRow | null = this.shownChild();
-    if (child)
-      return getDays(this.totalsService.rangeEntries(), child.id, this.range(), this.clock.nowMs());
-    return [];
+  /** The shown babies' totals by day, each with their color. */
+  private readonly babies: Signal<AnalyticsBaby[]> = computed(() => {
+    const children: ChildRow[] = this.householdService.children();
+    const entries: TimelineEntryRow[] = this.totalsService.rangeEntries();
+    const nowMs: number = this.clock.nowMs();
+    const babies: AnalyticsBaby[] = [];
+    children.forEach((child: ChildRow, index: number) => {
+      const isShown: boolean = this.shownChildIds().includes(child.id);
+      if (isShown) {
+        const colors: ChildColors = getChildColors(child, index);
+        babies.push({
+          name: child.name,
+          color: colors.color,
+          days: getDays(entries, child.id, this.range(), nowMs),
+        });
+      }
+    });
+    return babies;
   });
 
   protected readonly charts: Signal<AnalyticsChart[]> = computed(() =>
-    ANALYTICS_STATS.map((stat: AnalyticsStat): AnalyticsChart => getChart(stat, this.days())),
+    ANALYTICS_STATS.map((stat: AnalyticsStat): AnalyticsChart => getChart(stat, this.babies())),
   );
+
+  /**
+   * Each line's color in order (--line-1, --line-2, ...; see styles.css): ngx-charts colors a line
+   * with an SVG attribute, which can't read the theme's CSS variables.
+   */
+  protected readonly lineColors: Signal<Record<string, string>> = computed(() => {
+    const lineColors: Record<string, string> = {};
+    this.babies().forEach((baby: AnalyticsBaby, index: number) => {
+      lineColors[`--line-${index + 1}`] = baby.color;
+    });
+    return lineColors;
+  });
 
   constructor() {
     toObservable(this.range)
@@ -171,6 +189,15 @@ export class Analytics implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.totalsService.clearRange();
+  }
+
+  /** A baby's chip was tapped: hides every baby whose chip is now off. */
+  protected setShownChildIds(shownChildIds: string[]): void {
+    const hiddenChildIds: string[] = this.householdService
+      .children()
+      .map((child: ChildRow) => child.id)
+      .filter((childId: string) => !shownChildIds.includes(childId));
+    this.hiddenChildIds.set(hiddenChildIds);
   }
 
   /** Every baby's totals, a row per baby per day, shared as a CSV file (or downloaded). */
@@ -266,21 +293,42 @@ function getDays(
   return days;
 }
 
-function getChart(stat: AnalyticsStat, days: AnalyticsDay[]): AnalyticsChart {
-  const bars: ChartBar[] = days.map((day: AnalyticsDay): ChartBar => ({
-    name: day.shortLabel,
-    value: stat.getValue(day.totals),
+function getChart(stat: AnalyticsStat, babies: AnalyticsBaby[]): AnalyticsChart {
+  const lines: ChartLine[] = babies.map((baby: AnalyticsBaby): ChartLine => ({
+    name: baby.name,
+    series: baby.days.map((day: AnalyticsDay) => ({
+      name: day.shortLabel,
+      value: stat.getValue(day.totals),
+    })),
   }));
+  const values: number[] = babies.flatMap((baby: AnalyticsBaby) =>
+    baby.days.map((day: AnalyticsDay) => stat.getValue(day.totals)),
+  );
   return {
     heading: stat.heading,
-    bars,
-    rows: [...days].reverse().map((day: AnalyticsDay): AnalyticsRow => ({
-      dayLabel: day.longLabel,
-      valueText: stat.formatValue(stat.getValue(day.totals)),
-    })),
+    lines,
+    rows: getRows(stat, babies),
     formatAxisTick: (value: number): string => `${value}${stat.axisUnit}`,
-    scaleMax: Math.max(MIN_SCALE_MAX, ...bars.map((bar: ChartBar): number => bar.value)),
+    scaleMax: Math.max(MIN_SCALE_MAX, ...values),
   };
+}
+
+/** A row per day, newest first, with each shown baby's number. */
+function getRows(stat: AnalyticsStat, babies: AnalyticsBaby[]): AnalyticsRow[] {
+  const rows: AnalyticsRow[] = [];
+  let dayCount: number = 0;
+  if (babies.length) dayCount = babies[0].days.length;
+  for (let dayIndex: number = dayCount - 1; dayIndex >= 0; dayIndex--) {
+    rows.push({
+      dayLabel: babies[0].days[dayIndex].longLabel,
+      values: babies.map((baby: AnalyticsBaby): AnalyticsValue => ({
+        babyName: baby.name,
+        color: baby.color,
+        valueText: stat.formatValue(stat.getValue(baby.days[dayIndex].totals)),
+      })),
+    });
+  }
+  return rows;
 }
 
 /** "2026-12-25", local time. */

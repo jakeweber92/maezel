@@ -8,7 +8,6 @@ import {
   saveSleeps,
 } from './support/local-database';
 import { PARENT_A, signIn } from './support/parents';
-import { selectTab } from './support/add-sheet';
 import { tapPickerDone, turnWheelTo } from './support/wheels';
 
 test.beforeEach(async () => {
@@ -46,7 +45,7 @@ async function getDayLine(page: Page, heading: string, daysAgo: number): Promise
     .filter({ hasText: await getDayLabel(page, daysAgo) });
 }
 
-test('the chart button opens Analytics, with each total day by day for the first baby', async ({
+test('the chart button opens Analytics, with each total day by day for each baby', async ({
   page,
 }) => {
   await saveBottle(1, 3, 'formula', 0.1);
@@ -57,31 +56,48 @@ test('the chart button opens Analytics, with each total day by day for the first
   await signIn(page, PARENT_A);
   await openAnalytics(page);
 
-  await expect(page.getByRole('tab', { name: 'Baby A' })).toHaveAttribute('aria-selected', 'true');
-  await expectDayValue(page, 'Feeds', 0, '2');
-  await expectDayValue(page, 'Feeds', 1, '2');
-  await expectDayValue(page, 'Feeds', 2, '0');
-  await expectDayValue(page, 'Bottle ounces', 0, '5 oz');
-  await expectDayValue(page, 'Bottle ounces', 1, '4 oz');
-  await expectDayValue(page, 'Breastfeed minutes', 1, '20m');
-  await expectDayValue(page, 'Wet diapers', 0, '1');
-  await expectDayValue(page, 'Dirty diapers', 0, '1');
+  await expect(page.getByRole('checkbox', { name: 'Baby A' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.getByRole('checkbox', { name: 'Baby B' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expectDayValue(page, 'Feeds', 0, '2', 'Baby A');
+  await expectDayValue(page, 'Feeds', 1, '2', 'Baby A');
+  await expectDayValue(page, 'Feeds', 2, '0', 'Baby A');
+  await expectDayValue(page, 'Bottle ounces', 0, '5 oz', 'Baby A');
+  await expectDayValue(page, 'Bottle ounces', 1, '4 oz', 'Baby A');
+  await expectDayValue(page, 'Breastfeed minutes', 1, '20m', 'Baby A');
+  await expectDayValue(page, 'Wet diapers', 0, '1', 'Baby A');
+  await expectDayValue(page, 'Dirty diapers', 0, '1', 'Baby A');
   await expect(page.getByRole('list', { name: 'Feeds by day' }).getByRole('listitem')).toHaveCount(
     7,
   );
 });
 
-test("each baby's tab shows that baby's totals", async ({ page }) => {
+test("every baby shows side by side, and turning a baby's chip off hides their numbers", async ({
+  page,
+}) => {
   await saveBottle(1, 3, 'formula', 0.1);
   await saveBottle(2, 2, 'breast_milk', 0.1);
   await saveBottle(2, 2, 'breast_milk', 0.2);
   await signIn(page, PARENT_A);
   await openAnalytics(page);
-  await expectDayValue(page, 'Feeds', 0, '1');
+  await expectDayValue(page, 'Feeds', 0, '1', 'Baby A');
+  await expectDayValue(page, 'Feeds', 0, '2', 'Baby B');
+  await expectDayValue(page, 'Bottle ounces', 0, '4 oz', 'Baby B');
 
-  await selectTab(page.getByRole('main').last(), 'Baby B');
-  await expectDayValue(page, 'Feeds', 0, '2');
-  await expectDayValue(page, 'Bottle ounces', 0, '4 oz');
+  await page.getByRole('checkbox', { name: 'Baby A' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Baby A' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await expect(
+    (await getDayLine(page, 'Feeds', 0)).getByText('Baby A 1', { exact: true }),
+  ).toHaveCount(0);
+  await expectDayValue(page, 'Feeds', 0, '2', 'Baby B');
 });
 
 test('a sleep across midnight counts on each day', async ({ page }) => {
@@ -89,8 +105,8 @@ test('a sleep across midnight counts on each day', async ({ page }) => {
   await signIn(page, PARENT_A);
   await openAnalytics(page);
 
-  await expectDayValue(page, 'Sleep', 1, '1h 0m');
-  await expectDayValue(page, 'Sleep', 0, '30m');
+  await expectDayValue(page, 'Sleep', 1, '1h 0m', 'Baby A');
+  await expectDayValue(page, 'Sleep', 0, '30m', 'Baby A');
 });
 
 test('To picks the last day shown', async ({ page }) => {
@@ -112,7 +128,7 @@ test('To picks the last day shown', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: 'To', exact: true })).toHaveText(/Yesterday/);
   await expect(await getDayLine(page, 'Feeds', 0)).toHaveCount(0);
-  await expectDayValue(page, 'Feeds', 1, '1');
+  await expectDayValue(page, 'Feeds', 1, '1', 'Baby A');
   await expect(page.getByRole('list', { name: 'Feeds by day' }).getByRole('listitem')).toHaveCount(
     6,
   );
@@ -142,13 +158,14 @@ test('Export gives a CSV with a row per baby per day, every total in it', async 
   expect(lines).toContain(`"${today}","Baby B","1","0","0","0","2","0"`);
 });
 
-/** The day's line under this chart shows exactly `valueText`, e.g. Feeds today "2". */
+/** The day's line under this chart shows exactly `valueText` for the baby, e.g. Feeds today "2". */
 async function expectDayValue(
   page: Page,
   heading: string,
   daysAgo: number,
   valueText: string,
+  babyName: string,
 ): Promise<void> {
   const line: Locator = await getDayLine(page, heading, daysAgo);
-  await expect(line.getByText(valueText, { exact: true })).toBeVisible();
+  await expect(line.getByText(`${babyName} ${valueText}`, { exact: true })).toBeVisible();
 }

@@ -37,10 +37,10 @@
 
     @if (hasSeveralBabies()) {
       <div class="ion-padding-horizontal">
-        <app-tab-switcher
-          [selected]="shownChildTabId()"
-          (selectedChange)="shownChildId.set($event)"
-          [tabs]="babyTabs()"
+        <app-multi-choice-chips
+          [selected]="shownChildIds()"
+          (selectedChange)="setShownChildIds($event)"
+          [options]="babyChoices()"
         />
       </div>
     }
@@ -51,15 +51,13 @@
           <ion-card-title>{{ chart.heading }}</ion-card-title>
         </ion-card-header>
         <ion-card-content>
-          <!-- The bars are in the baby's color (--c, see styles.css). -->
-          <div class="h-48" [style.--c]="shownColor()">
-            <ngx-charts-bar-vertical
-              [results]="chart.bars"
+          <div class="h-48" [style]="lineColors()">
+            <ngx-charts-line-chart
+              [results]="chart.lines"
               [xAxis]="true"
               [yAxis]="true"
               [yAxisTickFormatting]="chart.formatAxisTick"
               [yScaleMax]="chart.scaleMax"
-              [roundEdges]="false"
               [animations]="false"
               [tooltipDisabled]="true"
             />
@@ -68,7 +66,14 @@
             @for (row of chart.rows; track row.dayLabel) {
               <ion-item>
                 <ion-label>{{ row.dayLabel }}</ion-label>
-                <span slot="end" class="font-semibold text-ink">{{ row.valueText }}</span>
+                <span slot="end" class="flex gap-4 font-semibold">
+                  @for (value of row.values; track value.babyName) {
+                    <span [style.color]="value.color">
+                      <span class="sr-only">{{ value.babyName }}</span>
+                      {{ value.valueText }}
+                    </span>
+                  }
+                </span>
               </ion-item>
             }
           </ion-list>
