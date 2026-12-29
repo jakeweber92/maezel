@@ -14,7 +14,7 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
-import { getAllChildrenWord, getChildColors } from '../../core/child-display';
+import { getChildColors, joinNames } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { SleepService } from '../../core/sleep.service';
@@ -77,13 +77,13 @@ export class SleepForm {
   protected readonly hasSeveralAsleepBabies: Signal<boolean> = computed(
     () => this.asleepChildren().length > 1,
   );
-  /** "Start Both" / "Start All", counting the babies awake. */
+  /** "Start Baby B and Baby C": the babies awake, whose sleeps it starts. */
   protected readonly startAllLabel: Signal<string> = computed(
-    () => `Start ${getAllChildrenWord(this.awakeChildren().length)}`,
+    () => `Start ${joinNames(this.awakeChildren().map((child: ChildRow) => child.name))}`,
   );
-  /** "End Both" / "End All", counting the babies asleep. */
+  /** "End Baby A and Baby D": the babies asleep, whose sleeps it ends. */
   protected readonly endAllLabel: Signal<string> = computed(
-    () => `End ${getAllChildrenWord(this.asleepChildren().length)}`,
+    () => `End ${joinNames(this.asleepChildren().map((child: ChildRow) => child.name))}`,
   );
 
   /** What's picked and not saved yet: the times Start Sleep and End Sleep use. */
