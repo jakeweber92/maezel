@@ -37,8 +37,8 @@
           [sharedStartedAt]="timerForm.sharedStartedAt().value()"
           [isBusy]="breastfeedService.isSaving()"
           [hasStopwatchCircle]="hasStopwatchCircles()"
-          [hasRemoveButton]="isAdding() || getRunningBreastfeed(children()[index].id) !== null"
-          [startLabel]="isAdding() ? 'Start' : 'Resume'"
+          [hasRemoveButton]="hasRemoveButton(children()[index].id)"
+          [startLabel]="startLabel()"
           (removed)="removeChild(entry)"
           (stopwatchToggled)="toggleStopwatch(entry)"
         />

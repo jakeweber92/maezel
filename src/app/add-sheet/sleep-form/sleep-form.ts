@@ -44,7 +44,7 @@ import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren } from '../edited-entries';
+import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { getWokeUpTime, SleepChildCard } from './sleep-child-card';
 import { SleepEntryModel, SleepFormModel } from './sleep-form.model';
 
@@ -251,9 +251,7 @@ export class SleepForm {
   }
 
   private getEditedSleep(childId: string): TimelineEntryRow | null {
-    return (
-      this.editedSleeps().find((entry: TimelineEntryRow) => entry.child_id === childId) ?? null
-    );
+    return getEntryForChild(this.editedSleeps(), childId);
   }
 
   /**
@@ -336,26 +334,24 @@ export class SleepForm {
     );
   }
 
-  // A shared time is used up by the first save that follows it. Only a new sleep follows the
-  // shared Fell asleep.
+  // Editing: a card's own Save. A shared Woke up is used up by the first save that follows it.
   protected async saveSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
-    const isNewSleep: boolean = this.getRunningSleep(entry.childId().value()) === null;
-    const isFollowingSharedFellAsleep: boolean =
-      isNewSleep && entry.fellAsleepAt().value() === null;
     const isFollowingSharedWokeUp: boolean =
       entry.wokeUpAt().value() === null && this.getWokeUpTime(entry) !== '';
-    const isSaved: boolean = await this.saveSleepForEntry(entry);
-    if (isSaved && isFollowingSharedFellAsleep) this.sleepForm.sharedFellAsleepAt().value.set('');
+    const isSaved: boolean = await this.saveEditedSleep(entry);
     if (isSaved && isFollowingSharedWokeUp) this.sleepForm.sharedWokeUpAt().value.set('');
-    if (isSaved && this.isEditing()) this.closeOnceEveryCardIsSaved(entry.childId().value());
+    if (isSaved) this.closeOnceEveryCardIsSaved(entry.childId().value());
   }
 
+  /** Adding: Save, for every baby included. Editing: Save Both, for every card. */
   private async saveAllSleeps(): Promise<void> {
     for (const entry of this.sleepForm.children) {
       const isShown: boolean = this.isCardShown(entry.childId().value());
-      const isIncluded: boolean = entry.isIncluded().value();
-      const isSaved: boolean = isShown && isIncluded ? await this.saveSleepForEntry(entry) : true;
-      if (!isSaved) return;
+      const isSavedCard: boolean = isShown && entry.isIncluded().value();
+      if (isSavedCard) {
+        const isSaved: boolean = await this.saveSleepForEntry(entry);
+        if (!isSaved) return;
+      }
     }
     this.saved.emit();
   }
@@ -368,21 +364,18 @@ export class SleepForm {
     if (isEveryCardSaved) this.saved.emit();
   }
 
-  private async saveSleepForEntry(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
+  private saveSleepForEntry(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
     if (this.isEditing()) return this.saveEditedSleep(entry);
-    const childId: string = entry.childId().value();
-    const fellAsleepTime: string = this.getFellAsleepTime(entry);
-    const wokeUpTime: string = this.getWokeUpTime(entry);
-    let isSaved: boolean;
-    if (this.getRunningSleep(childId)) {
-      isSaved = await this.sleepService.setSleepsEndedAt([childId], getPickedTimeOrNow(wokeUpTime));
-    } else {
-      isSaved = await this.sleepService.saveSleeps(
-        [childId],
-        getPickedTimeOrNow(fellAsleepTime),
-        getPickedTimeOrNull(wokeUpTime),
-      );
-    }
+    return this.saveNewSleep(entry);
+  }
+
+  /** Started at Fell asleep, or finished with both times. */
+  private async saveNewSleep(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
+    const isSaved: boolean = await this.sleepService.saveSleeps(
+      [entry.childId().value()],
+      getPickedTimeOrNow(this.getFellAsleepTime(entry)),
+      getPickedTimeOrNull(this.getWokeUpTime(entry)),
+    );
     if (isSaved) {
       entry.fellAsleepAt().value.set(null);
       entry.wokeUpAt().value.set(null);

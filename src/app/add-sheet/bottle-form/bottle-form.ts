@@ -30,7 +30,7 @@ import { toDateTimeValue } from '../../core/time';
 import { BottleToSave, EditedBottle } from '../../core/models';
 import { BottleFeedRow, ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren, getOwnTime } from '../edited-entries';
+import { getEditedChildren, getEntryForChild, getOwnTime } from '../edited-entries';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -73,6 +73,7 @@ export class BottleForm {
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
+  private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The bottles being edited (none when adding), as loaded now. */
   private readonly editedBottles: Signal<TimelineEntryRow[]> = computed(() => {
     const content: SheetContent = this.content();
@@ -85,8 +86,8 @@ export class BottleForm {
   );
   /** Adding with several babies: each has a switch to include them. */
   protected readonly hasIncludeSwitch: Signal<boolean> = computed(() => {
-    const isAdding: boolean = this.content().view === 'add';
-    return isAdding && this.children().length > 1;
+    const hasSeveralBabies: boolean = this.children().length > 1;
+    return !this.isEditing() && hasSeveralBabies;
   });
 
   /**
@@ -125,7 +126,7 @@ export class BottleForm {
   /** Adding: every baby. Editing: the babies on the line. */
   private getChildren(): ChildRow[] {
     const children: ChildRow[] = this.householdService.children();
-    if (this.content().view === 'edit') return getEditedChildren(children, this.editedBottles());
+    if (this.isEditing()) return getEditedChildren(children, this.editedBottles());
     return children;
   }
 
@@ -160,9 +161,7 @@ export class BottleForm {
 
   /** Their bottle as it was saved. */
   private createEditedEntryForChild(child: ChildRow, sharedHappenedAt: string): BottleEntryModel {
-    const editedBottle: TimelineEntryRow | undefined = this.editedBottles().find(
-      (entry: TimelineEntryRow) => entry.child_id === child.id,
-    );
+    const editedBottle: TimelineEntryRow | null = getEntryForChild(this.editedBottles(), child.id);
     return {
       childId: child.id,
       isIncluded: true,
@@ -173,7 +172,7 @@ export class BottleForm {
   }
 
   private async save(): Promise<void> {
-    if (this.content().view === 'edit') {
+    if (this.isEditing()) {
       await this.saveEditedBottles();
       return;
     }
@@ -194,8 +193,9 @@ export class BottleForm {
     const { happenedAt, children }: BottleFormModel = this.model();
     const bottles: EditedBottle[] = [];
     for (const entry of children) {
-      const editedBottle: TimelineEntryRow | undefined = this.editedBottles().find(
-        (bottle: TimelineEntryRow) => bottle.child_id === entry.childId,
+      const editedBottle: TimelineEntryRow | null = getEntryForChild(
+        this.editedBottles(),
+        entry.childId,
       );
       if (editedBottle) {
         bottles.push({

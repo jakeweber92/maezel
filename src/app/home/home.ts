@@ -10,19 +10,13 @@ import {
 } from '@angular/core';
 import { AddSheet } from '../add-sheet/add-sheet';
 import { AccountSettingsService } from '../core/account-settings.service';
-import {
-  ADD_CONTENT,
-  getRunningBreastfeedsContent,
-  getRunningSleepsContent,
-  SheetContent,
-  SheetMode,
-} from '../add-sheet/add-sheet.model';
+import { ADD_CONTENT, SheetContent, SheetMode } from '../add-sheet/add-sheet.model';
 import { BreastfeedService } from '../core/breastfeed.service';
 import { ClockService } from '../core/clock.service';
 import { HouseholdService } from '../core/household.service';
 import { SleepService } from '../core/sleep.service';
 import { formatStopwatch, formatTimeSince } from '../core/time';
-import { ChildRow, SleepEntryRow } from '../database/database-rows';
+import { ChildRow, RunningBreastfeedRow, SleepEntryRow } from '../database/database-rows';
 import { TimelineService } from '../core/timeline.service';
 import { HouseholdDataService } from '../core/household-data.service';
 import { LiveSyncService } from '../database/live-sync.service';
@@ -169,11 +163,25 @@ export class Home implements OnInit, OnDestroy {
     this.isAddSheetOpen.set(true);
   }
 
+  /** The Breastfeeding banner, or a Start on the Breast tab: every feed going now. */
   protected editRunningBreastfeeds(): void {
-    this.openEditSheet(getRunningBreastfeedsContent(this.breastfeedService));
+    this.openEditSheet({
+      view: 'edit',
+      kind: 'breast',
+      entryIds: this.breastfeedService
+        .runningBreastfeeds()
+        .map((runningBreastfeed: RunningBreastfeedRow) => runningBreastfeed.id),
+    });
   }
 
+  /** The Sleeping banner: every sleep going now. */
   protected editRunningSleeps(): void {
-    this.openEditSheet(getRunningSleepsContent(this.sleepService));
+    this.openEditSheet({
+      view: 'edit',
+      kind: 'sleep',
+      entryIds: this.sleepService
+        .runningSleeps()
+        .map((runningSleep: SleepEntryRow) => runningSleep.id),
+    });
   }
 }

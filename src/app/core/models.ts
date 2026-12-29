@@ -40,11 +40,12 @@ export interface EditedSleep {
   wokeUpAt: string | null;
 }
 
-/** A finished breastfeed's start and length after an edit. */
+/** A finished breastfeed's start and length after an edit, and its paused time as saved. */
 export interface EditedBreastfeed {
   timelineEntryId: string;
   startedAt: string;
   minutes: number;
+  pausedSeconds: number;
 }
 
 export interface UnsavedBreastfeed {

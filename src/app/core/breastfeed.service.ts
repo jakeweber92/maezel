@@ -234,19 +234,12 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
   }
 
   /** An edit: each feed's new start and length. The paused time is kept, so it ends that much later. */
-  setFinishedBreastfeeds(
-    finishedBreastfeeds: TimelineEntryRow[],
-    editedBreastfeeds: EditedBreastfeed[],
-  ): Promise<boolean> {
+  setFinishedBreastfeeds(editedBreastfeeds: EditedBreastfeed[]): Promise<boolean> {
     return this.runSave(async () => {
       await Promise.all(
-        editedBreastfeeds.map((editedBreastfeed: EditedBreastfeed) => {
-          const pausedSeconds: number =
-            finishedBreastfeeds.find(
-              (entry: TimelineEntryRow) => entry.id === editedBreastfeed.timelineEntryId,
-            )?.breastfeeds?.paused_seconds ?? 0;
-          return this.setFinishedBreastfeed(editedBreastfeed, pausedSeconds);
-        }),
+        editedBreastfeeds.map((editedBreastfeed: EditedBreastfeed) =>
+          this.setFinishedBreastfeed(editedBreastfeed),
+        ),
       );
     });
   }
@@ -257,17 +250,15 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
    */
   reopenBreastfeed(finishedBreastfeed: TimelineEntryRow): Promise<boolean> {
     return this.runSave(async () => {
-      const childId: string | null = finishedBreastfeed.child_id;
       const endedAt: string | null = finishedBreastfeed.breastfeeds?.ended_at ?? null;
-      if (childId !== null && this.getRunningBreastfeedForChild(childId)) {
-        throw new Error(this.getAlreadyFeedingMessage(childId));
-      }
       const { error }: PostgrestSingleResponse<null> = await this.supabase
         .from('breastfeeds')
         .update({ ended_at: null, paused_since: getEarlierTime(endedAt, new Date().toISOString()) })
         .eq('timeline_entry_id', finishedBreastfeed.id);
-      if (error && error.code === UNIQUE_VIOLATION && childId !== null) {
-        throw new Error(this.getAlreadyFeedingMessage(childId));
+      const isAlreadyFeeding: boolean = error?.code === UNIQUE_VIOLATION;
+      if (isAlreadyFeeding) {
+        const name: string = this.getChildName(finishedBreastfeed.child_id);
+        throw new Error(`${name} already has a feed going. Finish it first.`);
       }
       if (error) throw error;
     });
@@ -320,12 +311,10 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     );
   }
 
-  private async setFinishedBreastfeed(
-    editedBreastfeed: EditedBreastfeed,
-    pausedSeconds: number,
-  ): Promise<void> {
+  private async setFinishedBreastfeed(editedBreastfeed: EditedBreastfeed): Promise<void> {
     const startedAtMs: number = Date.parse(editedBreastfeed.startedAt);
-    const endedAtMs: number = startedAtMs + pausedSeconds * 1000 + editedBreastfeed.minutes * 60000;
+    const pausedMs: number = editedBreastfeed.pausedSeconds * 1000;
+    const endedAtMs: number = startedAtMs + pausedMs + editedBreastfeed.minutes * 60000;
     await Promise.all([
       this.supabase
         .from('timeline_entries')
@@ -406,17 +395,15 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
   }
 
   getTooLongMessage(childId: string): string {
-    const name: string =
-      this.householdService.children().find((child: ChildRow) => child.id === childId)?.name ??
-      'This baby';
+    const name: string = this.getChildName(childId);
     return `${name}'s feed can't be longer than ${MAX_BREASTFEED_MINUTES} minutes. Fix the time or the start.`;
   }
 
-  private getAlreadyFeedingMessage(childId: string): string {
-    const name: string =
+  private getChildName(childId: string | null): string {
+    return (
       this.householdService.children().find((child: ChildRow) => child.id === childId)?.name ??
-      'This baby';
-    return `${name} already has a feed going. Finish it first.`;
+      'This baby'
+    );
   }
 
   private runSave(write: () => Promise<void>): Promise<boolean> {

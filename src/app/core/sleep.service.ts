@@ -109,22 +109,6 @@ export class SleepService implements SaveState, HouseholdFeature {
     });
   }
 
-  /** Woke up: ends each of these babies' running sleep. */
-  setSleepsEndedAt(childIds: string[], wokeUpAt: string): Promise<boolean> {
-    const timelineEntryIds: string[] = childIds
-      .map((childId: string) => this.getRunningSleepForChild(childId)?.id)
-      .filter((id: string | undefined): id is string => id !== undefined);
-    if (!timelineEntryIds.length) return Promise.resolve(true);
-    return this.runSave(async () => {
-      getDataOrThrow(
-        await this.supabase
-          .from('sleeps')
-          .update({ ended_at: new Date(wokeUpAt).toISOString() })
-          .in('timeline_entry_id', timelineEntryIds),
-      );
-    });
-  }
-
   /** An edit: each sleep's new Fell asleep and Woke up times (a Woke up ends a running sleep). */
   setSleeps(sleeps: EditedSleep[]): Promise<boolean> {
     return this.runSave(async () => {

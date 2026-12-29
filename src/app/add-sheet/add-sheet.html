@@ -47,7 +47,7 @@
             [class.hidden!]="isSheetFull() && mode() !== 'breast'"
             [inert]="mode() !== 'breast'"
             (saved)="closed.emit()"
-            (stopwatchStarted)="editRunningBreastfeeds()"
+            (stopwatchStarted)="stopwatchStarted.emit()"
           />
           <app-diaper-form
             class="col-start-1 row-start-1 flex shrink-0 grow flex-col"

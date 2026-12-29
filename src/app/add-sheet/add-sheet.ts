@@ -2,7 +2,6 @@ import {
   Component,
   computed,
   ElementRef,
-  inject,
   input,
   InputSignal,
   model,
@@ -32,13 +31,7 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { closeOutline } from 'ionicons/icons';
 import { TimelineEntryKind } from '../core/models';
-import { BreastfeedService } from '../core/breastfeed.service';
-import {
-  ADD_CONTENT,
-  getRunningBreastfeedsContent,
-  SheetContent,
-  SheetMode,
-} from './add-sheet.model';
+import { ADD_CONTENT, SheetContent, SheetMode } from './add-sheet.model';
 
 const EDIT_TITLE: Record<TimelineEntryKind, string> = {
   bottle: 'Edit bottle',
@@ -80,16 +73,16 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
   templateUrl: './add-sheet.html',
 })
 export class AddSheet {
-  private readonly breastfeedService: BreastfeedService = inject(BreastfeedService);
-
   /** Whether the sheet is up. */
   readonly isOpen: InputSignal<boolean> = input.required<boolean>();
   /** Which tab is showing; two-way bound with Home so the banner can open the Breast tab. */
   readonly mode: ModelSignal<SheetMode> = model<SheetMode>('bottle');
-  /** The tabs, or entries to edit; a Start on the Breast tab moves it on to editing the feeds going. */
+  /** The tabs, or entries to edit. */
   readonly content: ModelSignal<SheetContent> = model<SheetContent>(ADD_CONTENT);
   /** Emitted on Close, a swipe down, Escape, a backdrop tap, after any form saves, or after Discard on the Timer. */
   readonly closed: OutputEmitterRef<void> = output<void>();
+  /** A Start on the Breast tab: Home moves the sheet on to editing the feeds going. */
+  readonly stopwatchStarted: OutputEmitterRef<void> = output<void>();
   protected readonly closeIcon: string = closeOutline;
   /** Whether the tallest tab didn't fit, so the sheet is at its full height and scrolls. */
   protected readonly isSheetFull: WritableSignal<boolean> = signal(false);
@@ -130,11 +123,6 @@ export class AddSheet {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.setSheetHeightToTallestTab());
-  }
-
-  /** A Start on the Breast tab: the sheet goes on to the feeds going, with their stopwatches. */
-  protected editRunningBreastfeeds(): void {
-    this.content.set(getRunningBreastfeedsContent(this.breastfeedService));
   }
 
   /**

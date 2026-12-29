@@ -50,6 +50,7 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { BreastTimerChildCard } from './breast-timer-child-card';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
+import { getEntryForChild } from '../edited-entries';
 import { BreastTimerFormModel } from './breast-timer-form.model';
 
 /**
@@ -139,6 +140,11 @@ export class BreastTimerForm {
   protected readonly hasStopwatchCircles: Signal<boolean> = computed(
     () => this.children().length < 4,
   );
+  /** "Resume" on a finished feed, to start it again. */
+  protected readonly startLabel: Signal<string> = computed(() => {
+    if (this.isAdding()) return 'Start';
+    return 'Resume';
+  });
   protected readonly saveLabel: Signal<string> = computed(() => {
     if (this.hasRunningCard()) return 'Done & Save';
     return 'Save';
@@ -171,9 +177,7 @@ export class BreastTimerForm {
         validate(entry, ({ value }: FieldContext<UnsavedBreastfeed, PathKind.Item>) => {
           const childId: string = value().childId;
           const isFinishedCardWithoutMinutes: boolean =
-            this.getEditedFinishedBreastfeed(childId) !== null &&
-            this.getRunningBreastfeed(childId) === null &&
-            value().unsavedMinutes === 0;
+            this.getFinishedBreastfeed(childId) !== null && value().unsavedMinutes === 0;
           if (this.getRunningMinutes(childId) > MAX_BREASTFEED_MINUTES) {
             return { kind: 'tooLong', message: this.breastfeedService.getTooLongMessage(childId) };
           }
@@ -240,8 +244,14 @@ export class BreastTimerForm {
   protected isCardShown(childId: string): boolean {
     if (this.isAdding()) return true;
     const hasRunningFeed: boolean = this.getRunningBreastfeed(childId) !== null;
-    const hasFinishedFeed: boolean = this.getEditedFinishedBreastfeed(childId) !== null;
+    const hasFinishedFeed: boolean = this.getFinishedBreastfeed(childId) !== null;
     return hasRunningFeed || hasFinishedFeed;
+  }
+
+  /** Adding, × clears what's picked; editing, it removes a feed going. */
+  protected hasRemoveButton(childId: string): boolean {
+    const hasRunningFeed: boolean = this.getRunningBreastfeed(childId) !== null;
+    return this.isAdding() || hasRunningFeed;
   }
 
   /** Adding: every baby. Editing: the babies whose feeds are edited. */
@@ -256,9 +266,7 @@ export class BreastTimerForm {
     return {
       sharedStartedAt: null,
       children: this.children().map((child: ChildRow): UnsavedBreastfeed => {
-        const finishedBreastfeed: TimelineEntryRow | null = this.getEditedFinishedBreastfeed(
-          child.id,
-        );
+        const finishedBreastfeed: TimelineEntryRow | null = this.getFinishedBreastfeed(child.id);
         if (finishedBreastfeed?.breastfeeds) {
           return {
             childId: child.id,
@@ -275,13 +283,11 @@ export class BreastTimerForm {
     };
   }
 
-  /** The edited feed on this card, while it's finished. */
-  private getEditedFinishedBreastfeed(childId: string): TimelineEntryRow | null {
-    return (
-      this.editedFinishedBreastfeeds().find(
-        (entry: TimelineEntryRow) => entry.child_id === childId,
-      ) ?? null
-    );
+  /** The edited feed on this card while it's finished (once resumed, it's going). */
+  private getFinishedBreastfeed(childId: string): TimelineEntryRow | null {
+    const isResumed: boolean = this.getRunningBreastfeed(childId) !== null;
+    if (isResumed) return null;
+    return getEntryForChild(this.editedFinishedBreastfeeds(), childId);
   }
 
   /** How long this card's running feed would be saved as, now (0 with none running). */
@@ -328,15 +334,14 @@ export class BreastTimerForm {
 
   /** Adding: Start. Editing: Pause or Resume on a feed going, and Resume on a finished one. */
   protected async toggleStopwatch(entry: FieldTree<UnsavedBreastfeed>): Promise<void> {
-    const childId: string = entry.childId().value();
-    const finishedBreastfeed: TimelineEntryRow | null = this.getEditedFinishedBreastfeed(childId);
-    const isFinishedCard: boolean =
-      finishedBreastfeed !== null && this.getRunningBreastfeed(childId) === null;
+    const finishedBreastfeed: TimelineEntryRow | null = this.getFinishedBreastfeed(
+      entry.childId().value(),
+    );
     if (this.isAdding()) {
       await this.startStopwatches([entry().value()]);
       return;
     }
-    if (isFinishedCard && finishedBreastfeed !== null) {
+    if (finishedBreastfeed) {
       await this.breastfeedService.reopenBreastfeed(finishedBreastfeed);
       return;
     }
@@ -383,17 +388,15 @@ export class BreastTimerForm {
   private async saveEditedBreastfeeds(): Promise<void> {
     const editedBreastfeeds: EditedBreastfeed[] = [];
     for (const unsavedBreastfeed of this.model().children) {
-      const finishedBreastfeed: TimelineEntryRow | null = this.getEditedFinishedBreastfeed(
+      const finishedBreastfeed: TimelineEntryRow | null = this.getFinishedBreastfeed(
         unsavedBreastfeed.childId,
       );
-      const isFinishedCard: boolean =
-        finishedBreastfeed !== null &&
-        this.getRunningBreastfeed(unsavedBreastfeed.childId) === null;
-      if (isFinishedCard && finishedBreastfeed && unsavedBreastfeed.unsavedStartedAt !== null) {
+      if (finishedBreastfeed?.breastfeeds && unsavedBreastfeed.unsavedStartedAt !== null) {
         editedBreastfeeds.push({
           timelineEntryId: finishedBreastfeed.id,
           startedAt: unsavedBreastfeed.unsavedStartedAt,
           minutes: unsavedBreastfeed.unsavedMinutes,
+          pausedSeconds: finishedBreastfeed.breastfeeds.paused_seconds,
         });
       }
     }
@@ -403,10 +406,7 @@ export class BreastTimerForm {
     const isFinished: boolean =
       await this.breastfeedService.finishBreastfeeds(runningBreastfeedIds);
     if (!isFinished) return;
-    const isSaved: boolean = await this.breastfeedService.setFinishedBreastfeeds(
-      this.editedFinishedBreastfeeds(),
-      editedBreastfeeds,
-    );
+    const isSaved: boolean = await this.breastfeedService.setFinishedBreastfeeds(editedBreastfeeds);
     if (isSaved) this.saved.emit();
   }
 

@@ -62,6 +62,7 @@ export class NoteForm {
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
+  private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   // Built once when the form opens (the Add button is disabled until data has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
@@ -121,7 +122,7 @@ export class NoteForm {
       .filter((child: NoteChildModel) => child.isIncluded)
       .map((child: NoteChildModel) => child.childId);
     let isSaved: boolean;
-    if (this.content().view === 'edit') {
+    if (this.isEditing()) {
       isSaved = await this.timelineService.setNotes(
         this.editedNotes(),
         new Date(happenedAt),

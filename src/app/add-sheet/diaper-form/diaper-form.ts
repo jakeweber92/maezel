@@ -29,7 +29,7 @@ import { toDateTimeValue } from '../../core/time';
 import { DiaperChangeToSave, EditedDiaperChange } from '../../core/models';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
-import { getEditedChildren, getOwnTime } from '../edited-entries';
+import { getEditedChildren, getEntryForChild, getOwnTime } from '../edited-entries';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
@@ -69,6 +69,7 @@ export class DiaperForm {
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
+  private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   /** The changes being edited (none when adding), as loaded now. */
   private readonly editedDiaperChanges: Signal<TimelineEntryRow[]> = computed(() => {
     const content: SheetContent = this.content();
@@ -81,8 +82,8 @@ export class DiaperForm {
   );
   /** Adding with several babies: each has a switch to include them. */
   protected readonly hasIncludeSwitch: Signal<boolean> = computed(() => {
-    const isAdding: boolean = this.content().view === 'add';
-    return isAdding && this.children().length > 1;
+    const hasSeveralBabies: boolean = this.children().length > 1;
+    return !this.isEditing() && hasSeveralBabies;
   });
 
   /**
@@ -129,7 +130,7 @@ export class DiaperForm {
   /** Adding: every baby. Editing: the babies on the line. */
   private getChildren(): ChildRow[] {
     const children: ChildRow[] = this.householdService.children();
-    if (this.content().view === 'edit') {
+    if (this.isEditing()) {
       return getEditedChildren(children, this.editedDiaperChanges());
     }
     return children;
@@ -162,8 +163,9 @@ export class DiaperForm {
     child: ChildRow,
     sharedHappenedAt: string,
   ): DiaperChangeEntryModel {
-    const editedDiaperChange: TimelineEntryRow | undefined = this.editedDiaperChanges().find(
-      (entry: TimelineEntryRow) => entry.child_id === child.id,
+    const editedDiaperChange: TimelineEntryRow | null = getEntryForChild(
+      this.editedDiaperChanges(),
+      child.id,
     );
     return {
       childId: child.id,
@@ -174,7 +176,7 @@ export class DiaperForm {
   }
 
   private async save(): Promise<void> {
-    if (this.content().view === 'edit') {
+    if (this.isEditing()) {
       await this.saveEditedDiaperChanges();
       return;
     }
@@ -197,8 +199,9 @@ export class DiaperForm {
     const { happenedAt, children }: DiaperFormModel = this.model();
     const diaperChanges: EditedDiaperChange[] = [];
     for (const entry of children) {
-      const editedDiaperChange: TimelineEntryRow | undefined = this.editedDiaperChanges().find(
-        (diaperChange: TimelineEntryRow) => diaperChange.child_id === entry.childId,
+      const editedDiaperChange: TimelineEntryRow | null = getEntryForChild(
+        this.editedDiaperChanges(),
+        entry.childId,
       );
       if (editedDiaperChange && entry.contents) {
         diaperChanges.push({

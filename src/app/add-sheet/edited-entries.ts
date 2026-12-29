@@ -11,6 +11,14 @@ export function getEditedChildren(
   );
 }
 
+/** The baby's entry among the edited ones (a timeline line has at most one per baby). */
+export function getEntryForChild(
+  editedEntries: TimelineEntryRow[],
+  childId: string,
+): TimelineEntryRow | null {
+  return editedEntries.find((entry: TimelineEntryRow) => entry.child_id === childId) ?? null;
+}
+
 /** A saved time as the baby's own pick, or null when it's the same as the shared time. */
 export function getOwnTime(savedAt: string | null, sharedTime: string): string | null {
   if (savedAt === null) return null;
