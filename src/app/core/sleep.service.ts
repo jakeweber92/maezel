@@ -157,11 +157,7 @@ export class SleepService implements SaveState, HouseholdFeature {
 
   private async setSleep(sleep: EditedSleep): Promise<void> {
     await Promise.all([
-      this.supabase
-        .from('timeline_entries')
-        .update({ happened_at: new Date(sleep.fellAsleepAt).toISOString() })
-        .eq('id', sleep.timelineEntryId)
-        .then(getDataOrThrow),
+      this.timelineService.setEditedEntryTime(sleep.timelineEntryId, sleep.fellAsleepAt),
       this.supabase
         .from('sleeps')
         .update({ ended_at: new Date(sleep.wokeUpAt).toISOString() })

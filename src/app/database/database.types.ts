@@ -325,6 +325,8 @@ export type Database = {
           child_id: string | null;
           created_at: string;
           created_by: string | null;
+          edited_at: string | null;
+          edited_by: string | null;
           happened_at: string;
           household_id: string;
           id: string;
@@ -336,6 +338,8 @@ export type Database = {
           child_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          edited_at?: string | null;
+          edited_by?: string | null;
           happened_at?: string;
           household_id: string;
           id?: string;
@@ -346,6 +350,8 @@ export type Database = {
           child_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          edited_at?: string | null;
+          edited_by?: string | null;
           happened_at?: string;
           household_id?: string;
           id?: string;

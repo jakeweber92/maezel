@@ -117,6 +117,8 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | A finished sleep edits on the Past sleep form | `e2e/edit-entries.spec.ts`: tapping a finished sleep on the timeline edits its times, on the Past sleep form |
 | A sleep still going opens the Sleep tab's Active Timer | `e2e/edit-entries.spec.ts`: tapping a sleep still going opens the Sleep timer, where End Sleep ends it |
 | A finished breastfeed edits on the Past feed form | `e2e/edit-entries.spec.ts`: tapping a finished breastfeed edits it, on the Past feed form |
+| An edited entry shows (muted, above the form) who added it and who last edited it, with when | `e2e/edit-entries.spec.ts`: an edited entry shows who added it, and who last edited it once it has been edited |
+| Delete Entry (red, under the form) asks first, then deletes the line | `e2e/edit-entries.spec.ts`: Delete Entry asks first, and Cancel keeps the entry; Delete Entry deletes every baby on the line once confirmed |
 
 ## Timeline and home screen
 

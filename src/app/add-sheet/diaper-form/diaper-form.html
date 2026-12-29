@@ -1,4 +1,7 @@
 <form class="contents" [formRoot]="diaperForm">
+  @if (isEditing()) {
+    <app-edited-entry-history [entries]="editedDiaperChanges()" />
+  }
   <ion-list [inset]="true">
     <ion-item>
       <ion-label>Time</ion-label>
@@ -22,6 +25,9 @@
       >
     }
   </app-child-card-grid>
+  @if (isEditing()) {
+    <app-delete-entry-button [entries]="editedDiaperChanges()" (deleted)="saved.emit()" />
+  }
   <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
   <div class="grow"></div>
   <app-save-bar

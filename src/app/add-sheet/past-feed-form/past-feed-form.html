@@ -1,4 +1,7 @@
 <form class="contents" [formRoot]="pastFeedForm">
+  @if (isEditing()) {
+    <app-edited-entry-history [entries]="editedBreastfeeds()" />
+  }
   @if (hasIncludeSwitch()) {
     <ion-list [inset]="true">
       <ion-item>
@@ -39,6 +42,9 @@
       >
     }
   </app-child-card-grid>
+  @if (isEditing()) {
+    <app-delete-entry-button [entries]="editedBreastfeeds()" (deleted)="saved.emit()" />
+  }
   <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
   <div class="grow"></div>
   <app-save-bar

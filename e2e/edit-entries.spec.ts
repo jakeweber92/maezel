@@ -14,6 +14,7 @@ import {
   resetColorsAndSettings,
   resetEntriesAndNames,
   saveBottle,
+  saveBottlesTogether,
   saveDiaperChange,
   saveFinishedBreastfeed,
   saveNote,
@@ -21,7 +22,8 @@ import {
   saveRunningSleep,
   saveSleeps,
 } from './support/local-database';
-import { PARENT_A, signIn } from './support/parents';
+import { confirmInAlert } from './support/alerts';
+import { PARENT_A, PARENT_B, signIn, signInOnAnotherPhone } from './support/parents';
 import { endSleepButton, expectAwakeOnSheet } from './support/sleep';
 import { timelineEntry } from './support/timeline';
 import { pickAmount, pickDateTime } from './support/wheels';
@@ -229,4 +231,62 @@ test('Past feed: the shared Started and How long go for every baby switched on',
 
   await expect(page.getByText('Baby A: Breastfed 25 min', { exact: true })).toBeVisible();
   await expect(page.getByText('Baby B: Breastfed 25 min', { exact: true })).toBeVisible();
+});
+
+test('an edited entry shows who added it, and who last edited it once it has been edited', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, PARENT_A);
+  let sheet: Locator = await openAddSheet(page, 'Note');
+  const noteBox: Locator = textBoxWithPlaceholder(
+    sheet,
+    'e.g. Both woke up ~2am, soothed and back to sleep. No feed.',
+  );
+  await noteBox.fill('Tummy time');
+  await sheet.getByRole('button', { name: 'Save Note' }).click();
+  await expect(sheet).toBeHidden();
+
+  const otherPhone: Page = await signInOnAnotherPhone(browser, PARENT_B);
+  sheet = await openEditSheet(otherPhone, otherPhone.getByText('Tummy time'));
+  await expect(sheet.getByText(/Added by Parent A · /)).toBeVisible();
+  await expect(sheet.getByText(/Last edited by/)).toHaveCount(0);
+
+  await textBoxWithPlaceholder(
+    sheet,
+    'e.g. Both woke up ~2am, soothed and back to sleep. No feed.',
+  ).fill('Tummy time, 10 minutes');
+  await sheet.getByRole('button', { name: 'Save Note' }).click();
+  await expect(sheet).toBeHidden();
+
+  sheet = await openEditSheet(page, page.getByText('Tummy time, 10 minutes'));
+  await expect(sheet.getByText(/Added by Parent A · /)).toBeVisible();
+  await expect(sheet.getByText(/Last edited by Parent B · /)).toBeVisible();
+});
+
+test('Delete Entry asks first, and Cancel keeps the entry', async ({ page }) => {
+  await saveBottle(1, 3, 'formula', 1);
+  await signIn(page, PARENT_A);
+
+  const sheet: Locator = await openEditSheet(page, page.getByText('Baby A: 3 oz formula'));
+  await sheet.getByRole('button', { name: 'Delete Entry' }).click();
+  await confirmInAlert(page, 'Delete this entry?', 'Cancel');
+
+  await expect(sheet.getByText('Edit bottle')).toBeVisible();
+  await closeSheet(sheet);
+  await expect(page.getByText('Baby A: 3 oz formula')).toBeVisible();
+});
+
+test('Delete Entry deletes every baby on the line once confirmed', async ({ page }) => {
+  await saveBottlesTogether([1, 2], 3, 'formula', 1);
+  await signIn(page, PARENT_A);
+
+  const sheet: Locator = await openEditSheet(page, page.getByText('Baby A: 3 oz formula'));
+  await expect(childCard(sheet, 'Baby B')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Delete Entry' }).click();
+  await confirmInAlert(page, 'Delete this entry?', 'Delete');
+
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Baby A: 3 oz formula')).toHaveCount(0);
+  await expect(page.getByText('Baby B: 3 oz formula')).toHaveCount(0);
 });

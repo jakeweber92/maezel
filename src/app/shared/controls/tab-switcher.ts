@@ -1,4 +1,4 @@
-import { Component, input, InputSignal, model, ModelSignal } from '@angular/core';
+import { Component, computed, input, InputSignal, model, ModelSignal, Signal } from '@angular/core';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonSegment } from '@ionic/angular/ion-segment';
 import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
@@ -12,7 +12,8 @@ export interface Tab<T> {
 /**
  * Switches between tabs within a screen (e.g. Bottle | Breast | Note), drawn by Ionic's
  * ion-segment: pill segments on iPhones, underlined tabs on Android. For which view shows, not for
- * a value to save (that's ChoiceChips, a form control). Use [(selected)].
+ * a value to save (that's ChoiceChips, a form control). Use [(selected)]. With isPillShaped, it's
+ * the pill segments on every phone (e.g. the sheet's tabs within a tab).
  */
 @Component({
   selector: 'app-tab-switcher',
@@ -20,7 +21,7 @@ export interface Tab<T> {
   template: `
     <!-- Android's tabs are at least 90px wide with wide padding, which cut the add sheet's five
          labels short beside its ×: these shrink to fit, with a little padding. -->
-    <ion-segment [value]="selected()" (ionChange)="select($event)">
+    <ion-segment [mode]="mode()" [value]="selected()" (ionChange)="select($event)">
       @for (tab of tabs(); track tab.id) {
         <ion-segment-button
           class="min-w-0 [--padding-end:0.25rem] [--padding-start:0.25rem]"
@@ -39,6 +40,12 @@ export class TabSwitcher<T extends string | number> {
   /** The id of the tab showing. */
   readonly selected: ModelSignal<T> = model.required<T>();
   readonly tabs: InputSignal<Tab<T>[]> = input.required<Tab<T>[]>();
+  readonly isPillShaped: InputSignal<boolean> = input(false);
+
+  /** Ionic's iPhone look is the pills; otherwise each phone's own look. */
+  protected readonly mode: Signal<'ios' | undefined> = computed(() =>
+    getSegmentMode(this.isPillShaped()),
+  );
 
   /** Ionic reports the tapped tab's value; map it back to that tab's id. */
   protected select(event: CustomEvent<SegmentChangeEventDetail>): void {
@@ -47,4 +54,9 @@ export class TabSwitcher<T extends string | number> {
     );
     if (tapped) this.selected.set(tapped.id);
   }
+}
+
+function getSegmentMode(isPillShaped: boolean): 'ios' | undefined {
+  if (isPillShaped) return 'ios';
+  return undefined;
 }

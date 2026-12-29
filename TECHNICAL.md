@@ -497,6 +497,12 @@ outside. It stays open when a save fails (the error shows in the toast).
   `setDiaperChanges`, `setNotes`, `setSleeps`, `setFinishedBreastfeeds`): plain updates, which
   the household rules allow. A note whose babies change is saved again for them, and the old
   entries are deleted.
+- Above the form, muted at the top right, `EditedEntryHistory` shows "Added by" and, once edited,
+  "Last edited by", each with its time. Under it, `DeleteEntryButton` is a red Delete Entry that
+  asks first and deletes every entry on the line. Each edit sets `edited_at` and `edited_by` on its entries
+  (`TimelineService.setEditedEntryTime`, and `setNotes`); running timers and finishing a feed or
+  sleep aren't edits. A note whose babies change is saved again, so it reads as added by whoever
+  changed them.
 - The forms with include switches say "Save Selected"; one baby, or an edit, says "Save". "Include
   at least one baby" is one shared rule (`applyIncludedBabyRules` in `core/form-rules.ts`).
 
@@ -562,8 +568,8 @@ Future features (pumping, ...) get their own service next to `TimelineService`.
   and time pickers are disabled while it's on, so nothing acts on a stale copy.
 - **Who logged it:** `timeline_entries.created_by` defaults to `auth.uid()` in the database when an entry
   is created. The one exception is a stopwatch breastfeed: Done & Save sets `created_by` to the
-  parent who pressed it, since the running feed was created by whoever started it. The timeline
-  doesn't show it yet; editing a saved entry is where it's meant to show.
+  parent who pressed it, since the running feed was created by whoever started it. It shows when
+  an entry is opened to edit, with `edited_by` / `edited_at` for the last edit.
 - **Clock:** `ClockService.nowMs` is a 1-second interval signal that drives the "ago" labels,
   stopwatches and the date headings.
 - **Offline:** no offline write queue. Writes fail without signal (see `TODO(offline)`).

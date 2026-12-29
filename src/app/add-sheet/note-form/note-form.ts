@@ -35,6 +35,8 @@ import { NoteChildModel, NoteFormModel } from './note-form.model';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
+import { DeleteEntryButton } from '../delete-entry-button/delete-entry-button';
+import { EditedEntryHistory } from '../edited-entry-history/edited-entry-history';
 
 /**
  * A timestamped note with no feed. With several babies, a checkbox per baby says who it's for;
@@ -44,6 +46,8 @@ import { IonList } from '@ionic/angular/ion-list';
 @Component({
   selector: 'app-note-form',
   imports: [
+    DeleteEntryButton,
+    EditedEntryHistory,
     DateTimePicker,
     FormField,
     FormRoot,
@@ -64,13 +68,13 @@ export class NoteForm {
   /** Emitted after a successful save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
-  private readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
+  protected readonly isEditing: Signal<boolean> = computed(() => this.content().view === 'edit');
   // Built once when the form opens (the Add button is disabled until data has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
 
   /** The note's entries being edited, one per baby it's for (none when adding), as loaded now. */
-  private readonly editedNotes: Signal<TimelineEntryRow[]> = computed(() =>
+  protected readonly editedNotes: Signal<TimelineEntryRow[]> = computed(() =>
     this.timelineService.getFinishedEntries(getEditedEntryIds(this.content())),
   );
 

@@ -17,6 +17,9 @@ export type TimelineEntryRow = Tables<'timeline_entries'> & {
   sleeps: SleepRow | null;
 };
 
+/** An edit's mark on its entry: when, and by whom. */
+export type TimelineEntryEditRow = Pick<Tables<'timeline_entries'>, 'edited_at' | 'edited_by'>;
+
 /** select('*, breastfeeds!inner(*)') */
 export type RunningBreastfeedRow = Tables<'timeline_entries'> & {
   breastfeeds: BreastfeedRow;
