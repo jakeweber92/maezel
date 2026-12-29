@@ -36,6 +36,8 @@
           [runningSleep]="getRunningSleep(children()[index].id)"
           [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
           [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
+          [hasIncludeSwitch]="hasIncludeSwitch()"
+          [hasSaveButton]="hasCardSaveButtons()"
           (savePressed)="saveSleep(entry)"
           (removed)="removeSleep(children()[index])"
         />

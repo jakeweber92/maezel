@@ -21,8 +21,17 @@
           <ion-icon slot="icon-only" [icon]="removeIcon" />
         </ion-button>
       }
+      @if (hasIncludeSwitch()) {
+        <ion-toggle
+          slot="end"
+          color="child"
+          [formField]="entry().isIncluded"
+          aria-label="Include in this sleep"
+        />
+      }
     </ion-item>
-    <ion-card-content class="ion-text-center">
+    <!-- Toggled off: the times fade but can still be changed, and changing one turns the baby on. -->
+    <ion-card-content class="ion-text-center" [class.opacity-35]="!entry().isIncluded().value()">
       <p>
         <span class="me-1">Fell asleep</span>
         @if (runningSleep()) {
@@ -39,6 +48,7 @@
             placeholder="Now"
             [formField]="entry().fellAsleepAt"
             [sharedValue]="sharedFellAsleepAt()"
+            (touch)="includeInSleep()"
           />
         }
       </p>
@@ -50,6 +60,7 @@
             [placeholder]="wokeUpPlaceholder()"
             [formField]="entry().wokeUpAt"
             [sharedValue]="sharedWokeUpAt()"
+            (touch)="includeInSleep()"
           />
         </p>
       }
@@ -61,16 +72,18 @@
       } @else {
         <p class="muted my-4 text-4xl font-bold">Awake</p>
       }
-      <ion-button
-        expand="block"
-        size="large"
-        color="child"
-        [fill]="runningSleep() ? 'outline' : 'solid'"
-        [disabled]="sleepService.isSaving() || entry()().invalid()"
-        (click)="savePressed.emit()"
-      >
-        Save
-      </ion-button>
+      @if (hasSaveButton()) {
+        <ion-button
+          expand="block"
+          size="large"
+          color="child"
+          [fill]="runningSleep() ? 'outline' : 'solid'"
+          [disabled]="sleepService.isSaving() || entry()().invalid()"
+          (click)="savePressed.emit()"
+        >
+          Save
+        </ion-button>
+      }
     </ion-card-content>
   </ion-card>
 </div>

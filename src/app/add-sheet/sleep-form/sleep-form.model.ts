@@ -11,6 +11,8 @@ export interface SleepFormModel {
 /** One baby's own times, or null while they follow the shared ones. */
 export interface SleepEntryModel {
   childId: string;
+  /** Whether this baby is part of this sleep (the toggle on their card, when adding). */
+  isIncluded: boolean;
   fellAsleepAt: string | null;
   wokeUpAt: string | null;
 }
