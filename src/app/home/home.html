@@ -2,6 +2,9 @@
   <ion-toolbar>
     <ion-title role="heading" aria-level="1">Maezel</ion-title>
     <ion-buttons slot="end">
+      <ion-button aria-label="Analytics" routerLink="/analytics">
+        <ion-icon slot="icon-only" [icon]="analyticsIcon" />
+      </ion-button>
       <ion-button aria-label="Profile" (click)="isProfileOpen.set(true)">
         <ion-icon slot="icon-only" [icon]="profileIcon" />
       </ion-button>

@@ -14,7 +14,7 @@ import {
 import { FormValueControl } from '@angular/forms/signals';
 import { IonDatetime } from '@ionic/angular/ion-datetime';
 import { DatetimeChangeEventDetail } from '@ionic/core/components';
-import { formatDayAndTime, toDateTimeValue } from '../../core/time';
+import { formatDayAndTime, formatDayHeading, toDateTimeValue } from '../../core/time';
 import { PickerSheet } from './picker-sheet';
 
 /** How far back the wheels go when no `min` is given. */
@@ -26,6 +26,7 @@ const DEFAULT_DAYS_BACK: number = 7;
  * PickerSheet, iPhone-style on iPhones and Android-style on Android. Only times between `min` and
  * `max` can be picked: by default the last 7 days, up to now. Done sets the value to what's in the
  * middle of the wheels; Cancel or a swipe down leaves it.
+ * With presentation="date" it picks a day only (midnight that day), shown as "Yesterday ▾".
  * Bind it to a form field with [formField], or use [(value)] directly.
  */
 @Component({
@@ -42,6 +43,10 @@ export class DateTimePicker implements FormValueControl<string> {
   readonly min: InputSignal<string | undefined> = input<string | undefined>(undefined);
   /** The latest time that can be picked. Default: now, when opened. */
   readonly max: InputSignal<string | undefined> = input<string | undefined>(undefined);
+  /** A date and time (the default), or a day only. */
+  readonly presentation: InputSignal<'date-time' | 'date'> = input<'date-time' | 'date'>(
+    'date-time',
+  );
   /** Shown in place of the time while there's no value yet (e.g. "Set time"). */
   readonly placeholder: InputSignal<string> = input('');
   /** Filled in automatically by [formField] when the field is disabled. */
@@ -56,9 +61,9 @@ export class DateTimePicker implements FormValueControl<string> {
   protected readonly openedMin: WritableSignal<string> = signal('');
   protected readonly openedMax: WritableSignal<string> = signal('');
 
-  /** "1:40 PM", "Yesterday 1:40 PM" or "Mon, Oct 5 · 1:40 PM". */
+  /** "1:40 PM", "Yesterday 1:40 PM" or "Mon, Oct 5 · 1:40 PM"; a day only: "Yesterday". */
   protected readonly valueText: Signal<string> = computed(() =>
-    this.value() ? formatDayAndTime(new Date(this.value()), Date.now()) : '',
+    getValueText(this.value(), this.presentation()),
   );
 
   protected open(): void {
@@ -75,7 +80,7 @@ export class DateTimePicker implements FormValueControl<string> {
   /** The wheels moved. */
   protected setCenteredValue(event: CustomEvent<DatetimeChangeEventDetail>): void {
     const centered: string | string[] | null | undefined = event.detail.value;
-    if (typeof centered === 'string') this.centeredValue = toDateTimeValue(new Date(centered));
+    if (typeof centered === 'string') this.centeredValue = toDateTimeValue(parseCentered(centered));
   }
 
   /**
@@ -94,4 +99,18 @@ export class DateTimePicker implements FormValueControl<string> {
     this.touch.emit();
     if (this.centeredValue) this.value.set(this.centeredValue);
   }
+}
+
+function getValueText(value: string, presentation: 'date-time' | 'date'): string {
+  const isDayOnly: boolean = presentation === 'date';
+  if (value && isDayOnly) return formatDayHeading(new Date(value), Date.now());
+  if (value) return formatDayAndTime(new Date(value), Date.now());
+  return '';
+}
+
+/** Ionic reports a day only as "2026-10-07", which Date reads as UTC: this reads it as local midnight. */
+function parseCentered(centered: string): Date {
+  const isDayOnly: boolean = /^\d{4}-\d{2}-\d{2}$/.test(centered);
+  if (isDayOnly) return new Date(`${centered}T00:00`);
+  return new Date(centered);
 }

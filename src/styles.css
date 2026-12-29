@@ -108,3 +108,34 @@
   line-height: var(--text-sm--line-height);
   margin-block: --spacing(2);
 }
+
+/* The Analytics page's charts (ngx-charts): each baby's line in their color (--line-1, --line-2...,
+   set on the chart's box in the babies' order), numbers and gridlines in the theme's colors; only
+   the gridlines across. */
+.ngx-charts g:nth-child(1) > [ngx-charts-line-series] .line {
+  stroke: var(--line-1);
+}
+.ngx-charts g:nth-child(2) > [ngx-charts-line-series] .line {
+  stroke: var(--line-2);
+}
+.ngx-charts g:nth-child(3) > [ngx-charts-line-series] .line {
+  stroke: var(--line-3);
+}
+.ngx-charts g:nth-child(4) > [ngx-charts-line-series] .line {
+  stroke: var(--line-4);
+}
+.ngx-charts g:nth-child(5) > [ngx-charts-line-series] .line {
+  stroke: var(--line-5);
+}
+.ngx-charts .line {
+  stroke-width: 2.5px;
+}
+.ngx-charts text {
+  fill: var(--color-muted);
+}
+.ngx-charts .gridline-path.gridline-path-horizontal {
+  stroke: var(--color-line);
+}
+.ngx-charts .gridline-path.gridline-path-vertical {
+  display: none;
+}

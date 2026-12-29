@@ -14,10 +14,20 @@ import { SupabaseService } from '../database/supabase.service';
 /** The cards' 24 hours, plus 24 more for a sleep that started before them and is still going. */
 const LOADED_HOURS: number = 48;
 
+/** Loaded before a picked range: a sleep that started before it and ran into it. */
+const HOURS_BEFORE_RANGE: number = 24;
+
+/** A stretch of days picked on the Analytics page, from midnight to midnight. */
+export interface DayRange {
+  startMs: number;
+  endMs: number;
+}
+
 /**
  * Every entry (running breastfeeds and sleeps too) from the last 48 hours, and each baby's totals
  * worked out from them: how many feeds, ounces, breastfeed minutes, wet and dirty diapers, and how
- * long asleep. The baby cards read the last 24 hours.
+ * long asleep. The baby cards read the last 24 hours. The Analytics page loads the days it shows
+ * into `rangeEntries` (with `loadRange`), kept live the same way.
  */
 @Injectable({ providedIn: 'root' })
 export class TotalsService implements HouseholdFeature {
@@ -28,11 +38,18 @@ export class TotalsService implements HouseholdFeature {
   readonly entries: WritableSignal<TimelineEntryRow[]> = signal<TimelineEntryRow[]>([], {
     equal: isSameData,
   });
+  /** The entries in the range the Analytics page shows (and the day before it, for sleeps). */
+  readonly rangeEntries: WritableSignal<TimelineEntryRow[]> = signal<TimelineEntryRow[]>([], {
+    equal: isSameData,
+  });
   readonly isLoading: WritableSignal<boolean> = signal(true);
   readonly error: WritableSignal<string | null> = signal<string | null>(null);
 
   /** Incremented per load(), so a slow older load can't overwrite a newer one. */
   private latestLoadId: number = 0;
+  private latestRangeLoadId: number = 0;
+  /** The range the Analytics page last asked for; reloaded with everything else while it's set. */
+  private loadedRange: DayRange | null = null;
 
   async load(): Promise<void> {
     const householdId: string | null = this.householdService.householdId();
@@ -40,17 +57,15 @@ export class TotalsService implements HouseholdFeature {
       this.isLoading.set(false);
       return;
     }
+    if (this.loadedRange) void this.loadRange(this.loadedRange);
     const loadId: number = ++this.latestLoadId;
     const isLatest: () => boolean = (): boolean => loadId === this.latestLoadId;
-    const loadedFromMs: number = this.clock.nowMs() - LOADED_HOURS * 3600000;
+    const nowMs: number = this.clock.nowMs();
     try {
-      const entries: TimelineEntryRow[] = getDataOrThrow(
-        await this.supabase
-          .from('timeline_entries')
-          .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
-          .eq('household_id', householdId)
-          .gte('happened_at', new Date(loadedFromMs).toISOString())
-          .order('happened_at'),
+      const entries: TimelineEntryRow[] = await this.getEntries(
+        householdId,
+        nowMs - LOADED_HOURS * 3600000,
+        nowMs,
       );
       if (!isLatest()) return;
       this.entries.set(entries);
@@ -62,8 +77,38 @@ export class TotalsService implements HouseholdFeature {
     }
   }
 
+  /** Loads the entries for the days the Analytics page shows, and keeps them live. */
+  async loadRange(range: DayRange): Promise<void> {
+    this.loadedRange = range;
+    const householdId: string | null = this.householdService.householdId();
+    if (!householdId) return;
+    const loadId: number = ++this.latestRangeLoadId;
+    try {
+      const entries: TimelineEntryRow[] = await this.getEntries(
+        householdId,
+        range.startMs - HOURS_BEFORE_RANGE * 3600000,
+        range.endMs,
+      );
+      if (loadId !== this.latestRangeLoadId) return;
+      this.rangeEntries.set(entries);
+      this.error.set(null);
+    } catch (e) {
+      if (loadId === this.latestRangeLoadId) this.error.set(getErrorMessage(e));
+    }
+  }
+
+  /** The Analytics page closed: stop reloading its range. */
+  clearRange(): void {
+    ++this.latestRangeLoadId;
+    this.loadedRange = null;
+    this.rangeEntries.set([]);
+  }
+
   clear(): void {
     ++this.latestLoadId;
+    ++this.latestRangeLoadId;
+    this.loadedRange = null;
+    this.rangeEntries.set([]);
     this.entries.set([]);
     this.isLoading.set(true);
     this.error.set(null);
@@ -73,44 +118,68 @@ export class TotalsService implements HouseholdFeature {
     this.error.set(null);
   }
 
-  /** The baby's totals from `startMs` up to `endMs`. */
+  /** The baby's totals in the last 48 hours' entries, from `startMs` up to `endMs`. */
   getTotalsForChild(childId: string, startMs: number, endMs: number, nowMs: number): BabyTotals {
-    const totals: BabyTotals = {
-      feedCount: 0,
-      bottleOz: 0,
-      breastfeedMinutes: 0,
-      peeCount: 0,
-      poopCount: 0,
-      sleepMinutes: 0,
-    };
-    for (const entry of this.entries()) {
-      const happenedAtMs: number = Date.parse(entry.happened_at);
-      const isThisChild: boolean = entry.child_id === childId;
-      const isInStretch: boolean = happenedAtMs >= startMs && happenedAtMs < endMs;
-      if (isThisChild && isInStretch && entry.bottle_feeds) {
-        totals.feedCount += 1;
-        totals.bottleOz += entry.bottle_feeds.oz;
-      }
-      if (isThisChild && isInStretch && entry.breastfeeds) {
-        totals.feedCount += 1;
-        totals.breastfeedMinutes += getBreastfeedMinutes(
-          entry.happened_at,
-          entry.breastfeeds,
-          nowMs,
-        );
-      }
-      if (isThisChild && isInStretch && entry.diaper_changes) {
-        const isPee: boolean = PEE_CONTENTS.includes(entry.diaper_changes.contents);
-        const isPoop: boolean = POOP_CONTENTS.includes(entry.diaper_changes.contents);
-        if (isPee) totals.peeCount += 1;
-        if (isPoop) totals.poopCount += 1;
-      }
-      if (isThisChild && entry.sleeps) {
-        totals.sleepMinutes += getSleepMinutesInStretch(entry, startMs, endMs, nowMs);
-      }
-    }
-    return totals;
+    return getTotals(this.entries(), childId, startMs, endMs, nowMs);
   }
+
+  /** Every entry from `fromMs` up to `toMs`, oldest first. */
+  private async getEntries(
+    householdId: string,
+    fromMs: number,
+    toMs: number,
+  ): Promise<TimelineEntryRow[]> {
+    return getDataOrThrow(
+      await this.supabase
+        .from('timeline_entries')
+        .select('*, bottle_feeds(*), breastfeeds(*), diaper_changes(*), sleeps(*)')
+        .eq('household_id', householdId)
+        .gte('happened_at', new Date(fromMs).toISOString())
+        .lt('happened_at', new Date(toMs).toISOString())
+        .order('happened_at'),
+    );
+  }
+}
+
+/** The baby's totals in these entries, from `startMs` up to `endMs`. */
+export function getTotals(
+  entries: TimelineEntryRow[],
+  childId: string,
+  startMs: number,
+  endMs: number,
+  nowMs: number,
+): BabyTotals {
+  const totals: BabyTotals = {
+    feedCount: 0,
+    bottleOz: 0,
+    breastfeedMinutes: 0,
+    peeCount: 0,
+    poopCount: 0,
+    sleepMinutes: 0,
+  };
+  for (const entry of entries) {
+    const happenedAtMs: number = Date.parse(entry.happened_at);
+    const isThisChild: boolean = entry.child_id === childId;
+    const isInStretch: boolean = happenedAtMs >= startMs && happenedAtMs < endMs;
+    if (isThisChild && isInStretch && entry.bottle_feeds) {
+      totals.feedCount += 1;
+      totals.bottleOz += entry.bottle_feeds.oz;
+    }
+    if (isThisChild && isInStretch && entry.breastfeeds) {
+      totals.feedCount += 1;
+      totals.breastfeedMinutes += getBreastfeedMinutes(entry.happened_at, entry.breastfeeds, nowMs);
+    }
+    if (isThisChild && isInStretch && entry.diaper_changes) {
+      const isPee: boolean = PEE_CONTENTS.includes(entry.diaper_changes.contents);
+      const isPoop: boolean = POOP_CONTENTS.includes(entry.diaper_changes.contents);
+      if (isPee) totals.peeCount += 1;
+      if (isPoop) totals.poopCount += 1;
+    }
+    if (isThisChild && entry.sleeps) {
+      totals.sleepMinutes += getSleepMinutesInStretch(entry, startMs, endMs, nowMs);
+    }
+  }
+  return totals;
 }
 
 /** The part of the sleep between `startMs` and `endMs`; a sleep still going ends now. */
