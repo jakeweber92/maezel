@@ -1,5 +1,27 @@
 <form class="contents" [formRoot]="sleepForm">
   @if (isSharedFellAsleepShown() || isSharedWokeUpShown()) {
+    <div class="flex flex-wrap justify-center gap-2 px-4 pt-4">
+      @if (isSharedFellAsleepShown()) {
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="sleepService.isSaving()"
+          (click)="setSharedFellAsleepNow()"
+        >
+          {{ allChildrenWord }} Fell Asleep Now
+        </ion-button>
+      }
+      @if (isSharedWokeUpShown()) {
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="sleepService.isSaving()"
+          (click)="setSharedWokeUpNow()"
+        >
+          {{ allChildrenWord }} Woke Up Now
+        </ion-button>
+      }
+    </div>
     <ion-list [inset]="true">
       @if (isSharedFellAsleepShown()) {
         <ion-item>
@@ -46,7 +68,7 @@
   @if (hasSeveralBabies) {
     <div class="grow"></div>
     <app-save-bar
-      [label]="saveAllLabel()"
+      label="Save All"
       [disabled]="isSaveAllDisabled()"
       [message]="saveBlockedMessage()"
     />

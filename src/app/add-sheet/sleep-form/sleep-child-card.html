@@ -61,15 +61,38 @@
       } @else {
         <p class="muted my-4 text-4xl font-bold">Awake</p>
       }
+      @if (!runningSleep()) {
+        <ion-button
+          expand="block"
+          fill="outline"
+          size="small"
+          color="child"
+          [disabled]="sleepService.isSaving()"
+          (click)="setFellAsleepNow()"
+        >
+          Fell Asleep Now
+        </ion-button>
+      }
+      @if (isWokeUpShown()) {
+        <ion-button
+          expand="block"
+          fill="outline"
+          size="small"
+          color="child"
+          [disabled]="sleepService.isSaving()"
+          (click)="setWokeUpNow()"
+        >
+          Woke Up Now
+        </ion-button>
+      }
       <ion-button
         expand="block"
         size="large"
         color="child"
-        [fill]="runningSleep() ? 'outline' : 'solid'"
-        [disabled]="sleepService.isSaving() || entry()().invalid()"
+        [disabled]="isSaveDisabled()"
         (click)="savePressed.emit()"
       >
-        {{ buttonLabel() }}
+        Save
       </ion-button>
     </ion-card-content>
   </ion-card>

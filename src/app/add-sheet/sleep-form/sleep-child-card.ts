@@ -41,10 +41,10 @@ export function getWokeUpTime(
 }
 
 /**
- * Awake: Woke up shows once Fell asleep is picked. The button saves a running sleep from now (Asleep Now) or
- * from Fell asleep (Start Sleep), or a finished one with both times (Save Sleep).
- * Asleep: a new Fell asleep time is saved right away; the button ends the sleep now (Woke Up Now) or
- * at Woke up (End Sleep).
+ * Awake: Woke up shows once Fell asleep is picked. Save starts a running sleep from Fell asleep, or
+ * saves a finished one with both times.
+ * Asleep: a new Fell asleep time is saved right away; Save ends the sleep at Woke up.
+ * The Now buttons only fill a time in with now.
  */
 @Component({
   selector: 'app-sleep-child-card',
@@ -111,22 +111,19 @@ export class SleepChildCard {
     const hasFellAsleepTime: boolean = this.fellAsleepTime() !== '';
     return isAsleep || hasFellAsleepTime;
   });
-  protected readonly buttonLabel: Signal<string> = computed(() => this.getButtonLabel());
+  /** Asleep babies need a Woke up time to save, awake babies a Fell asleep time. */
+  protected readonly isSaveDisabled: Signal<boolean> = computed(() => {
+    const isAsleep: boolean = this.runningSleep() !== null;
+    const isMissingWokeUpTime: boolean = isAsleep && this.wokeUpTime() === '';
+    const isMissingFellAsleepTime: boolean = !isAsleep && this.fellAsleepTime() === '';
+    const isBusy: boolean = this.sleepService.isSaving();
+    const isInvalid: boolean = this.entry()().invalid();
+    return isMissingWokeUpTime || isMissingFellAsleepTime || isBusy || isInvalid;
+  });
   /** How long the sleep is (so far, or with the picked times), or null while awake. */
   protected readonly sleepLengthText: Signal<string | null> = computed(() =>
     this.getSleepLengthText(),
   );
-
-  private getButtonLabel(): string {
-    const isAsleep: boolean = this.runningSleep() !== null;
-    const hasFellAsleepTime: boolean = this.fellAsleepTime() !== '';
-    const hasWokeUpTime: boolean = this.wokeUpTime() !== '';
-    if (isAsleep && hasWokeUpTime) return 'End Sleep';
-    if (isAsleep) return 'Woke Up Now';
-    if (hasFellAsleepTime && hasWokeUpTime) return 'Save Sleep';
-    if (hasFellAsleepTime) return 'Start Sleep';
-    return 'Asleep Now';
-  }
 
   private getSleepLengthText(): string | null {
     const runningSleep: SleepEntryRow | null = this.runningSleep();
@@ -140,6 +137,18 @@ export class SleepChildCard {
     if (runningSleep) return formatTimeSince(runningSleep.happened_at, this.clock.nowMs());
     if (hasBothPickedTimes) return formatTimeSince(fellAsleepTime, Date.parse(wokeUpTime));
     return null;
+  }
+
+  protected setFellAsleepNow(): void {
+    this.entry()
+      .fellAsleepAt()
+      .value.set(toDateTimeValue(new Date(this.clock.nowMs())));
+  }
+
+  protected setWokeUpNow(): void {
+    this.entry()
+      .wokeUpAt()
+      .value.set(toDateTimeValue(new Date(this.clock.nowMs())));
   }
 
   protected async setFellAsleepAt(fellAsleepAt: string): Promise<void> {
