@@ -24,6 +24,9 @@
   <ion-item
     lines="none"
     class="[--inner-padding-end:0.5rem] [--min-height:2.5rem] [--padding-start:0.5rem]"
+    [button]="true"
+    [detail]="false"
+    (click)="editRequested.emit()"
   >
     <!-- The time and the dot sit in the middle of the line's text, between a line's babies' rows. -->
     <div slot="start" class="my-0 me-2 flex self-stretch">

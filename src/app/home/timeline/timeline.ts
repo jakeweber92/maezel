@@ -1,4 +1,14 @@
-import { Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  output,
+  OutputEmitterRef,
+  Signal,
+  signal,
+  WritableSignal,
+} from '@angular/core';
+import { SheetContent } from '../../add-sheet/add-sheet.model';
 import { ClockService } from '../../core/clock.service';
 import { TimelineService } from '../../core/timeline.service';
 import { HouseholdService } from '../../core/household.service';
@@ -44,7 +54,8 @@ import { Tab, TabSwitcher } from '../../shared/controls/tab-switcher';
 
 /**
  * The handoff timeline: "Since you last checked" (the new entries), then "Earlier".
- * Swiping an entry left shows its Delete. Scrolling near the bottom loads older entries.
+ * Tapping an entry opens it to edit; swiping it left shows its Delete. Scrolling near the bottom
+ * loads older entries.
  */
 @Component({
   selector: 'app-timeline',
@@ -70,6 +81,11 @@ export class Timeline {
   private readonly clock: ClockService = inject(ClockService);
   private readonly lastSeen: LastSeenService = inject(LastSeenService);
   private readonly confirmDialog: ConfirmDialog = inject(ConfirmDialog);
+
+  /** An entry was tapped: the sheet opens on every entry on its line. */
+  readonly editRequested: OutputEmitterRef<SheetContent> = output<SheetContent>();
+  /** A sleep still going was tapped: the Sleep tab's timer is where it's ended or fixed. */
+  readonly sleepTimerRequested: OutputEmitterRef<void> = output<void>();
 
   /** Which baby's entries show: a child's id, or allBabiesTabId for everyone's. Not saved. */
   protected readonly shownBabyTabId: WritableSignal<string> = signal<string>(allBabiesTabId);
@@ -142,6 +158,17 @@ export class Timeline {
     await event.target.complete();
   }
 
+  protected editEntry(row: TimelineRow): void {
+    const isSleepGoing: boolean =
+      row.kind === 'sleep' &&
+      row.babies.some((baby: SleepTimelineBaby) => baby.wokeUpAtMs === null);
+    if (isSleepGoing) {
+      this.sleepTimerRequested.emit();
+      return;
+    }
+    this.editRequested.emit({ view: 'edit', kind: row.kind, entryIds: getEntryIds(row) });
+  }
+
   /**
    * Delete was tapped on a line: "Delete Baby A's wet diaper at 11:07 AM?", then delete every
    * entry on it.
@@ -195,7 +222,7 @@ function getEntryLines(entries: TimelineEntryRow[]): EntryLine[] {
 /**
  * Newest first. In the same minute, falling asleep goes on top and waking up at the bottom: a feed
  * at the minute they woke up came after it, and one at the minute they fell asleep came before. The
- * time wheels save whole minutes and End Sleep saves the second, so the seconds can't tell.
+ * time wheels save whole minutes and Save with Woke up at Now saves the second, so the seconds can't tell.
  */
 function compareNewestFirst(a: EntryLine, b: EntryLine): number {
   const isSameMinute: boolean = toMinute(a.happenedAtMs) === toMinute(b.happenedAtMs);

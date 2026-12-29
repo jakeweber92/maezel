@@ -13,7 +13,7 @@ test('renaming a baby also renames them in past entries', async ({ page }) => {
   const sheet = await openAddSheet(page, 'Bottle');
   await includeBaby(childCard(sheet, 'Baby A'), 'Include in this feed');
   await includeBaby(childCard(sheet, 'Baby B'), 'Include in this feed');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(page.getByText('Baby A: 3 oz breast milk')).toBeVisible();
   await expect(page.getByText('Baby B: 3 oz breast milk')).toBeVisible();
 

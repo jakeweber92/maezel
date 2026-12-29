@@ -1,0 +1,50 @@
+<!-- text-ink: Ionic greys a card's text as body copy, which made the amounts and times look
+     disabled. These cards hold controls, so their text is the ink color. -->
+<!-- The group named after the baby is a plain div: ion-card moves an aria-label from its host
+     onto its own inner element, so the card itself can't carry the name. -->
+<!-- @container: the "Started" caption hides (for screen readers only) when the card is too narrow
+     to fit it beside the time, as with three babies side by side. -->
+<div role="group" [attr.aria-label]="child().name" class="@container min-w-0">
+  <ion-card
+    class="border-t-4 border-child text-ink"
+    [style.--c]="colors().color"
+    [style.--c-soft]="colors().soft"
+    [style.--c-rgb]="colors().rgb"
+  >
+    <ion-item lines="none">
+      <ion-label>{{ child().name }}</ion-label>
+      @if (hasIncludeSwitch()) {
+        <ion-toggle
+          slot="end"
+          color="child"
+          [formField]="entry().isIncluded"
+          aria-label="Include in this feed"
+        />
+      }
+    </ion-item>
+    <!-- Toggled off: the start and how long fade but can still be changed, and changing one turns
+         the baby on. -->
+    <ion-card-content [class.opacity-35]="!entry().isIncluded().value()">
+      <p class="ion-text-center">
+        <span class="me-1 @max-narrow-card:sr-only">Started</span>
+        <app-child-date-time-picker
+          title="Started"
+          placeholder="Set time"
+          [formField]="entry().startedAt"
+          [sharedValue]="sharedStartedAt()"
+          (touch)="includeInFeed()"
+        />
+      </p>
+      <app-child-amount-picker
+        title="How long"
+        unit="min"
+        [formField]="entry().minutes"
+        [sharedValue]="sharedMinutes()"
+        (touch)="includeInFeed()"
+      />
+      @if (entry()().errors()[0]?.message; as message) {
+        <p class="error ion-text-center">{{ message }}</p>
+      }
+    </ion-card-content>
+  </ion-card>
+</div>

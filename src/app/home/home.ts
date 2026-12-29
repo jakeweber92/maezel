@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { AddSheet } from '../add-sheet/add-sheet';
 import { AccountSettingsService } from '../core/account-settings.service';
-import { SheetMode } from '../add-sheet/add-sheet.model';
+import { ADD_CONTENT, SheetContent, SheetMode } from '../add-sheet/add-sheet.model';
 import { BreastfeedService } from '../core/breastfeed.service';
 import { ClockService } from '../core/clock.service';
 import { HouseholdService } from '../core/household.service';
@@ -81,6 +81,8 @@ export class Home implements OnInit, OnDestroy {
 
   protected readonly isAddSheetOpen: WritableSignal<boolean> = signal(false);
   protected readonly addSheetMode: WritableSignal<SheetMode> = signal<SheetMode>('bottle');
+  protected readonly addSheetContent: WritableSignal<SheetContent> =
+    signal<SheetContent>(ADD_CONTENT);
   protected readonly isProfileOpen: WritableSignal<boolean> = signal(false);
   /** The header's Profile button icon (Ionicons' person-circle-outline). */
   protected readonly profileIcon: string = personCircleOutline;
@@ -153,8 +155,16 @@ export class Home implements OnInit, OnDestroy {
     this.accountSettingsService.clearError();
   }
 
+  /** "+ Add", or a running banner (on its tab), or a sleep going on the timeline (the Sleep tab). */
   protected openAddSheet(mode?: SheetMode): void {
     if (mode) this.addSheetMode.set(mode);
+    this.addSheetContent.set(ADD_CONTENT);
+    this.isAddSheetOpen.set(true);
+  }
+
+  /** A timeline line was tapped: the sheet opens on its entries, to edit them. */
+  protected openEditSheet(content: SheetContent): void {
+    this.addSheetContent.set(content);
     this.isAddSheetOpen.set(true);
   }
 }

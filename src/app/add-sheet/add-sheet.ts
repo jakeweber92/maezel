@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   ElementRef,
   input,
   InputSignal,
@@ -18,7 +19,10 @@ import { BottleForm } from './bottle-form/bottle-form';
 import { BreastTimerForm } from './breast-timer-form/breast-timer-form';
 import { DiaperForm } from './diaper-form/diaper-form';
 import { NoteForm } from './note-form/note-form';
+import { PastFeedForm } from './past-feed-form/past-feed-form';
+import { PastSleepForm } from './past-sleep-form/past-sleep-form';
 import { SleepForm } from './sleep-form/sleep-form';
+import { TimerOrPastTabs } from './timer-or-past-tabs/timer-or-past-tabs';
 import { Tab, TabSwitcher } from '../shared/controls/tab-switcher';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -26,9 +30,19 @@ import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonModal } from '@ionic/angular/ion-modal';
+import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { closeOutline } from 'ionicons/icons';
-import { SheetMode } from './add-sheet.model';
+import { TimelineEntryKind } from '../core/models';
+import { ADD_CONTENT, SheetContent, SheetMode } from './add-sheet.model';
+
+const EDIT_TITLE: Record<TimelineEntryKind, string> = {
+  bottle: 'Edit bottle',
+  breast: 'Edit breastfeed',
+  diaper: 'Edit diaper',
+  sleep: 'Edit sleep',
+  note: 'Edit note',
+};
 
 /** The sheet is at most this much of the screen's height; a taller tab scrolls inside it. */
 const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
@@ -39,6 +53,7 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
  * tallest tab, so switching tabs doesn't change its height; each tab keeps what was entered until
  * the sheet closes. Once a tab is too tall for the screen (e.g. four babies), the sheet is full
  * height and each tab scrolls only as far as its own content.
+ * Opened on a timeline line, it shows just that line's form, to edit, under a title.
  */
 @Component({
   selector: 'app-add-sheet',
@@ -47,7 +62,10 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
     BreastTimerForm,
     DiaperForm,
     NoteForm,
+    PastFeedForm,
+    PastSleepForm,
     SleepForm,
+    TimerOrPastTabs,
     TabSwitcher,
     IonButton,
     IonButtons,
@@ -55,6 +73,7 @@ const MAX_SHEET_SCREEN_FRACTION: number = 0.94;
     IonHeader,
     IonIcon,
     IonModal,
+    IonTitle,
     IonToolbar,
   ],
   templateUrl: './add-sheet.html',
@@ -64,11 +83,20 @@ export class AddSheet {
   readonly isOpen: InputSignal<boolean> = input.required<boolean>();
   /** Which tab is showing; two-way bound with Home so the banner can open the Breast tab. */
   readonly mode: ModelSignal<SheetMode> = model<SheetMode>('bottle');
+  /** The tabs, or entries to edit. */
+  readonly content: ModelSignal<SheetContent> = model<SheetContent>(ADD_CONTENT);
   /** Emitted on Close, a swipe down, Escape, a backdrop tap, after any form saves, or after Discard on the Timer. */
   readonly closed: OutputEmitterRef<void> = output<void>();
   protected readonly closeIcon: string = closeOutline;
   /** Whether the tallest tab didn't fit, so the sheet is at its full height and scrolls. */
   protected readonly isSheetFull: WritableSignal<boolean> = signal(false);
+
+  /** "Edit bottle" over the form; the tabs have none. */
+  protected readonly title: Signal<string> = computed(() => {
+    const content: SheetContent = this.content();
+    if (content.view === 'edit') return EDIT_TITLE[content.kind];
+    return '';
+  });
 
   protected readonly modeTabs: Tab<SheetMode>[] = [
     { id: 'bottle', label: 'Bottle' },

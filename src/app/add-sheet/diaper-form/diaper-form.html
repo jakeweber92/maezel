@@ -7,14 +7,14 @@
   </ion-list>
 
   <!-- Each baby's diaper change (each baby is saved as their own entry). -->
-  <app-child-card-grid [count]="children.length">
+  <app-child-card-grid [count]="children().length">
     @for (entry of diaperForm.children; track $index; let index = $index) {
       <app-diaper-child-card
-        [child]="children[index]"
-        [colors]="getChildColors(children[index], index)"
+        [child]="children()[index]"
+        [colors]="getChildColors(children()[index])"
         [entry]="entry"
         [sharedHappenedAt]="diaperForm.happenedAt().value()"
-        [hasIncludeSwitch]="hasSeveralBabies"
+        [hasIncludeSwitch]="hasIncludeSwitch()"
       />
     } @empty {
       <ion-item lines="none"
@@ -25,7 +25,7 @@
   <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
   <div class="grow"></div>
   <app-save-bar
-    label="Save"
+    [label]="saveLabel()"
     [disabled]="diaperForm().invalid() || diaperForm().submitting()"
     [message]="saveBlockedMessage()"
   />

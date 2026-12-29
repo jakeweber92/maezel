@@ -1,0 +1,49 @@
+<form class="contents" [formRoot]="pastSleepForm">
+  @if (hasIncludeSwitch()) {
+    <ion-list [inset]="true">
+      <ion-item>
+        <ion-label>Fell asleep</ion-label>
+        <app-date-time-picker
+          slot="end"
+          title="Fell asleep at"
+          placeholder="Set time"
+          [formField]="pastSleepForm.sharedFellAsleepAt"
+        />
+      </ion-item>
+      <ion-item>
+        <ion-label>Woke up</ion-label>
+        <app-date-time-picker
+          slot="end"
+          title="Woke up at"
+          placeholder="Set time"
+          [formField]="pastSleepForm.sharedWokeUpAt"
+        />
+      </ion-item>
+    </ion-list>
+  }
+
+  <!-- Each baby's sleep (each baby is saved as their own entry). -->
+  <app-child-card-grid [count]="children().length">
+    @for (entry of pastSleepForm.children; track $index; let index = $index) {
+      <app-past-sleep-child-card
+        [child]="children()[index]"
+        [colors]="getChildColors(children()[index])"
+        [entry]="entry"
+        [sharedFellAsleepAt]="pastSleepForm.sharedFellAsleepAt().value()"
+        [sharedWokeUpAt]="pastSleepForm.sharedWokeUpAt().value()"
+        [hasIncludeSwitch]="hasIncludeSwitch()"
+      />
+    } @empty {
+      <ion-item lines="none"
+        ><ion-label color="medium">No children set up yet.</ion-label></ion-item
+      >
+    }
+  </app-child-card-grid>
+  <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
+  <div class="grow"></div>
+  <app-save-bar
+    [label]="saveLabel()"
+    [disabled]="pastSleepForm().invalid() || pastSleepForm().submitting()"
+    [message]="saveBlockedMessage()"
+  />
+</form>

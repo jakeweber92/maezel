@@ -17,7 +17,7 @@ test('logs a bottle for both babies, with their own amount and milk', async ({ p
   await pickAmount(childCard(sheet, 'Baby A'), 4, 'oz');
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Formula' }).click();
   await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 4 oz formula')).toBeVisible();
@@ -32,7 +32,7 @@ test('logs a bottle for both babies, with their own amount and milk', async ({ p
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Breast milk' }).click();
   await pickAmount(childCard(sheet, 'Baby B'), 3, 'oz');
   await childCard(sheet, 'Baby B').getByRole('radio', { name: 'Formula' }).click();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 5 oz breast milk')).toBeVisible();
@@ -54,7 +54,7 @@ test('a baby can have their own time, and keeps it when the shared Time changes'
     sheet.getByRole('button', { name: 'Time', exact: true }).first(),
     new Date(Date.now() - 40 * 60_000),
   );
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   // Baby A followed the shared Time, Baby B kept their own (give or take the minute the wheels
@@ -71,7 +71,7 @@ test('a baby can be left out of a feed', async ({ page }) => {
   await expect(
     childCard(sheet, 'Baby B').getByRole('switch', { name: 'Include in this feed' }),
   ).not.toBeChecked();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 4 oz breast milk')).toBeVisible();
@@ -83,7 +83,7 @@ test('a baby can be left out of a feed', async ({ page }) => {
   await expect(
     childCard(sheet, 'Baby A').getByRole('switch', { name: 'Include in this feed' }),
   ).not.toBeChecked();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby B: 2 oz breast milk')).toBeVisible();
@@ -94,7 +94,7 @@ test('a baby can be left out of a feed', async ({ page }) => {
 test('Save stays disabled until at least one baby is included', async ({ page }) => {
   // Every baby starts switched off. (The Diaper tab, out of sight, has the same message.)
   const sheet = await openAddSheet(page, 'Bottle');
-  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
   await expect(
     sheet.getByText('Include at least one baby').filter({ visible: true }),
   ).toBeVisible();
@@ -104,7 +104,7 @@ test('Save stays disabled until at least one baby is included', async ({ page })
   await expect(
     childCard(sheet, 'Baby A').getByRole('switch', { name: 'Include in this feed' }),
   ).toBeChecked();
-  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeEnabled();
   await expect(sheet.getByText('Include at least one baby').filter({ visible: true })).toBeHidden();
 });
 
@@ -119,7 +119,7 @@ test('− and + change the amount by half an ounce', async ({ page }) => {
   await babyB.getByRole('button', { name: 'Less' }).click();
   await babyB.getByRole('button', { name: 'Less' }).click();
   await babyB.getByRole('button', { name: 'More' }).click();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 3.5 oz breast milk')).toBeVisible();
@@ -131,14 +131,14 @@ test("each baby's amount and milk pre-fill from their last bottle", async ({ pag
   await pickAmount(childCard(sheet, 'Baby A'), 5, 'oz');
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Formula' }).click();
   await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   // Save again, only switching both babies on: the same bottles are logged a second time.
   sheet = await openAddSheet(page, 'Bottle');
   await includeBaby(childCard(sheet, 'Baby A'), 'Include in this feed');
   await includeBaby(childCard(sheet, 'Baby B'), 'Include in this feed');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(page.getByText('Baby A: 5 oz formula')).toHaveCount(2);
   await expect(page.getByText('Baby B: 2 oz breast milk')).toHaveCount(2);
@@ -148,7 +148,7 @@ test("both babies' bottles saved together share one line, a row per baby", async
   const sheet = await openAddSheet(page, 'Bottle');
   await pickAmount(childCard(sheet, 'Baby A'), 4, 'oz');
   await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   const line = timelineEntry(page, page.getByText('Baby A: 4 oz breast milk'));
@@ -162,7 +162,7 @@ test("swiping a combined line deletes both babies' bottles, after one confirm na
   const sheet = await openAddSheet(page, 'Bottle');
   await pickAmount(childCard(sheet, 'Baby A'), 4, 'oz');
   await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   await swipeEntryLeft(page, timelineEntry(page, page.getByText('Baby A: 4 oz breast milk')));
@@ -181,7 +181,7 @@ test('the baby cards say how long since the last feed, under "Since last"', asyn
   const sheet = await openAddSheet(page, 'Bottle');
   await includeBaby(childCard(sheet, 'Baby A'), 'Include in this feed');
   await includeBaby(childCard(sheet, 'Baby B'), 'Include in this feed');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   // Just the time since, e.g. "Feed 0m": "Since last" already says it's how long ago.
