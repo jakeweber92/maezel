@@ -60,3 +60,16 @@ export function applyEmailedCodeRules(code: SchemaPath<string>): void {
   required(code, { message: 'Enter the 6-digit code from the email' });
   pattern(code, /^\d{6}$/, { message: 'Enter the 6-digit code from the email' });
 }
+
+/** The add sheet's forms with a card per baby: at least one baby is switched on. */
+export function applyIncludedBabyRules<Entry extends { isIncluded: boolean }>(
+  children: SchemaPath<Entry[]>,
+): void {
+  validate(children, ({ value }: FieldContext<Entry[]>) => {
+    const isAnyBabyIncluded: boolean = value().some((entry: Entry) => entry.isIncluded);
+    if (!isAnyBabyIncluded) {
+      return { kind: 'noChildIncluded', message: 'Include at least one baby' };
+    }
+    return null;
+  });
+}

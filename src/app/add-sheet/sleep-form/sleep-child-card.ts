@@ -17,33 +17,17 @@ import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { closeOutline } from 'ionicons/icons';
 import { ChildColors } from '../../core/child-display';
-import { ClockService } from '../../core/clock.service';
 import { SleepService } from '../../core/sleep.service';
-import { formatTimeSince, toDateTimeValue } from '../../core/time';
+import { toDateTimeValue } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
-import { ChildDateTimePicker, getChildTime } from '../../shared/controls/child-date-time-picker';
+import { ChildDateTimePicker } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
- * A baby's Woke up time, which counts only once Woke up shows on their card: while they're asleep,
- * or once they have a Fell asleep time. '' means none.
- */
-export function getWokeUpTime(
-  isAsleep: boolean,
-  fellAsleepTime: string,
-  ownWokeUpAt: string | null,
-  sharedWokeUpAt: string,
-): string {
-  const isWokeUpShown: boolean = isAsleep || fellAsleepTime !== '';
-  if (isWokeUpShown) return getChildTime(ownWokeUpAt, sharedWokeUpAt);
-  return '';
-}
-
-/**
- * A time left empty shows as Now. Awake: Woke up shows once Fell asleep is picked, and empty
- * leaves the sleep running. Save starts a sleep at Fell asleep, or saves a finished one with both
- * times. Asleep: a new Fell asleep time is saved right away; Save ends the sleep at Woke up.
+ * One baby's sleep timer. Awake: Fell asleep (now, or a picked time) and Start Sleep. Asleep: Fell
+ * asleep (a new pick moves the start right away), Woke up (now, or a picked time) and End Sleep;
+ * the × throws the sleep away.
  */
 @Component({
   selector: 'app-sleep-child-card',
@@ -63,7 +47,6 @@ export function getWokeUpTime(
 })
 export class SleepChildCard {
   protected readonly sleepService: SleepService = inject(SleepService);
-  protected readonly clock: ClockService = inject(ClockService);
 
   readonly child: InputSignal<ChildRow> = input.required<ChildRow>();
   readonly colors: InputSignal<ChildColors> = input.required<ChildColors>();
@@ -72,7 +55,8 @@ export class SleepChildCard {
     input.required<FieldTree<SleepEntryModel>>();
   readonly sharedFellAsleepAt: InputSignal<string> = input.required<string>();
   readonly sharedWokeUpAt: InputSignal<string> = input.required<string>();
-  readonly savePressed: OutputEmitterRef<void> = output<void>();
+  /** Start Sleep or End Sleep was tapped. */
+  readonly sleepToggled: OutputEmitterRef<void> = output<void>();
   readonly removed: OutputEmitterRef<void> = output<void>();
 
   protected readonly removeIcon: string = closeOutline;
@@ -80,9 +64,14 @@ export class SleepChildCard {
   protected readonly runningSleep: Signal<SleepEntryRow | null> = computed(() =>
     this.sleepService.getRunningSleepForChild(this.child().id),
   );
+  protected readonly buttonLabel: Signal<string> = computed(() => {
+    if (this.runningSleep()) return 'End Sleep';
+    return 'Start Sleep';
+  });
   protected readonly fellAsleepValue: Signal<string> = computed(() => {
     const runningSleep: SleepEntryRow | null = this.runningSleep();
-    return runningSleep ? toDateTimeValue(new Date(runningSleep.happened_at)) : '';
+    if (runningSleep === null) return '';
+    return toDateTimeValue(new Date(runningSleep.happened_at));
   });
   /** A running sleep can't be moved to before the baby's last sleep ended. */
   protected readonly earliestFellAsleep: Signal<string | undefined> = computed(() => {
@@ -94,46 +83,6 @@ export class SleepChildCard {
     }
     return undefined;
   });
-  private readonly fellAsleepTime: Signal<string> = computed(() =>
-    getChildTime(this.entry().fellAsleepAt().value(), this.sharedFellAsleepAt()),
-  );
-  private readonly wokeUpTime: Signal<string> = computed(() =>
-    getWokeUpTime(
-      this.runningSleep() !== null,
-      this.fellAsleepTime(),
-      this.entry().wokeUpAt().value(),
-      this.sharedWokeUpAt(),
-    ),
-  );
-  protected readonly isWokeUpShown: Signal<boolean> = computed(() => {
-    const isAsleep: boolean = this.runningSleep() !== null;
-    const hasFellAsleepTime: boolean = this.fellAsleepTime() !== '';
-    return isAsleep || hasFellAsleepTime;
-  });
-  protected readonly wokeUpPlaceholder: Signal<string> = computed(() => {
-    const isAsleep: boolean = this.runningSleep() !== null;
-    if (isAsleep) return 'Now';
-    return 'Still asleep';
-  });
-  /** How long the sleep is (so far, or with the picked times), or null while awake. */
-  protected readonly sleepLengthText: Signal<string | null> = computed(() =>
-    this.getSleepLengthText(),
-  );
-
-  private getSleepLengthText(): string | null {
-    const runningSleep: SleepEntryRow | null = this.runningSleep();
-    const fellAsleepTime: string = this.fellAsleepTime();
-    const wokeUpTime: string = this.wokeUpTime();
-    const hasWokeUpTime: boolean = wokeUpTime !== '';
-    const hasBothPickedTimes: boolean = fellAsleepTime !== '' && hasWokeUpTime;
-    if (runningSleep && hasWokeUpTime) {
-      return formatTimeSince(runningSleep.happened_at, Date.parse(wokeUpTime));
-    }
-    if (runningSleep) return formatTimeSince(runningSleep.happened_at, this.clock.nowMs());
-    if (hasBothPickedTimes) return formatTimeSince(fellAsleepTime, Date.parse(wokeUpTime));
-    return null;
-  }
-
   protected async setFellAsleepAt(fellAsleepAt: string): Promise<void> {
     await this.sleepService.setSleepStartTime(this.child().id, fellAsleepAt);
   }

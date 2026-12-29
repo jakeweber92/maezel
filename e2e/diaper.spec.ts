@@ -19,7 +19,7 @@ test('logs a diaper for both babies, each with what was in it', async ({ page })
   // Every baby starts left out; picking what was in it turns them on.
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Wet' }).click();
   await childCard(sheet, 'Baby B').getByRole('radio', { name: 'Both' }).click();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: wet diaper', { exact: true })).toBeVisible();
@@ -46,7 +46,7 @@ test('a baby can have their own time, and keeps it when the shared Time changes'
     sheet.getByRole('button', { name: 'Time', exact: true }).first(),
     new Date(Date.now() - 40 * 60_000),
   );
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   // Baby A followed the shared Time, Baby B kept their own (give or take the minute the wheels
@@ -59,7 +59,7 @@ test('a baby can be left out of a change', async ({ page }) => {
   const sheet = await openAddSheet(page, 'Diaper');
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Dirty' }).click();
   // Baby B is never picked, so they're left out.
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: dirty diaper', { exact: true })).toBeVisible();
@@ -70,16 +70,16 @@ test('a baby can be left out of a change', async ({ page }) => {
 
 test('Save stays disabled until at least one baby is included', async ({ page }) => {
   const sheet = await openAddSheet(page, 'Diaper');
-  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
 
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Wet' }).click();
-  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeEnabled();
 });
 
 test("deleting a baby's last dirty diaper takes it off their card", async ({ page }) => {
   const sheet = await openAddSheet(page, 'Diaper');
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Dirty' }).click();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Dirty none')).toHaveCount(1);
 

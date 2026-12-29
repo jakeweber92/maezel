@@ -5,7 +5,7 @@ import { BreastfeedRow, ChildRow, RunningBreastfeedRow } from '../database/datab
 import { Database, TablesUpdate } from '../database/database.types';
 import { HouseholdFeature } from './household-data.service';
 import { HouseholdService } from './household.service';
-import { UnsavedBreastfeed } from './models';
+import { EditedBreastfeed, UnsavedBreastfeed } from './models';
 import { getErrorMessage, runSave, SaveState } from './run-save';
 import { getDataOrThrow, isSameData } from '../database/supabase-result';
 import { SupabaseService } from '../database/supabase.service';
@@ -225,6 +225,29 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     });
   }
 
+  /** Past feed: a finished breastfeed for each baby, from their start for how long. */
+  savePastBreastfeeds(unsavedBreastfeeds: UnsavedBreastfeed[]): Promise<boolean> {
+    const savedAtMs: number = Date.now();
+    return this.runSave(async () => {
+      await Promise.all(
+        unsavedBreastfeeds.map((unsavedBreastfeed: UnsavedBreastfeed) =>
+          this.saveUnstartedBreastfeed(unsavedBreastfeed, savedAtMs),
+        ),
+      );
+    });
+  }
+
+  /** An edit: each feed's new start and how long. Its paused time is kept, so it ends later. */
+  setFinishedBreastfeeds(editedBreastfeeds: EditedBreastfeed[]): Promise<boolean> {
+    return this.runSave(async () => {
+      await Promise.all(
+        editedBreastfeeds.map((editedBreastfeed: EditedBreastfeed) =>
+          this.setFinishedBreastfeed(editedBreastfeed),
+        ),
+      );
+    });
+  }
+
   deleteRunningBreastfeeds(): Promise<boolean> {
     const timelineEntryIds: string[] = this.runningBreastfeeds().map(
       (runningBreastfeed: RunningBreastfeedRow) => runningBreastfeed.id,
@@ -262,6 +285,22 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
         ended_at: endedAt,
       }),
     );
+  }
+
+  private async setFinishedBreastfeed(editedBreastfeed: EditedBreastfeed): Promise<void> {
+    const startedAtMs: number = Date.parse(editedBreastfeed.startedAt);
+    const pausedMs: number = editedBreastfeed.pausedSeconds * 1000;
+    const endedAtMs: number = startedAtMs + pausedMs + editedBreastfeed.minutes * 60000;
+    await Promise.all([
+      this.supabase
+        .from('timeline_entries')
+        .update({ happened_at: new Date(startedAtMs).toISOString() })
+        .eq('id', editedBreastfeed.timelineEntryId)
+        .then(getDataOrThrow),
+      this.setBreastfeed(editedBreastfeed.timelineEntryId, {
+        ended_at: new Date(endedAtMs).toISOString(),
+      }),
+    ]);
   }
 
   private async saveUnstartedBreastfeed(

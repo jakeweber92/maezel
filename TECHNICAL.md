@@ -367,7 +367,9 @@ outside. It stays open when a save fails (the error shows in the toast).
 - Save (`TimelineService.saveDiaperChanges`, the database's `save_diaper_changes`): each included
   baby is their own entry with their `diaper_changes` row, all in one transaction.
 
-### Breast (`add-sheet/breast-timer-form/`): live stopwatches, also for logging after the fact
+### Breast: Timer (`add-sheet/breast-timer-form/`) and Past feed (`add-sheet/past-feed-form/`)
+- The Breast tab has two tabs of its own (`timer-or-past-tabs/`): **Active Timer**, the live stopwatches
+  described here, and **Past feed** (below), for a feed that already happened. Active Timer shows first.
 - One independent stopwatch per child, plus a "Start Both / Pause Both" shortcut.
 - **State lives in the database, not the phone:**
   - Each baby's breastfeed is their own timeline entry: Start (`save_breastfeed`) creates it, with
@@ -454,25 +456,49 @@ outside. It stays open when a save fails (the error shows in the toast).
 - **Two phones:** if the other phone saves or discards the feeds, an open sheet here stays open and
   its stopwatches go back to Start (the saved entries show in the timeline).
 
-### Sleep (`add-sheet/sleep-form/`)
-- One rule: starting a sleep saves right away; ending one takes a button. There's no Save bar on
-  this tab (the one tab without `SaveBar`): a start can always be fixed or deleted, an end can't
-  be undone.
-- An awake baby's card: Fell asleep "Set time ▾" and "Start Sleep". Start Sleep starts the sleep
-  now; picking a Fell asleep time (Done on the wheels) starts it at that time
-  (`SleepService.saveSleeps`, the database's `save_sleeps`).
-- An asleep baby's card (their running sleep in `SleepService`): Fell asleep (a new pick moves the
-  start right away, `setSleepStartTime`), Woke up "Set time ▾", the time asleep, and "End Sleep".
-  Picking Woke up only fills in the time (the form's one field, checked to be after Fell asleep);
-  End Sleep ends the sleep at it, or now (`setSleepsEndedAt` sets `sleeps.ended_at`). A sleep
-  ends in a later minute than it started, so none is 0 minutes: in the minute it started, End
-  Sleep is disabled ("End Sleep works once a minute has passed"), and End Both skips that baby.
-- A past nap is the same two steps: pick Fell asleep (it starts), pick Woke up, End Sleep.
-- "Start Both" / "End Both" ("Start All" / "End All" for 3 or 4): Start starts every awake baby now
-  (one `save_sleeps`, all or none); End ends each baby at their picked Woke up time, or now.
+### Sleep: Timer (`add-sheet/sleep-form/`) and Past sleep (`add-sheet/past-sleep-form/`)
+- The Sleep tab has two tabs of its own (`timer-or-past-tabs/`): **Active Timer**, for a sleep going now, and
+  **Past sleep** (below), for one that already happened. Active Timer shows first.
+- A sleep is a timeline entry (`happened_at` = fell asleep) with a `sleeps` row (`ended_at` = woke
+  up, null while asleep).
+- **Active Timer** is live controls: every button saves as it's tapped, and there's no Save bar.
+  - An awake baby's card: Fell asleep "Now ▾" and **Start Sleep**, which starts the sleep at the
+    picked time, or now (`SleepService.saveSleeps`, the database's `save_sleeps`).
+  - An asleep baby's card: Fell asleep (a new pick moves the start right away,
+    `setSleepStartTime`), Woke up "Now ▾" and **End Sleep**, which ends it at the picked time or
+    now (`setSleepsEndedAt`). The × throws the sleep away.
+  - With two or more awake, a shared Fell asleep row with "Start Baby A and Baby B"; with two or
+    more asleep, a shared Woke up row with "End …". Each names the babies it does.
+  - Validation: a new sleep can't start before the baby's last sleep ended ("Overlaps an existing
+    sleep"); a sleep ends in a later minute than it started, so ending now waits a minute and a
+    picked Woke up must be after Fell asleep. The card's button is off while it has a problem.
 - A partial unique index `sleeps_one_going_per_child` allows **at most one sleep going per baby**
   (`sleeps` repeats the entry's `child_id` for it, like `breastfeeds`). If both phones put the
   same baby to sleep at once, the second `save_sleeps` fails with `23505`, which is taken as done.
+
+### Past feed and Past sleep (`add-sheet/past-feed-form/`, `add-sheet/past-sleep-form/`)
+- For something that already happened, e.g. in the night, also while a timer is going. Plain
+  forms like Bottle: a card per baby with an include switch (each starts off), shared rows above
+  the cards for several babies (Started and How long; Fell asleep and Woke up), and "Save
+  Selected". Every time is required.
+- Validation: a feed or sleep can't overlap the baby's one going or their last finished one
+  ("Overlaps an existing feed / sleep"); a sleep's Woke up is after its Fell asleep; a feed is at
+  most 120 minutes and ends by now.
+- Save: `BreastfeedService.savePastBreastfeeds` (each a finished `save_breastfeed`), or
+  `SleepService.saveSleeps` with both times.
+
+### Editing (tap a timeline line)
+- Tapping a line opens the sheet on its entries (`SheetContent` in `add-sheet.model.ts`): every
+  baby on that line, the same grouping as its dot, under a title ("Edit bottle") instead of the
+  tabs. A bottle, diaper or note opens its own form; a finished feed or sleep opens Past feed or
+  Past sleep; a sleep still going opens the Sleep tab's Active Timer.
+- Each form fills itself in from the saved entries once, when it opens (`create…Model` in its
+  model file), so a reload doesn't undo what's been changed. Save updates them (`setBottles`,
+  `setDiaperChanges`, `setNotes`, `setSleeps`, `setFinishedBreastfeeds`): plain updates, which
+  the household rules allow. A note whose babies change is saved again for them, and the old
+  entries are deleted.
+- The forms with include switches say "Save Selected"; one baby, or an edit, says "Save". "Include
+  at least one baby" is one shared rule (`applyIncludedBabyRules` in `core/form-rules.ts`).
 
 ### Note (`add-sheet/note-form/`)
 - A timestamped free-text note with no feed (e.g. "woke at 2am, soothed"). With several babies, a
@@ -605,7 +631,7 @@ src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ion
   join/            where an invite link lands
   home/            home page + one folder per section (running-banner, baby-cards, ...) + LastSeenService
   profile/         the Profile modal + its pages (profile-page, household-page, change-password-page) and sections (appearance-setting, baby-card-settings, household-invite)
-  add-sheet/       the Add sheet + one folder per form (bottle-form, breast-timer-form, ...)
+  add-sheet/       the Add sheet + one folder per form (bottle-form, breast-timer-form, past-feed-form, ...) and the Breast and Sleep tabs' own Timer | Past tabs (timer-or-past-tabs)
 ```
 
 - **A file one screen uses lives in that screen's folder** (`LastSeenService` in `home/`). What several screens use goes in `core/`, `database/` or `shared/`.
@@ -679,6 +705,8 @@ src/theme/variables.css  every color: app tokens, Ionic's colors, the custom Ion
   with `min` / `max`) for every time, and `AmountPicker` (the amount shown big; a tap opens
   `ScrollPicker`, Ionic's wheel, from 0 to the schema's `max()`; optional − / + buttons with
   `plusMinusStep`) for minutes and ounces. Values are local date-times like "2026-10-07T13:40" (`toDateTimeValue`).
+  On a baby's card under a shared row, `ChildDateTimePicker` and `ChildAmountPicker` show the
+  shared value muted until the baby's own is picked.
 - **Non-native inputs are custom controls** in `shared/controls/`: they implement `FormValueControl`
   (`value = model()`) or `FormCheckboxControl` (`checked = model()`) and bind with `[formField]` too.
   Validation never lives in a control; it belongs in the form's schema.

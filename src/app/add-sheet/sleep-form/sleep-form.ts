@@ -5,27 +5,26 @@ import {
   FieldTree,
   form,
   FormField,
-  FormRoot,
   PathKind,
   SchemaPathTree,
   validate,
   ValidationError,
 } from '@angular/forms/signals';
+import { IonButton } from '@ionic/angular/ion-button';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
-import { getAllChildrenWord, getChildColors } from '../../core/child-display';
+import { getChildColors, joinNames } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { SleepService } from '../../core/sleep.service';
-import { formatTime, toMinute } from '../../core/time';
+import { toMinute } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
-import { SaveBar } from '../../shared/save-bar/save-bar';
-import { getWokeUpTime, SleepChildCard } from './sleep-child-card';
+import { SleepChildCard } from './sleep-child-card';
 import { SleepEntryModel, SleepFormModel } from './sleep-form.model';
 
 /** A picked time, or now when none was picked. */
@@ -34,22 +33,11 @@ function getPickedTimeOrNow(pickedTime: string): string {
   return new Date(pickedTime).toISOString();
 }
 
-/** When the sleep started: the running sleep's start, or else the picked Fell asleep time. */
-function getSleepStartTime(runningSleep: SleepEntryRow | null, fellAsleepTime: string): string {
-  if (runningSleep) return runningSleep.happened_at;
-  return fellAsleepTime;
-}
-
-/** A picked time, or null when none was picked. */
-function getPickedTimeOrNull(pickedTime: string): string | null {
-  if (pickedTime === '') return null;
-  return new Date(pickedTime).toISOString();
-}
-
 /**
- * Sleep: every child side by side, with one shared Fell asleep and Woke up time that each baby
- * follows unless theirs is changed. A time left empty means now. Picking a time only fills the form
- * in: each card's Save saves that baby's sleep, and Save Both saves every card as it shows.
+ * The sleep timer: every child side by side. Start Sleep starts an awake baby's sleep, and End
+ * Sleep ends an asleep baby's, each right away, at the time picked above it (now, when none is
+ * picked). Start Both / End Both do every baby awake or asleep, at the shared times. A sleep that
+ * already happened goes on Past sleep.
  */
 @Component({
   selector: 'app-sleep-form',
@@ -57,11 +45,10 @@ function getPickedTimeOrNull(pickedTime: string): string | null {
     ChildCardGrid,
     DateTimePicker,
     FormField,
-    FormRoot,
+    IonButton,
     IonItem,
     IonLabel,
     IonList,
-    SaveBar,
     SleepChildCard,
   ],
   templateUrl: './sleep-form.html',
@@ -75,7 +62,6 @@ export class SleepForm {
   protected readonly getChildColors: typeof getChildColors = getChildColors;
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
-  protected readonly hasSeveralBabies: boolean = this.children.length > 1;
 
   protected readonly awakeChildren: Signal<ChildRow[]> = computed(() =>
     this.children.filter((child: ChildRow) => !this.isAsleep(child.id)),
@@ -83,25 +69,24 @@ export class SleepForm {
   protected readonly asleepChildren: Signal<ChildRow[]> = computed(() =>
     this.children.filter((child: ChildRow) => this.isAsleep(child.id)),
   );
-  protected readonly isSharedFellAsleepShown: Signal<boolean> = computed(
+  /** The shared Fell asleep and Start Both: for two or more babies awake. */
+  protected readonly hasSeveralAwakeBabies: Signal<boolean> = computed(
     () => this.awakeChildren().length > 1,
   );
-  // Shown for two or more asleep babies, or once a shared Fell asleep is picked.
-  protected readonly isSharedWokeUpShown: Signal<boolean> = computed(() => {
-    const hasSeveralAsleepBabies: boolean = this.asleepChildren().length > 1;
-    const hasSharedFellAsleep: boolean =
-      this.isSharedFellAsleepShown() && this.model().sharedFellAsleepAt !== '';
-    return hasSeveralAsleepBabies || hasSharedFellAsleep;
-  });
+  /** The shared Woke up and End Both: for two or more babies asleep. */
+  protected readonly hasSeveralAsleepBabies: Signal<boolean> = computed(
+    () => this.asleepChildren().length > 1,
+  );
+  /** "Start Baby B and Baby C": the babies awake, whose sleeps it starts. */
+  protected readonly startAllLabel: Signal<string> = computed(
+    () => `Start ${joinNames(this.awakeChildren().map((child: ChildRow) => child.name))}`,
+  );
+  /** "End Baby A and Baby D": the babies asleep, whose sleeps it ends. */
+  protected readonly endAllLabel: Signal<string> = computed(
+    () => `End ${joinNames(this.asleepChildren().map((child: ChildRow) => child.name))}`,
+  );
 
-  // With two or more asleep babies an empty Woke up ends their sleeps now; otherwise it shows a
-  // shared Fell asleep, and empty leaves the sleeps running.
-  protected readonly sharedWokeUpPlaceholder: Signal<string> = computed(() => {
-    const hasSeveralAsleepBabies: boolean = this.asleepChildren().length > 1;
-    if (hasSeveralAsleepBabies) return 'Now';
-    return 'Still asleep';
-  });
-
+  /** What's picked and not saved yet: the times Start Sleep and End Sleep use. */
   private readonly model: WritableSignal<SleepFormModel> = signal<SleepFormModel>({
     sharedFellAsleepAt: '',
     sharedWokeUpAt: '',
@@ -115,6 +100,7 @@ export class SleepForm {
   protected readonly sleepForm: FieldTree<SleepFormModel> = form(
     this.model,
     (path: SchemaPathTree<SleepFormModel>) => {
+      // Each baby's sleep.
       applyEach(path.children, (entry: SchemaPathTree<SleepEntryModel, PathKind.Item>) => {
         validate(entry, ({ value, valueOf }: FieldContext<SleepEntryModel, PathKind.Item>) =>
           this.getSleepError(
@@ -125,25 +111,20 @@ export class SleepForm {
         );
       });
     },
-    { submission: { action: () => this.saveAllSleeps() } },
   );
 
-  protected readonly saveAllLabel: string = `Save ${getAllChildrenWord(this.children.length)}`;
-  protected readonly saveBlockedMessage: Signal<string | null> = computed(() => {
-    const firstError: ValidationError | undefined = this.sleepForm().errorSummary()[0];
-    if (firstError) return firstError.message ?? null;
-    return null;
-  });
-  protected readonly isSaveAllDisabled: Signal<boolean> = computed(() => {
-    const isBusy: boolean = this.sleepForm().submitting() || this.sleepService.isSaving();
-    const isInvalid: boolean = this.sleepForm().invalid();
-    return isInvalid || isBusy;
-  });
+  /** Start Both is off while any awake baby's sleep can't start (e.g. an overlap). */
+  protected readonly isStartAllBlocked: Signal<boolean> = computed(() =>
+    this.isAnyCardInvalid(this.awakeChildren()),
+  );
+  /** End Both is off while any asleep baby's sleep can't end yet. */
+  protected readonly isEndAllBlocked: Signal<boolean> = computed(() =>
+    this.isAnyCardInvalid(this.asleepChildren()),
+  );
 
   /**
-   * A sleep ends in a later minute than it started, so it never shows as 0m. A running sleep
-   * starts after the baby's last sleep ended. Without a picked Woke up time, ending a sleep ends it
-   * now: that waits for the next minute.
+   * Starting: the sleep can't overlap the baby's last one. Ending: a sleep ends in a later minute
+   * than it started, so it never shows as 0m; ending now waits for the next minute.
    */
   private getSleepError(
     entry: SleepEntryModel,
@@ -156,106 +137,101 @@ export class SleepForm {
     const lastFinishedSleep: SleepEntryRow | null = this.sleepService.getLastFinishedSleepForChild(
       entry.childId,
     );
-    const fellAsleepTime: string = getChildTime(entry.fellAsleepAt, sharedFellAsleepAt);
-    const wokeUpTime: string = getWokeUpTime(
-      runningSleep !== null,
-      fellAsleepTime,
-      entry.wokeUpAt,
-      sharedWokeUpAt,
-    );
-    const startTime: string = getSleepStartTime(runningSleep, fellAsleepTime);
-    const hasStartTime: boolean = startTime !== '';
-    const hasWokeUpTime: boolean = wokeUpTime !== '';
     const lastSleepEndedAt: string | null = lastFinishedSleep?.sleeps.ended_at ?? null;
+    const fellAsleepMs: number = Date.parse(
+      getPickedTimeOrNow(getChildTime(entry.fellAsleepAt, sharedFellAsleepAt)),
+    );
+    const wokeUpAt: string = getChildTime(entry.wokeUpAt, sharedWokeUpAt);
+    const isWokeUpPicked: boolean = wokeUpAt !== '';
+    const wokeUpMs: number = Date.parse(getPickedTimeOrNow(wokeUpAt));
 
-    const isWokeUpTooSoon: boolean =
-      hasStartTime &&
-      hasWokeUpTime &&
-      toMinute(Date.parse(wokeUpTime)) <= toMinute(Date.parse(startTime));
-    const isRunningSleepUnderAMinute: boolean =
-      runningSleep !== null &&
-      !hasWokeUpTime &&
-      toMinute(this.clock.nowMs()) <= toMinute(Date.parse(startTime));
-    const isNewRunningSleep: boolean = runningSleep === null && hasStartTime && !hasWokeUpTime;
-    const isFellAsleepBeforeLastSleepEnded: boolean =
-      lastSleepEndedAt !== null && Date.parse(fellAsleepTime) < Date.parse(lastSleepEndedAt);
+    const isStartingBeforeLastSleepEnded: boolean =
+      runningSleep === null &&
+      lastSleepEndedAt !== null &&
+      fellAsleepMs < Date.parse(lastSleepEndedAt);
+    const isEndingTooSoon: boolean =
+      runningSleep !== null && toMinute(wokeUpMs) <= toMinute(Date.parse(runningSleep.happened_at));
 
-    if (isWokeUpTooSoon) {
+    if (isStartingBeforeLastSleepEnded) {
+      return { kind: 'overlapsSleep', message: 'Overlaps an existing sleep' };
+    }
+    if (isEndingTooSoon && isWokeUpPicked) {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
     }
-    if (isRunningSleepUnderAMinute) {
-      return { kind: 'asleepUnderAMinute', message: 'Save works once a minute has passed' };
-    }
-    if (isNewRunningSleep && isFellAsleepBeforeLastSleepEnded && lastSleepEndedAt !== null) {
-      return {
-        kind: 'fellAsleepBeforeLastSleepEnded',
-        message: `Fell asleep must be after ${this.getChildName(entry.childId)}'s last sleep ended (${formatTime(lastSleepEndedAt)})`,
-      };
+    if (isEndingTooSoon) {
+      return { kind: 'endingTooSoon', message: 'End Sleep works once a minute has passed' };
     }
     return null;
-  }
-
-  private getChildName(childId: string): string {
-    return this.children.find((child: ChildRow) => child.id === childId)?.name ?? '';
   }
 
   private isAsleep(childId: string): boolean {
     return this.sleepService.getRunningSleepForChild(childId) !== null;
   }
 
-  private getFellAsleepTime(entry: FieldTree<SleepEntryModel>): string {
-    return getChildTime(entry.fellAsleepAt().value(), this.model().sharedFellAsleepAt);
+  private getEntry(childId: string): FieldTree<SleepEntryModel> {
+    const index: number = this.children.findIndex((child: ChildRow) => child.id === childId);
+    return this.sleepForm.children[index];
   }
 
-  private getWokeUpTime(entry: FieldTree<SleepEntryModel>): string {
-    return getWokeUpTime(
-      this.isAsleep(entry.childId().value()),
-      this.getFellAsleepTime(entry),
-      entry.wokeUpAt().value(),
-      this.model().sharedWokeUpAt,
+  private isAnyCardInvalid(children: ChildRow[]): boolean {
+    return children.some((child: ChildRow) => this.getEntry(child.id)().invalid());
+  }
+
+  /** Start Sleep or End Sleep, by whether the baby is asleep. */
+  protected async toggleSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
+    if (this.isAsleep(entry.childId().value())) {
+      await this.endSleeps([entry]);
+      return;
+    }
+    await this.startSleeps([entry]);
+  }
+
+  /** Start Both: a shared Fell asleep is used up by it. */
+  protected async startAllSleeps(): Promise<void> {
+    const isStarted: boolean = await this.startSleeps(
+      this.awakeChildren().map((child: ChildRow) => this.getEntry(child.id)),
     );
+    if (isStarted) this.sleepForm.sharedFellAsleepAt().value.set('');
   }
 
-  // A shared time is used up by the first save that follows it. Only an awake baby follows the
-  // shared Fell asleep.
-  protected async saveSleep(entry: FieldTree<SleepEntryModel>): Promise<void> {
-    const wasAwake: boolean = !this.isAsleep(entry.childId().value());
-    const isFollowingSharedFellAsleep: boolean = wasAwake && entry.fellAsleepAt().value() === null;
-    const isFollowingSharedWokeUp: boolean =
-      entry.wokeUpAt().value() === null && this.getWokeUpTime(entry) !== '';
-    const isSaved: boolean = await this.saveSleepForEntry(entry);
-    if (isSaved && isFollowingSharedFellAsleep) this.sleepForm.sharedFellAsleepAt().value.set('');
-    if (isSaved && isFollowingSharedWokeUp) this.sleepForm.sharedWokeUpAt().value.set('');
+  /** End Both: a shared Woke up is used up by it. */
+  protected async endAllSleeps(): Promise<void> {
+    const isEnded: boolean = await this.endSleeps(
+      this.asleepChildren().map((child: ChildRow) => this.getEntry(child.id)),
+    );
+    if (isEnded) this.sleepForm.sharedWokeUpAt().value.set('');
   }
 
-  private async saveAllSleeps(): Promise<void> {
-    for (const entry of this.sleepForm.children) {
-      const isSaved: boolean = await this.saveSleepForEntry(entry);
-      if (!isSaved) return;
-    }
-    this.sleepForm.sharedFellAsleepAt().value.set('');
-    this.sleepForm.sharedWokeUpAt().value.set('');
-  }
-
-  private async saveSleepForEntry(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
-    const childId: string = entry.childId().value();
-    const fellAsleepTime: string = this.getFellAsleepTime(entry);
-    const wokeUpTime: string = this.getWokeUpTime(entry);
-    let isSaved: boolean;
-    if (this.isAsleep(childId)) {
-      isSaved = await this.sleepService.setSleepsEndedAt([childId], getPickedTimeOrNow(wokeUpTime));
-    } else {
-      isSaved = await this.sleepService.saveSleeps(
-        [childId],
-        getPickedTimeOrNow(fellAsleepTime),
-        getPickedTimeOrNull(wokeUpTime),
+  /** Each baby's sleep starts at their Fell asleep (now, with none picked). */
+  private async startSleeps(entries: FieldTree<SleepEntryModel>[]): Promise<boolean> {
+    for (const entry of entries) {
+      const fellAsleepAt: string = getChildTime(
+        entry.fellAsleepAt().value(),
+        this.model().sharedFellAsleepAt,
       );
-    }
-    if (isSaved) {
+      const isStarted: boolean = await this.sleepService.saveSleeps(
+        [entry.childId().value()],
+        getPickedTimeOrNow(fellAsleepAt),
+        null,
+      );
+      if (!isStarted) return false;
       entry.fellAsleepAt().value.set(null);
+    }
+    return true;
+  }
+
+  /** Each baby's sleep ends at their Woke up (now, with none picked). */
+  private async endSleeps(entries: FieldTree<SleepEntryModel>[]): Promise<boolean> {
+    for (const entry of entries) {
+      const wokeUpAt: string = getChildTime(entry.wokeUpAt().value(), this.model().sharedWokeUpAt);
+      const isEnded: boolean = await this.sleepService.setSleepsEndedAt(
+        [entry.childId().value()],
+        getPickedTimeOrNow(wokeUpAt),
+      );
+      if (!isEnded) return false;
       entry.wokeUpAt().value.set(null);
     }
-    return isSaved;
+    return true;
   }
 
   protected async removeSleep(child: ChildRow): Promise<void> {

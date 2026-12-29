@@ -15,7 +15,7 @@ test("the other parent's phone shows a new feed without reloading", async ({ pag
   const sheet = await openAddSheet(page, 'Bottle');
   await pickAmount(childCard(sheet, 'Baby A'), 4, 'oz');
   await pickAmount(childCard(sheet, 'Baby B'), 2, 'oz');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
 
   await expect(otherPhone.getByText('Baby A: 4 oz breast milk')).toBeVisible();
   await expect(otherPhone.getByText('Baby B: 2 oz breast milk')).toBeVisible();

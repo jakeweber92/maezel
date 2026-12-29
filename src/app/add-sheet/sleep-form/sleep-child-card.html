@@ -42,12 +42,12 @@
           />
         }
       </p>
-      @if (isWokeUpShown()) {
+      @if (runningSleep()) {
         <p>
           <span class="me-1">Woke up</span>
           <app-child-date-time-picker
             title="Woke up at"
-            [placeholder]="wokeUpPlaceholder()"
+            placeholder="Now"
             [formField]="entry().wokeUpAt"
             [sharedValue]="sharedWokeUpAt()"
           />
@@ -56,20 +56,15 @@
       @if (entry()().errors()[0]?.message; as message) {
         <p class="error">{{ message }}</p>
       }
-      @if (sleepLengthText(); as sleepLengthText) {
-        <p class="my-4 text-4xl font-bold tabular-nums">{{ sleepLengthText }}</p>
-      } @else {
-        <p class="muted my-4 text-4xl font-bold">Awake</p>
-      }
       <ion-button
         expand="block"
         size="large"
         color="child"
         [fill]="runningSleep() ? 'outline' : 'solid'"
         [disabled]="sleepService.isSaving() || entry()().invalid()"
-        (click)="savePressed.emit()"
+        (click)="sleepToggled.emit()"
       >
-        Save
+        {{ buttonLabel() }}
       </ion-button>
     </ion-card-content>
   </ion-card>

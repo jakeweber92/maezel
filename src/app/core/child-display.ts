@@ -42,6 +42,12 @@ export function getAllChildrenWord(count: number): string {
   return 'All';
 }
 
+/** A form's Save: "Save Selected" when there are switches to pick babies with, else "Save". */
+export function getSaveLabel(hasIncludeSwitches: boolean): string {
+  if (hasIncludeSwitches) return 'Save Selected';
+  return 'Save';
+}
+
 /** "Baby A", "Baby A and Baby B", "Baby A, Baby B and Baby C" */
 export function joinNames(names: string[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
@@ -112,6 +118,17 @@ export function getChildColorName(child: ChildRow, index: number): ChildColorNam
   if (color.startsWith('#')) return null;
   if (CHILD_COLOR_NAMES.includes(color as ChildColorName)) return color as ChildColorName;
   return OLD_CHILD_COLOR_NAMES[color] ?? CHILD_COLOR_NAMES[index % CHILD_COLOR_NAMES.length];
+}
+
+/** getChildColors, for a baby shown apart from the others (e.g. only Baby B, when editing). */
+export function getChildColorsInHousehold(
+  child: ChildRow,
+  householdChildren: ChildRow[],
+): ChildColors {
+  const index: number = householdChildren.findIndex(
+    (householdChild: ChildRow) => householdChild.id === child.id,
+  );
+  return getChildColors(child, index);
 }
 
 /**
