@@ -372,7 +372,7 @@ test.describe('on one phone', () => {
     // The Time wheel is to the minute, so the bottle is saved a few seconds before the wake-up.
     sheet = await openAddSheet(page, 'Bottle');
     await includeBaby(childCard(sheet, 'Baby A'), 'Include in this feed');
-    await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Save Selected' }).click();
     await expect(sheet).toBeHidden();
 
     const lines: string[] = await page.getByRole('listitem').allTextContents();

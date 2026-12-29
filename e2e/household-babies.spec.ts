@@ -109,7 +109,7 @@ test('four babies sit two by two, and a bottle logs all four', async ({ page }) 
 
   const sheet: Locator = await openAddSheet(page, 'Bottle');
   await includeInBottle(sheet, ['Baby A', 'Baby B', 'Baby C', 'Baby D']);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
   for (const name of ['Baby A', 'Baby B', 'Baby C', 'Baby D']) {
     await expect(page.getByText(`${name}: 3 oz breast milk`)).toBeVisible();
@@ -129,7 +129,7 @@ test('removing a baby takes away their card and their entries', async ({ page })
   await addBabies(page, 1);
   const sheet: Locator = await openAddSheet(page, 'Bottle');
   await includeInBottle(sheet, ['Baby A', 'Baby B', 'Baby C']);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(page.getByText('Baby C: 3 oz breast milk')).toBeVisible();
 
   const profile: Locator = await openProfile(page);
@@ -154,7 +154,7 @@ test("four babies' bottles each get their own row", async ({ page }) => {
   await pickAmount(childCard(sheet, 'Baby C'), 5, 'oz');
   await pickAmount(childCard(sheet, 'Baby D'), 6, 'oz');
   await childCard(sheet, 'Baby D').getByRole('radio', { name: 'Formula' }).click();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   await expect(page.getByText('Baby A: 2 oz breast milk', { exact: true })).toBeVisible();
@@ -165,7 +165,7 @@ test("four babies' bottles each get their own row", async ({ page }) => {
   // Then only Baby B and Baby D, each starting from their own last amount and milk.
   sheet = await openAddSheet(page, 'Bottle');
   await includeInBottle(sheet, ['Baby B', 'Baby D']);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   await expect(page.getByText('Baby B: 4 oz formula', { exact: true })).toHaveCount(2);
@@ -183,12 +183,12 @@ test("four babies' diapers each get their own row", async ({ page }) => {
   // what was in it is picked.
   const sheet: Locator = await openAddSheet(page, 'Diaper');
   await includeBaby(childCard(sheet, 'Baby A'), 'Include in this change');
-  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
   await expect(sheet.getByText('Pick Wet, Dirty or Both')).toBeVisible();
   await childCard(sheet, 'Baby A').getByRole('radio', { name: 'Wet' }).click();
   await childCard(sheet, 'Baby B').getByRole('radio', { name: 'Dirty' }).click();
   await childCard(sheet, 'Baby C').getByRole('radio', { name: 'Both' }).click();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   await expect(page.getByText('Baby A: wet diaper', { exact: true })).toBeVisible();
