@@ -141,13 +141,13 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
     });
   }
 
-  /** The New tab's Start: starts each baby's stopwatch, or resumes the one already going. */
+  /** The New tab's Start: a new feed for each baby (none of them is feeding). */
   startStopwatches(unsavedBreastfeeds: UnsavedBreastfeed[]): Promise<boolean> {
     const tappedAt: string = new Date().toISOString();
     return this.runSave(async () => {
       await Promise.all(
         unsavedBreastfeeds.map((unsavedBreastfeed: UnsavedBreastfeed) =>
-          this.startOrResumeStopwatch(unsavedBreastfeed, tappedAt),
+          this.startStopwatch(unsavedBreastfeed, tappedAt),
         ),
       );
     });
@@ -264,8 +264,7 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
         .eq('timeline_entry_id', finishedBreastfeed.id);
       const isAlreadyFeeding: boolean = error?.code === UNIQUE_VIOLATION;
       if (isAlreadyFeeding) {
-        const name: string = this.getChildName(finishedBreastfeed.child_id);
-        throw new Error(`${name} already has a feed going. Finish it first.`);
+        throw new Error(this.getAlreadyFeedingMessage(finishedBreastfeed.child_id));
       }
       if (error) throw error;
     });
@@ -336,7 +335,8 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
 
   /**
    * Carries on from what the stopwatch shows (the minutes picked, or 0:00); the gap from a picked
-   * start to now is paused time. If the other phone started this baby first, theirs is kept.
+   * start to now is paused time. A baby already feeding (e.g. started on the other phone a moment
+   * before) can't start another feed.
    */
   private async startStopwatch(
     unsavedBreastfeed: UnsavedBreastfeed,
@@ -351,7 +351,9 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
       started_at: new Date(startedAtMs).toISOString(),
       paused_seconds: Math.floor(pausedMs / 1000),
     });
-    if (error && error.code !== UNIQUE_VIOLATION) throw error;
+    const isAlreadyFeeding: boolean = error?.code === UNIQUE_VIOLATION;
+    if (isAlreadyFeeding) throw new Error(this.getAlreadyFeedingMessage(unsavedBreastfeed.childId));
+    if (error) throw error;
   }
 
   private pauseStopwatch(runningBreastfeed: RunningBreastfeedRow, pausedAt: string): Promise<void> {
@@ -404,6 +406,10 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
   getTooLongMessage(childId: string): string {
     const name: string = this.getChildName(childId);
     return `${name}'s feed can't be longer than ${MAX_BREASTFEED_MINUTES} minutes. Fix the time or the start.`;
+  }
+
+  getAlreadyFeedingMessage(childId: string | null): string {
+    return `${this.getChildName(childId)} is already feeding`;
   }
 
   private getChildName(childId: string | null): string {

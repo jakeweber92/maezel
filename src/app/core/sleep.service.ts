@@ -116,19 +116,6 @@ export class SleepService implements SaveState, HouseholdFeature {
     });
   }
 
-  setSleepStartTime(childId: string, fellAsleepAt: string): Promise<boolean> {
-    const runningSleep: SleepEntryRow | null = this.getRunningSleepForChild(childId);
-    if (!runningSleep) return Promise.resolve(true);
-    return this.runSave(async () => {
-      getDataOrThrow(
-        await this.supabase
-          .from('timeline_entries')
-          .update({ happened_at: new Date(fellAsleepAt).toISOString() })
-          .eq('id', runningSleep.id),
-      );
-    });
-  }
-
   deleteRunningSleepForChild(childId: string): Promise<boolean> {
     const runningSleep: SleepEntryRow | null = this.getRunningSleepForChild(childId);
     if (!runningSleep) return Promise.resolve(true);

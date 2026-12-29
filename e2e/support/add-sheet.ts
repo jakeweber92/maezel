@@ -34,6 +34,12 @@ export async function selectTab(sheet: Locator, name: string): Promise<void> {
   await expect(segmentButton.getByRole('tab')).toHaveAttribute('aria-selected', 'true');
 }
 
+/** Closes the open sheet with its × and waits for it to close. */
+export async function closeSheet(sheet: Locator): Promise<void> {
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
+}
+
 /** Taps a timeline line (e.g. "Baby A: 3 oz formula"), which opens the sheet to edit its entries. */
 export async function openEditSheet(page: Page, line: Locator): Promise<Locator> {
   await line.click();

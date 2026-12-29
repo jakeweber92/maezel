@@ -73,6 +73,8 @@ export class BreastTimerChildCard {
   readonly hasRemoveButton: InputSignal<boolean> = input(true);
   /** "Start", or "Resume" on a finished feed. */
   readonly startLabel: InputSignal<string> = input('Start');
+  /** Why Start is off (the baby is already feeding), or null. */
+  readonly startBlockedMessage: InputSignal<string | null> = input<string | null>(null);
   readonly removed: OutputEmitterRef<void> = output<void>();
   readonly stopwatchToggled: OutputEmitterRef<void> = output<void>();
 

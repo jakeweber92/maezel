@@ -132,6 +132,14 @@ export class BreastTimerForm {
   protected readonly shownChildren: Signal<ChildRow[]> = computed(() =>
     this.children().filter((child: ChildRow) => this.isCardShown(child.id)),
   );
+  /** Adding: why Start Both can't start, while any baby is already feeding (their feed is on the banner). */
+  protected readonly startAllBlockedMessage: Signal<string | null> = computed(() => {
+    const feedingChild: ChildRow | undefined = this.children().find(
+      (child: ChildRow) => this.getStartBlockedMessage(child.id) !== null,
+    );
+    if (feedingChild) return this.breastfeedService.getAlreadyFeedingMessage(feedingChild.id);
+    return null;
+  });
   /** Start Both / Pause Both, for several babies (on a timeline line's, several feeds resumed). */
   protected readonly isStartAllShown: Signal<boolean> = computed(() => {
     const hasSeveralBabies: boolean = this.children().length > 1;
@@ -259,6 +267,16 @@ export class BreastTimerForm {
   /** × removes a feed going, or clears a new feed's picks; a finished feed has none. */
   protected hasRemoveButton(childId: string): boolean {
     return this.getFinishedBreastfeed(childId) === null;
+  }
+
+  /** Adding: a baby already feeding can't start a second feed (a past one can still be picked). */
+  protected getStartBlockedMessage(childId: string): string | null {
+    const isAlreadyFeeding: boolean =
+      this.breastfeedService.getRunningBreastfeedForChild(childId) !== null;
+    if (this.isAdding() && isAlreadyFeeding) {
+      return this.breastfeedService.getAlreadyFeedingMessage(childId);
+    }
+    return null;
   }
 
   /** "Resume" on a finished feed, to start it again; "Start" on a new one. */
@@ -449,10 +467,7 @@ export class BreastTimerForm {
       confirmText: 'Remove',
     });
     if (!isConfirmed) return;
-    const isRemoved: boolean = await this.breastfeedService.deleteBreastfeeds([
-      runningBreastfeed.id,
-    ]);
-    if (isRemoved && this.shownChildren().length === 0) this.breastfeedDiscarded.emit();
+    await this.breastfeedService.deleteBreastfeeds([runningBreastfeed.id]);
   }
 
   protected async discardRunningBreastfeeds(): Promise<void> {

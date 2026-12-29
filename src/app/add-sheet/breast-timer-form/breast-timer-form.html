@@ -18,11 +18,14 @@
     class="ion-margin"
     expand="block"
     fill="outline"
-    [disabled]="breastfeedService.isSaving()"
+    [disabled]="breastfeedService.isSaving() || startAllBlockedMessage() !== null"
     (click)="toggleAllStopwatches()"
   >
     {{ startAllLabel() }}
   </ion-button>
+  @if (startAllBlockedMessage(); as startAllBlockedMessage) {
+    <p class="muted ion-text-center">{{ startAllBlockedMessage }}</p>
+  }
 }
 
 <form class="contents" [formRoot]="timerForm">
@@ -39,6 +42,7 @@
           [hasStopwatchCircle]="hasStopwatchCircles()"
           [hasRemoveButton]="hasRemoveButton(children()[index].id)"
           [startLabel]="getStartLabel(children()[index].id)"
+          [startBlockedMessage]="getStartBlockedMessage(children()[index].id)"
           (removed)="removeChild(entry)"
           (stopwatchToggled)="toggleStopwatch(entry)"
         />

@@ -63,11 +63,14 @@
         size="large"
         color="child"
         [fill]="isCounting() ? 'outline' : 'solid'"
-        [disabled]="isBusy()"
+        [disabled]="isBusy() || startBlockedMessage() !== null"
         (click)="stopwatchToggled.emit()"
       >
         {{ buttonLabel() }}
       </ion-button>
+      @if (startBlockedMessage(); as startBlockedMessage) {
+        <p class="muted ion-text-center">{{ startBlockedMessage }}</p>
+      }
     </ion-card-content>
   </ion-card>
 </div>

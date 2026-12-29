@@ -34,23 +34,13 @@
     <ion-card-content class="ion-text-center" [class.opacity-35]="!entry().isIncluded().value()">
       <p>
         <span class="me-1">Fell asleep</span>
-        @if (runningSleep()) {
-          <app-date-time-picker
-            title="Fell asleep at"
-            [value]="fellAsleepValue()"
-            [min]="earliestFellAsleep()"
-            [disabled]="sleepService.isSaving()"
-            (valueChange)="setFellAsleepAt($event)"
-          />
-        } @else {
-          <app-child-date-time-picker
-            title="Fell asleep at"
-            placeholder="Now"
-            [formField]="entry().fellAsleepAt"
-            [sharedValue]="sharedFellAsleepAt()"
-            (touch)="includeInSleep()"
-          />
-        }
+        <app-child-date-time-picker
+          title="Fell asleep at"
+          placeholder="Now"
+          [formField]="entry().fellAsleepAt"
+          [sharedValue]="sharedFellAsleepAt()"
+          (touch)="includeInSleep()"
+        />
       </p>
       @if (isWokeUpShown()) {
         <p>

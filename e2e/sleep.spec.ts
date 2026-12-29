@@ -1,6 +1,6 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { confirmInAlert } from './support/alerts';
-import { childCard, includeBaby, openAddSheet } from './support/add-sheet';
+import { childCard, closeSheet, includeBaby, openAddSheet } from './support/add-sheet';
 import {
   resetColorsAndSettings,
   resetEntriesAndNames,
@@ -12,6 +12,7 @@ import { getProfile, openProfile } from './support/profile';
 import { answerDeleteEntryAlert, swipeEntryLeft, timelineEntry } from './support/timeline';
 import {
   expectAsleepOnSheet,
+  expectSleepEndedOnSheet,
   moveFellAsleepBack,
   openRunningSleeps,
   saveButton,
@@ -61,7 +62,8 @@ test.describe('on one phone', () => {
     await expect(editedBabyA.getByRole('button', { name: 'Woke up at' })).toHaveText(/Now/);
     await moveFellAsleepBack(editedBabyA, 5);
     await saveButton(editedBabyA).click();
-    await expect(editSheet).toBeHidden();
+    await expectSleepEndedOnSheet(editedBabyA);
+    await closeSheet(editSheet);
 
     await expect(page.getByText(AWAKE_ON_CARD)).toHaveCount(1);
     await expect(page.getByText(ASLEEP_ON_CARD)).toHaveCount(0);
@@ -243,8 +245,8 @@ test.describe('on one phone', () => {
 
     await childCard(sheet, 'Baby A').getByRole('button', { name: "Remove Baby A's sleep" }).click();
     await confirmInAlert(page, "Remove Baby A's sleep?", 'Remove');
-    // It was the only sleep on the sheet, so the sheet closes.
-    await expect(sheet).toBeHidden();
+    await expect(childCard(sheet, 'Baby A')).toHaveCount(0);
+    await closeSheet(sheet);
 
     await expect(page.getByText('Sleep none')).toHaveCount(2);
     await expect(page.getByText('Baby A: Fell asleep', { exact: true })).toHaveCount(0);
@@ -264,7 +266,8 @@ test.describe('on one phone', () => {
     await expect(childCard(sheet, 'Baby B')).toHaveCount(0);
     await moveFellAsleepBack(childCard(sheet, 'Baby A'), 5);
     await saveButton(childCard(sheet, 'Baby A')).click();
-    await expect(sheet).toBeHidden();
+    await expectSleepEndedOnSheet(childCard(sheet, 'Baby A'));
+    await closeSheet(sheet);
     await expect(banner).toHaveCount(0);
   });
 
@@ -310,7 +313,8 @@ test.describe('on one phone', () => {
     // The picked time waits for Save.
     await expect(page.getByText(ASLEEP_ON_CARD)).toHaveCount(1);
     await saveButton(babyA).click();
-    await expect(sheet).toBeHidden();
+    await expectSleepEndedOnSheet(babyA);
+    await closeSheet(sheet);
     await expect(page.getByText('Baby A: Fell asleep', { exact: true })).toBeVisible();
     await expect(wokeUpLine(page, 'Baby A')).toBeVisible();
     await expect(page.getByText(AWAKE_ON_CARD)).toHaveCount(1);
@@ -345,7 +349,8 @@ test.describe('on one phone', () => {
     await expect(sheet).toBeHidden();
     sheet = await openRunningSleeps(page);
     await saveButton(childCard(sheet, 'Baby A')).click();
-    await expect(sheet).toBeHidden();
+    await expectSleepEndedOnSheet(childCard(sheet, 'Baby A'));
+    await closeSheet(sheet);
 
     // The Time wheel is to the minute, so the bottle is saved a few seconds before the wake-up.
     sheet = await openAddSheet(page, 'Bottle');
@@ -365,7 +370,8 @@ test.describe('on one phone', () => {
     const sheet: Locator = await openRunningSleeps(page);
     await moveFellAsleepBack(childCard(sheet, 'Baby A'), 5);
     await saveButton(childCard(sheet, 'Baby A')).click();
-    await expect(sheet).toBeHidden();
+    await expectSleepEndedOnSheet(childCard(sheet, 'Baby A'));
+    await closeSheet(sheet);
     const fellAsleepLine: Locator = page.getByText('Baby A: Fell asleep', { exact: true });
     await expect(fellAsleepLine).toBeVisible();
     await expect(wokeUpLine(page, 'Baby A')).toBeVisible();

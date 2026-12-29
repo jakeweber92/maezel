@@ -8,7 +8,6 @@ import {
   output,
   OutputEmitterRef,
   Signal,
-  signal,
   untracked,
   WritableSignal,
 } from '@angular/core';
@@ -52,12 +51,6 @@ import { SleepEntryModel, SleepFormModel } from './sleep-form.model';
 function getPickedTimeOrNow(pickedTime: string): string {
   if (pickedTime === '') return new Date().toISOString();
   return new Date(pickedTime).toISOString();
-}
-
-/** When the sleep started: the running sleep's start, or else the picked Fell asleep time. */
-function getSleepStartTime(runningSleep: SleepEntryRow | null, fellAsleepTime: string): string {
-  if (runningSleep) return runningSleep.happened_at;
-  return fellAsleepTime;
 }
 
 /** A picked time, or null when none was picked. */
@@ -191,8 +184,6 @@ export class SleepForm {
     if (!this.isEditing()) return 'Save';
     return `Save ${getAllChildrenWord(this.shownChildren().length)}`;
   });
-  /** The edited cards saved so far: once every one is, the sheet closes. */
-  private readonly savedChildIds: WritableSignal<string[]> = signal<string[]>([]);
   protected readonly saveBlockedMessage: Signal<string | null> = computed(() => {
     const firstError: ValidationError | undefined = this.sleepForm().errorSummary()[0];
     if (firstError) return firstError.message ?? null;
@@ -282,9 +273,8 @@ export class SleepForm {
       entry.wokeUpAt,
       sharedWokeUpAt,
     );
-    const startTime: string = getSleepStartTime(runningSleep, fellAsleepTime);
-    const startMs: number = startTime === '' ? this.clock.nowMs() : Date.parse(startTime);
-    const hasStartTime: boolean = startTime !== '';
+    const hasStartTime: boolean = fellAsleepTime !== '';
+    const startMs: number = Date.parse(getPickedTimeOrNow(fellAsleepTime));
     const hasWokeUpTime: boolean = wokeUpTime !== '';
     const wokeUpMs: number | null = hasWokeUpTime ? Date.parse(wokeUpTime) : null;
     const endMs: number = getSleepEndMs(wokeUpMs);
@@ -297,13 +287,12 @@ export class SleepForm {
       runningSleep !== null &&
       !hasWokeUpTime &&
       toMinute(this.clock.nowMs()) <= toMinute(startMs);
-    const isNewOrEditedSleep: boolean = isSavedCard && runningSleep === null;
     const isOverlappingRunningSleep: boolean =
-      isNewOrEditedSleep &&
+      isSavedCard &&
       otherRunningSleep !== null &&
       endMs > Date.parse(otherRunningSleep.happened_at);
     const isOverlappingLastSleep: boolean =
-      isNewOrEditedSleep &&
+      isSavedCard &&
       lastFinishedSleep !== null &&
       lastSleepEndedAt !== null &&
       startMs < Date.parse(lastSleepEndedAt) &&
@@ -340,7 +329,6 @@ export class SleepForm {
       entry.wokeUpAt().value() === null && this.getWokeUpTime(entry) !== '';
     const isSaved: boolean = await this.saveEditedSleep(entry);
     if (isSaved && isFollowingSharedWokeUp) this.sleepForm.sharedWokeUpAt().value.set('');
-    if (isSaved) this.closeOnceEveryCardIsSaved(entry.childId().value());
   }
 
   /** Adding: Save, for every baby included. Editing: Save Both, for every card. */
@@ -354,14 +342,6 @@ export class SleepForm {
       }
     }
     this.saved.emit();
-  }
-
-  private closeOnceEveryCardIsSaved(savedChildId: string): void {
-    this.savedChildIds.update((childIds: string[]) => [...childIds, savedChildId]);
-    const isEveryCardSaved: boolean = this.shownChildren().every((child: ChildRow) =>
-      this.savedChildIds().includes(child.id),
-    );
-    if (isEveryCardSaved) this.saved.emit();
   }
 
   private saveSleepForEntry(entry: FieldTree<SleepEntryModel>): Promise<boolean> {
@@ -388,10 +368,7 @@ export class SleepForm {
     const childId: string = entry.childId().value();
     const editedSleep: TimelineEntryRow | null = this.getEditedSleep(childId);
     if (!editedSleep) return true;
-    const runningSleep: SleepEntryRow | null = this.getRunningSleep(childId);
-    const fellAsleepAt: string = getPickedTimeOrNow(
-      getSleepStartTime(runningSleep, this.getFellAsleepTime(entry)),
-    );
+    const fellAsleepAt: string = getPickedTimeOrNow(this.getFellAsleepTime(entry));
     const wokeUpAt: string = getPickedTimeOrNow(this.getWokeUpTime(entry));
     const isSaved: boolean = await this.sleepService.setSleeps([
       { timelineEntryId: editedSleep.id, fellAsleepAt, wokeUpAt },
@@ -410,9 +387,7 @@ export class SleepForm {
       confirmText: 'Remove',
     });
     if (!isConfirmed) return;
-    const isRemoved: boolean = await this.sleepService.deleteRunningSleepForChild(child.id);
-    const isLastCard: boolean = this.shownChildren().length === 0;
-    if (isRemoved && this.isEditing() && isLastCard) this.saved.emit();
+    await this.sleepService.deleteRunningSleepForChild(child.id);
   }
 }
 
