@@ -6,6 +6,7 @@ import {
   includeBaby,
   openAddSheet,
   openEditSheet,
+  selectTab,
   textBoxWithPlaceholder,
   timeButton,
 } from './support/add-sheet';
@@ -21,8 +22,7 @@ import {
   saveSleeps,
 } from './support/local-database';
 import { PARENT_A, signIn } from './support/parents';
-import { expectSleepEndedOnSheet } from './support/sleep';
-import { pickStopwatchMinutes, savedFeedLine } from './support/stopwatch';
+import { endSleepButton, expectAwakeOnSheet } from './support/sleep';
 import { timelineEntry } from './support/timeline';
 import { pickAmount, pickDateTime } from './support/wheels';
 
@@ -103,7 +103,9 @@ test('tapping a note on the timeline edits its text and who it is for', async ({
   await expect(page.getByText('Fussy after the bottle', { exact: true })).toHaveCount(0);
 });
 
-test('tapping a finished sleep on the timeline edits its times', async ({ page }) => {
+test('tapping a finished sleep on the timeline edits its times, on the Past sleep form', async ({
+  page,
+}) => {
   await saveSleeps([1], 3, 2);
   await signIn(page, PARENT_A);
   await expect(wokeUpLine(page, 'Baby A')).toHaveText(/slept 1h 0m$/);
@@ -111,69 +113,71 @@ test('tapping a finished sleep on the timeline edits its times', async ({ page }
   const sheet: Locator = await openEditSheet(page, wokeUpLine(page, 'Baby A'));
   await expect(sheet.getByText('Edit sleep')).toBeVisible();
   const babyA: Locator = childCard(sheet, 'Baby A');
+  await expect(babyA.getByRole('switch')).toHaveCount(0);
   await pickDateTime(babyA.getByRole('button', { name: 'Fell asleep at' }), getHoursAgo(4));
-  await babyA.getByRole('button', { name: 'Save', exact: true }).click();
-  // A card's Save leaves the sheet open, showing what was saved.
   await expect(babyA.getByText('2h 0m', { exact: true })).toBeVisible();
-  await closeSheet(sheet);
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet).toBeHidden();
 
   await expect(wokeUpLine(page, 'Baby A')).toHaveText(/slept 2h 0m$/);
 });
 
-test('the Sleeping banner edits the sleep going, and Save ends it now', async ({ page }) => {
+test('tapping a sleep still going opens the Sleep timer, where End Sleep ends it', async ({
+  page,
+}) => {
   await saveRunningSleep(1, 1);
   await signIn(page, PARENT_A);
 
-  await page.getByRole('button', { name: /Sleeping/ }).click();
-  const sheet: Locator = await expectEditSheet(page, 'Edit sleep');
-  const babyA: Locator = childCard(sheet, 'Baby A');
-  await expect(childCard(sheet, 'Baby B')).toHaveCount(0);
-  await expect(babyA.getByRole('button', { name: 'Woke up at' })).toHaveText(/Now/);
-
-  await babyA.getByRole('button', { name: 'Save', exact: true }).click();
-  await expectSleepEndedOnSheet(babyA);
+  await page.getByText('Baby A: Fell asleep', { exact: true }).click();
+  const sheet: Locator = getAddSheet(page);
+  await expect(sheet.getByRole('tab', { name: 'Sleep', selected: true })).toBeVisible();
+  await expect(sheet.getByRole('tab', { name: 'Timer', selected: true })).toBeVisible();
+  await endSleepButton(childCard(sheet, 'Baby A')).click();
+  await expectAwakeOnSheet(childCard(sheet, 'Baby A'));
   await closeSheet(sheet);
 
-  await expect(page.getByRole('button', { name: /Sleeping/ })).toHaveCount(0);
-  // The wheels show whole minutes, so the start can be up to a minute earlier.
   await expect(wokeUpLine(page, 'Baby A')).toHaveText(/slept 1h (0|1)m$/);
 });
 
-test('a past sleep can be added on the Sleep tab while the baby is asleep', async ({ page }) => {
+test('Past sleep adds a sleep while the baby is asleep, once its times are clear of it', async ({
+  page,
+}) => {
   await saveRunningSleep(1, 1);
   await signIn(page, PARENT_A);
 
   const sheet: Locator = await openAddSheet(page, 'Sleep');
+  await selectTab(sheet, 'Past sleep');
   const babyA: Locator = childCard(sheet, 'Baby A');
   // Each baby starts off, and Save needs one.
   await expect(
     sheet.getByText('Include at least one baby').filter({ visible: true }),
   ).toBeVisible();
-  await includeBaby(babyA, 'Include in this sleep');
-  // Their new sleep, starting now, would overlap the one going.
-  await expect(babyA.getByText('Overlaps an existing sleep')).toBeVisible();
 
-  await pickDateTime(babyA.getByRole('button', { name: 'Fell asleep at' }), getHoursAgo(4));
-  await pickDateTime(babyA.getByRole('button', { name: 'Woke up at' }), getHoursAgo(3));
+  // Half an hour ago is during the sleep going (it started an hour ago).
+  await pickDateTime(babyA.getByRole('button', { name: 'Fell asleep at' }), getHoursAgo(2));
+  await pickDateTime(babyA.getByRole('button', { name: 'Woke up at' }), getHoursAgo(0.5));
+  await expect(babyA.getByText('Overlaps an existing sleep')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
+
+  await pickDateTime(babyA.getByRole('button', { name: 'Woke up at' }), getHoursAgo(1.5));
   await expect(babyA.getByText('Overlaps an existing sleep')).toHaveCount(0);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
-  await expect(wokeUpLine(page, 'Baby A')).toHaveText(/slept 1h 0m$/);
+  await expect(wokeUpLine(page, 'Baby A')).toHaveText(/slept 30m$/);
   await expect(page.getByRole('button', { name: /Sleeping/ })).toBeVisible();
 });
 
-test('tapping a finished breastfeed edits how long it was', async ({ page }) => {
+test('tapping a finished breastfeed edits it, on the Past feed form', async ({ page }) => {
   await saveFinishedBreastfeed(1, 1, 10);
   await signIn(page, PARENT_A);
 
   const sheet: Locator = await openEditSheet(page, page.getByText('Baby A: Breastfed 10 min'));
   await expect(sheet.getByText('Edit breastfeed')).toBeVisible();
   const babyA: Locator = childCard(sheet, 'Baby A');
-  await expect(babyA.getByRole('button', { name: 'Time in minutes' })).toHaveText('10:00');
-  await expect(babyA.getByRole('button', { name: 'Resume' })).toBeVisible();
+  await expect(babyA.getByRole('button', { name: 'Amount in min' })).toHaveText(/^10\s*min/);
 
-  await pickStopwatchMinutes(babyA, 15);
+  await pickAmount(babyA, 15, 'min');
   await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet).toBeHidden();
 
@@ -181,92 +185,47 @@ test('tapping a finished breastfeed edits how long it was', async ({ page }) => 
   await expect(page.getByText('Baby A: Breastfed 10 min', { exact: true })).toHaveCount(0);
 });
 
-test('Resume starts a finished breastfeed again, from where it ended', async ({ page }) => {
-  await saveFinishedBreastfeed(1, 1, 10);
-  await signIn(page, PARENT_A);
-
-  const sheet: Locator = await openEditSheet(page, page.getByText('Baby A: Breastfed 10 min'));
-  const babyA: Locator = childCard(sheet, 'Baby A');
-  await babyA.getByRole('button', { name: 'Resume' }).click();
-  // The card is a stopwatch again, carrying on from 10 minutes.
-  await expect(babyA.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(babyA.getByRole('button', { name: 'Time in minutes' })).toHaveText(/^10:\d\d$/);
-  await expect(page.getByRole('button', { name: /Breastfeeding/ })).toBeVisible();
-
-  await sheet.getByRole('button', { name: 'Done & Save' }).click();
-  await expect(sheet).toBeHidden();
-  await expect(savedFeedLine(page, 'Baby A', 10)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Breastfeeding/ })).toHaveCount(0);
-});
-
-test('the Breast tab adds a past feed while another is going, once its times are clear of it', async ({
+test('Past feed adds a feed while one is going, once its times are clear of it', async ({
   page,
 }) => {
   await saveRunningBreastfeed(1, 10, 0);
   await signIn(page, PARENT_A);
 
   const sheet: Locator = await openAddSheet(page, 'Breast');
+  await selectTab(sheet, 'Past feed');
   const babyA: Locator = childCard(sheet, 'Baby A');
-  // A new feed: nothing from the one going.
-  await expect(babyA.getByRole('button', { name: 'Time in minutes' })).toHaveText('0:00');
+  await pickAmount(babyA, 20, 'min');
+  await expect(babyA.getByText('Pick when it started')).toBeVisible();
 
-  // 5 minutes ago runs into the feed going (started 10 minutes ago).
-  await pickDateTime(timeButton(babyA, 'Started'), new Date(Date.now() - 5 * 60_000));
+  // 15 minutes ago, for 20 minutes, runs into the feed going (started 10 minutes ago).
+  await pickDateTime(timeButton(babyA, 'Started'), new Date(Date.now() - 15 * 60_000));
   await expect(babyA.getByText('Overlaps an existing feed')).toBeVisible();
-  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
 
   await pickDateTime(timeButton(babyA, 'Started'), getHoursAgo(2));
-  await pickStopwatchMinutes(babyA, 20);
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
   await expect(page.getByText('Baby A: Breastfed 20 min', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Breastfeeding/ })).toBeVisible();
 });
 
-test("the Breast tab won't start a second feed for a baby already feeding", async ({ page }) => {
-  await saveRunningBreastfeed(1, 10, 0);
-  await signIn(page, PARENT_A);
-
-  const sheet: Locator = await openAddSheet(page, 'Breast');
-  const babyA: Locator = childCard(sheet, 'Baby A');
-  await expect(babyA.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
-  // Started now, Baby A's new feed would overlap the one going.
-  await expect(babyA.getByText('Overlaps an existing feed')).toBeVisible();
-  await expect(sheet.getByRole('button', { name: 'Start Both' })).toBeDisabled();
-
-  // Baby B can still start, and the sheet goes on to both feeds.
-  await childCard(sheet, 'Baby B').getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(childCard(sheet, 'Baby B').getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(childCard(sheet, 'Baby A').getByRole('button', { name: 'Resume' })).toBeVisible();
-  await expect(childCard(sheet, 'Baby A').getByText('Overlaps an existing feed')).toHaveCount(0);
-});
-
-test('Start on the Breast tab goes on to the feeds going, with every baby, as the banner shows them', async ({
+test('Past feed: the shared Started and How long go for every baby switched on', async ({
   page,
 }) => {
   await signIn(page, PARENT_A);
 
   const sheet: Locator = await openAddSheet(page, 'Breast');
-  await childCard(sheet, 'Baby B').getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(sheet.getByText('Edit breastfeed')).toBeVisible();
-  const babyB: Locator = childCard(sheet, 'Baby B');
-  await expect(babyB.getByRole('button', { name: 'Pause' })).toBeVisible();
-  // Every baby shows, so Baby A can start while Baby B feeds.
-  await expect(
-    childCard(sheet, 'Baby A').getByRole('button', { name: 'Start', exact: true }),
-  ).toBeVisible();
-
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  await selectTab(sheet, 'Past feed');
+  // The shared rows are the first on the sheet, above the cards.
+  const sharedRows: Locator = sheet.locator('app-past-feed-form ion-list');
+  await pickDateTime(timeButton(sharedRows, 'Started'), getHoursAgo(3));
+  await pickAmount(sharedRows, 25, 'min');
+  await includeBaby(childCard(sheet, 'Baby A'), 'Include in this feed');
+  await includeBaby(childCard(sheet, 'Baby B'), 'Include in this feed');
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
-  await page.getByRole('button', { name: /Breastfeeding/ }).click();
-  await expect(sheet.getByText('Edit breastfeed')).toBeVisible();
-  await expect(childCard(sheet, 'Baby B').getByRole('button', { name: 'Pause' })).toBeVisible();
-});
 
-/** The sheet, once it shows this title (e.g. "Edit sleep"). */
-async function expectEditSheet(page: Page, title: string): Promise<Locator> {
-  const sheet: Locator = getAddSheet(page);
-  await expect(sheet.getByText(title, { exact: true })).toBeVisible();
-  return sheet;
-}
+  await expect(page.getByText('Baby A: Breastfed 25 min', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby B: Breastfed 25 min', { exact: true })).toBeVisible();
+});
