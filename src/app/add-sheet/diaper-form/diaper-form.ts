@@ -28,6 +28,7 @@ import { ChildColors, getChildColorsInHousehold } from '../../core/child-display
 import { toDateTimeValue } from '../../core/time';
 import { DiaperChangeToSave, EditedDiaperChange } from '../../core/models';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
+import { applyIncludedBabyRules } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
 import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
@@ -98,6 +99,7 @@ export class DiaperForm {
   protected readonly diaperForm: FieldTree<DiaperFormModel> = form(
     this.model,
     (path: SchemaPathTree<DiaperFormModel>) => {
+      // Each baby's change.
       applyEach(path.children, (entry: SchemaPathTree<DiaperChangeEntryModel, PathKind.Item>) => {
         validate(entry, ({ value }: FieldContext<DiaperChangeEntryModel, PathKind.Item>) => {
           if (value().isIncluded && value().contents === null) {
@@ -106,15 +108,8 @@ export class DiaperForm {
           return null;
         });
       });
-      validate(
-        path.children,
-        ({ value }: FieldContext<DiaperChangeEntryModel[], PathKind.Child>) => {
-          if (!value().some((entry: DiaperChangeEntryModel) => entry.isIncluded)) {
-            return { kind: 'noChildIncluded', message: 'Include at least one baby' };
-          }
-          return null;
-        },
-      );
+      // The whole form.
+      applyIncludedBabyRules(path.children);
     },
     { submission: { action: () => this.save() } },
   );

@@ -37,6 +37,7 @@ import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
+import { applyIncludedBabyRules } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
 import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { PastSleepChildCard } from './past-sleep-child-card';
@@ -102,14 +103,22 @@ export class PastSleepForm {
     untracked(() => this.createModel()),
   );
 
-  /** The Signal Form over `model`: each baby's rules and the form's, plus what Save does. */
+  /** The Signal Form over `model`: validation, plus what Save does (runs only when valid). */
   protected readonly pastSleepForm: FieldTree<PastSleepFormModel> = form(
     this.model,
     (path: SchemaPathTree<PastSleepFormModel>) => {
-      applyEach(path.children, (entry: SchemaPathTree<PastSleepEntryModel, PathKind.Item>) =>
-        this.applyEachBabyRules(entry, path),
-      );
-      this.applyFormRules(path);
+      // Each baby's sleep: getPastSleepError.
+      applyEach(path.children, (entry: SchemaPathTree<PastSleepEntryModel, PathKind.Item>) => {
+        validate(entry, ({ value, valueOf }: FieldContext<PastSleepEntryModel, PathKind.Item>) =>
+          this.getPastSleepError(
+            value(),
+            valueOf(path.sharedFellAsleepAt),
+            valueOf(path.sharedWokeUpAt),
+          ),
+        );
+      });
+      // The whole form.
+      applyIncludedBabyRules(path.children);
     },
     { submission: { action: () => this.save() } },
   );
@@ -117,33 +126,6 @@ export class PastSleepForm {
   protected readonly saveBlockedMessage: Signal<string | null> = computed(
     () => this.pastSleepForm().errorSummary()[0]?.message ?? null,
   );
-
-  /** Each baby's sleep: both times, in order, not overlapping another sleep (getPastSleepError). */
-  private applyEachBabyRules(
-    entry: SchemaPathTree<PastSleepEntryModel, PathKind.Item>,
-    path: SchemaPathTree<PastSleepFormModel>,
-  ): void {
-    validate(entry, ({ value, valueOf }: FieldContext<PastSleepEntryModel, PathKind.Item>) =>
-      this.getPastSleepError(
-        value(),
-        valueOf(path.sharedFellAsleepAt),
-        valueOf(path.sharedWokeUpAt),
-      ),
-    );
-  }
-
-  /** The whole form: at least one baby is included. */
-  private applyFormRules(path: SchemaPathTree<PastSleepFormModel>): void {
-    validate(path.children, ({ value }: FieldContext<PastSleepEntryModel[], PathKind.Child>) => {
-      const isAnyBabyIncluded: boolean = value().some(
-        (entry: PastSleepEntryModel) => entry.isIncluded,
-      );
-      if (!isAnyBabyIncluded) {
-        return { kind: 'noChildIncluded', message: 'Include at least one baby' };
-      }
-      return null;
-    });
-  }
 
   protected getChildColors(child: ChildRow): ChildColors {
     return getChildColorsInHousehold(child, this.householdService.children());

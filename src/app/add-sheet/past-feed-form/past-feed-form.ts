@@ -38,6 +38,7 @@ import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
+import { applyIncludedBabyRules } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
 import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { PastFeedChildCard } from './past-feed-child-card';
@@ -110,14 +111,26 @@ export class PastFeedForm {
     untracked(() => this.createModel()),
   );
 
-  /** The Signal Form over `model`: each baby's rules and the form's, plus what Save does. */
+  /** The Signal Form over `model`: validation, plus what Save does (runs only when valid). */
   protected readonly pastFeedForm: FieldTree<PastFeedFormModel> = form(
     this.model,
     (path: SchemaPathTree<PastFeedFormModel>) => {
-      applyEach(path.children, (entry: SchemaPathTree<PastFeedEntryModel, PathKind.Item>) =>
-        this.applyEachBabyRules(entry, path),
-      );
-      this.applyFormRules(path);
+      // Each baby's feed: how long fits in the limit and ends by now, and getPastFeedError.
+      applyEach(path.children, (entry: SchemaPathTree<PastFeedEntryModel, PathKind.Item>) => {
+        max(entry.minutes, ({ valueOf }: FieldContext<number, PathKind.Child>) =>
+          getMaxBreastfeedMinutes(
+            getStartedAtOrNull(
+              getChildTime(valueOf(entry.startedAt), valueOf(path.sharedStartedAt)),
+            ),
+            this.clock.nowMs(),
+          ),
+        );
+        validate(entry, ({ value, valueOf }: FieldContext<PastFeedEntryModel, PathKind.Item>) =>
+          this.getPastFeedError(value(), valueOf(path.sharedStartedAt)),
+        );
+      });
+      // The whole form.
+      applyIncludedBabyRules(path.children);
     },
     { submission: { action: () => this.save() } },
   );
@@ -125,38 +138,6 @@ export class PastFeedForm {
   protected readonly saveBlockedMessage: Signal<string | null> = computed(
     () => this.pastFeedForm().errorSummary()[0]?.message ?? null,
   );
-
-  /**
-   * Each baby's feed: how long fits in the limit and ends by now, and it has a start and how long
-   * that don't overlap another feed (getPastFeedError).
-   */
-  private applyEachBabyRules(
-    entry: SchemaPathTree<PastFeedEntryModel, PathKind.Item>,
-    path: SchemaPathTree<PastFeedFormModel>,
-  ): void {
-    max(entry.minutes, ({ valueOf }: FieldContext<number, PathKind.Child>) =>
-      getMaxBreastfeedMinutes(
-        getStartedAtOrNull(getChildTime(valueOf(entry.startedAt), valueOf(path.sharedStartedAt))),
-        this.clock.nowMs(),
-      ),
-    );
-    validate(entry, ({ value, valueOf }: FieldContext<PastFeedEntryModel, PathKind.Item>) =>
-      this.getPastFeedError(value(), valueOf(path.sharedStartedAt)),
-    );
-  }
-
-  /** The whole form: at least one baby is included. */
-  private applyFormRules(path: SchemaPathTree<PastFeedFormModel>): void {
-    validate(path.children, ({ value }: FieldContext<PastFeedEntryModel[], PathKind.Child>) => {
-      const isAnyBabyIncluded: boolean = value().some(
-        (entry: PastFeedEntryModel) => entry.isIncluded,
-      );
-      if (!isAnyBabyIncluded) {
-        return { kind: 'noChildIncluded', message: 'Include at least one baby' };
-      }
-      return null;
-    });
-  }
 
   protected getChildColors(child: ChildRow): ChildColors {
     return getChildColorsInHousehold(child, this.householdService.children());

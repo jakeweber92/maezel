@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import {
   applyEach,
-  FieldContext,
   FieldTree,
   form,
   FormField,
@@ -21,7 +20,6 @@ import {
   max,
   PathKind,
   SchemaPathTree,
-  validate,
 } from '@angular/forms/signals';
 import { TimelineService } from '../../core/timeline.service';
 import { HouseholdService } from '../../core/household.service';
@@ -29,6 +27,7 @@ import { ChildColors, getChildColorsInHousehold } from '../../core/child-display
 import { toDateTimeValue } from '../../core/time';
 import { BottleToSave, EditedBottle } from '../../core/models';
 import { BottleFeedRow, ChildRow, TimelineEntryRow } from '../../database/database-rows';
+import { applyIncludedBabyRules } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
 import { getEditedChildren, getEntryForChild } from '../edited-entries';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
@@ -102,15 +101,12 @@ export class BottleForm {
   protected readonly bottleForm: FieldTree<BottleFormModel> = form(
     this.model,
     (path: SchemaPathTree<BottleFormModel>) => {
+      // Each baby's bottle.
       applyEach(path.children, (entry: SchemaPathTree<BottleEntryModel, PathKind.Item>) => {
         max(entry.oz, MAX_BOTTLE_OZ);
       });
-      validate(path.children, ({ value }: FieldContext<BottleEntryModel[], PathKind.Child>) => {
-        if (!value().some((entry: BottleEntryModel) => entry.isIncluded)) {
-          return { kind: 'noChildIncluded', message: 'Include at least one baby' };
-        }
-        return null;
-      });
+      // The whole form.
+      applyIncludedBabyRules(path.children);
     },
     { submission: { action: () => this.save() } },
   );
