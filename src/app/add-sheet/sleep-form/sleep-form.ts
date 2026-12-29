@@ -141,9 +141,9 @@ export class SleepForm {
     const fellAsleepMs: number = Date.parse(
       getPickedTimeOrNow(getChildTime(entry.fellAsleepAt, sharedFellAsleepAt)),
     );
-    const wokeUpMs: number = Date.parse(
-      getPickedTimeOrNow(getChildTime(entry.wokeUpAt, sharedWokeUpAt)),
-    );
+    const wokeUpAt: string = getChildTime(entry.wokeUpAt, sharedWokeUpAt);
+    const isWokeUpPicked: boolean = wokeUpAt !== '';
+    const wokeUpMs: number = Date.parse(getPickedTimeOrNow(wokeUpAt));
 
     const isStartingBeforeLastSleepEnded: boolean =
       runningSleep === null &&
@@ -154,6 +154,9 @@ export class SleepForm {
 
     if (isStartingBeforeLastSleepEnded) {
       return { kind: 'overlapsSleep', message: 'Overlaps an existing sleep' };
+    }
+    if (isEndingTooSoon && isWokeUpPicked) {
+      return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
     }
     if (isEndingTooSoon) {
       return { kind: 'endingTooSoon', message: 'End Sleep works once a minute has passed' };
