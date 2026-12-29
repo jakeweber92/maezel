@@ -56,11 +56,6 @@
       @if (entry()().errors()[0]?.message; as message) {
         <p class="error">{{ message }}</p>
       }
-      @if (sleepLengthText(); as sleepLengthText) {
-        <p class="my-4 text-4xl font-bold tabular-nums">{{ sleepLengthText }}</p>
-      } @else {
-        <p class="muted my-4 text-4xl font-bold">Awake</p>
-      }
       <ion-button
         expand="block"
         size="large"
