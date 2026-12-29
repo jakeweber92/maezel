@@ -26,7 +26,7 @@ import {
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
-import { ChildColors, getChildColorsInHousehold } from '../../core/child-display';
+import { ChildColors, getChildColorsInHousehold, getSaveLabel } from '../../core/child-display';
 import { HouseholdService } from '../../core/household.service';
 import { EditedSleep } from '../../core/models';
 import { SleepService } from '../../core/sleep.service';
@@ -94,6 +94,9 @@ export class PastSleepForm {
     const hasSeveralBabies: boolean = this.children().length > 1;
     return !this.isEditing() && hasSeveralBabies;
   });
+  protected readonly saveLabel: Signal<string> = computed(() =>
+    getSaveLabel(this.hasIncludeSwitch()),
+  );
 
   /**
    * The form's data. Signal Forms reads and writes this signal as the user edits. Made once, when

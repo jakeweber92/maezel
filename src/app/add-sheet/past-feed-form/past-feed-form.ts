@@ -28,7 +28,7 @@ import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
 import { BreastfeedService, getMaxBreastfeedMinutes } from '../../core/breastfeed.service';
-import { ChildColors, getChildColorsInHousehold } from '../../core/child-display';
+import { ChildColors, getChildColorsInHousehold, getSaveLabel } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { EditedBreastfeed, UnsavedBreastfeed } from '../../core/models';
@@ -102,6 +102,9 @@ export class PastFeedForm {
     const hasSeveralBabies: boolean = this.children().length > 1;
     return !this.isEditing() && hasSeveralBabies;
   });
+  protected readonly saveLabel: Signal<string> = computed(() =>
+    getSaveLabel(this.hasIncludeSwitch()),
+  );
 
   /**
    * The form's data. Signal Forms reads and writes this signal as the user edits. Made once, when

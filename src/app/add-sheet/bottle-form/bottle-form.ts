@@ -23,7 +23,7 @@ import {
 } from '@angular/forms/signals';
 import { TimelineService } from '../../core/timeline.service';
 import { HouseholdService } from '../../core/household.service';
-import { ChildColors, getChildColorsInHousehold } from '../../core/child-display';
+import { ChildColors, getChildColorsInHousehold, getSaveLabel } from '../../core/child-display';
 import { toDateTimeValue } from '../../core/time';
 import { BottleToSave, EditedBottle } from '../../core/models';
 import { BottleFeedRow, ChildRow, TimelineEntryRow } from '../../database/database-rows';
@@ -88,6 +88,9 @@ export class BottleForm {
     const hasSeveralBabies: boolean = this.children().length > 1;
     return !this.isEditing() && hasSeveralBabies;
   });
+  protected readonly saveLabel: Signal<string> = computed(() =>
+    getSaveLabel(this.hasIncludeSwitch()),
+  );
 
   /**
    * The form's data. Signal Forms reads and writes this signal as the user edits. Made once, when

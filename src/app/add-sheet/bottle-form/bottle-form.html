@@ -25,7 +25,7 @@
   <!-- The spare space, so Save is at the bottom of the sheet on every tab. -->
   <div class="grow"></div>
   <app-save-bar
-    label="Save"
+    [label]="saveLabel()"
     [disabled]="bottleForm().invalid() || bottleForm().submitting()"
     [message]="saveBlockedMessage()"
   />

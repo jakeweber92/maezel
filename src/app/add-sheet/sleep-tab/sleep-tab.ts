@@ -15,7 +15,11 @@ import { SleepForm } from '../sleep-form/sleep-form';
     <div class="ion-padding-horizontal ion-padding-top">
       <app-tab-switcher [(selected)]="shownSubtab" [tabs]="subtabs" />
     </div>
-    <app-sleep-form class="flex grow flex-col" [class.hidden!]="shownSubtab() !== 'timer'" />
+    <app-sleep-form
+      class="flex grow flex-col"
+      [class.hidden!]="shownSubtab() !== 'timer'"
+      (saved)="saved.emit()"
+    />
     <app-past-sleep-form
       class="flex grow flex-col"
       [class.hidden!]="shownSubtab() !== 'past'"
@@ -24,7 +28,7 @@ import { SleepForm } from '../sleep-form/sleep-form';
   `,
 })
 export class SleepTab {
-  /** Emitted after a past sleep is saved (the sheet closes). */
+  /** Emitted after a save (the sheet closes). */
   readonly saved: OutputEmitterRef<void> = output<void>();
 
   protected readonly shownSubtab: WritableSignal<TimerOrPast> = signal<TimerOrPast>('timer');

@@ -34,7 +34,7 @@
         [entry]="entry"
         [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
         [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
-        (savePressed)="saveSleep(entry)"
+        [hasIncludeSwitch]="hasSeveralBabies"
         (removed)="removeSleep(children[index])"
       />
     } @empty {
@@ -43,12 +43,10 @@
       >
     }
   </app-child-card-grid>
-  @if (hasSeveralBabies) {
-    <div class="grow"></div>
-    <app-save-bar
-      [label]="saveAllLabel"
-      [disabled]="isSaveAllDisabled()"
-      [message]="saveBlockedMessage()"
-    />
-  }
+  <div class="grow"></div>
+  <app-save-bar
+    [label]="saveLabel"
+    [disabled]="isSaveAllDisabled()"
+    [message]="saveBlockedMessage()"
+  />
 </form>
