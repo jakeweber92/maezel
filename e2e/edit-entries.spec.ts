@@ -131,7 +131,7 @@ test('tapping a sleep still going opens the Sleep timer, where End Sleep ends it
   await page.getByText('Baby A: Fell asleep', { exact: true }).click();
   const sheet: Locator = getAddSheet(page);
   await expect(sheet.getByRole('tab', { name: 'Sleep', selected: true })).toBeVisible();
-  await expect(sheet.getByRole('tab', { name: 'Timer', selected: true })).toBeVisible();
+  await expect(sheet.getByRole('tab', { name: 'Active Timer', selected: true })).toBeVisible();
   await endSleepButton(childCard(sheet, 'Baby A')).click();
   await expectAwakeOnSheet(childCard(sheet, 'Baby A'));
   await closeSheet(sheet);
@@ -164,7 +164,8 @@ test('Past sleep adds a sleep while the baby is asleep, once its times are clear
   await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
-  await expect(wokeUpLine(page, 'Baby A')).toHaveText(/slept 30m$/);
+  // The wheels pick whole minutes, so a minute can tick over between the two picks.
+  await expect(wokeUpLine(page, 'Baby A')).toHaveText(/slept (30|31)m$/);
   await expect(page.getByRole('button', { name: /Sleeping/ })).toBeVisible();
 });
 

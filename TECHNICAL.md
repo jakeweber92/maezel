@@ -368,8 +368,8 @@ outside. It stays open when a save fails (the error shows in the toast).
   baby is their own entry with their `diaper_changes` row, all in one transaction.
 
 ### Breast: Timer (`add-sheet/breast-timer-form/`) and Past feed (`add-sheet/past-feed-form/`)
-- The Breast tab has two tabs of its own (`timer-or-past-tabs/`): **Timer**, the live stopwatches
-  described here, and **Past feed** (below), for a feed that already happened. Timer shows first.
+- The Breast tab has two tabs of its own (`timer-or-past-tabs/`): **Active Timer**, the live stopwatches
+  described here, and **Past feed** (below), for a feed that already happened. Active Timer shows first.
 - One independent stopwatch per child, plus a "Start Both / Pause Both" shortcut.
 - **State lives in the database, not the phone:**
   - Each baby's breastfeed is their own timeline entry: Start (`save_breastfeed`) creates it, with
@@ -457,11 +457,11 @@ outside. It stays open when a save fails (the error shows in the toast).
   its stopwatches go back to Start (the saved entries show in the timeline).
 
 ### Sleep: Timer (`add-sheet/sleep-form/`) and Past sleep (`add-sheet/past-sleep-form/`)
-- The Sleep tab has two tabs of its own (`timer-or-past-tabs/`): **Timer**, for a sleep going now, and
-  **Past sleep** (below), for one that already happened. Timer shows first.
+- The Sleep tab has two tabs of its own (`timer-or-past-tabs/`): **Active Timer**, for a sleep going now, and
+  **Past sleep** (below), for one that already happened. Active Timer shows first.
 - A sleep is a timeline entry (`happened_at` = fell asleep) with a `sleeps` row (`ended_at` = woke
   up, null while asleep).
-- **Timer** is live controls: every button saves as it's tapped, and there's no Save bar.
+- **Active Timer** is live controls: every button saves as it's tapped, and there's no Save bar.
   - An awake baby's card: Fell asleep "Now ▾" and **Start Sleep**, which starts the sleep at the
     picked time, or now (`SleepService.saveSleeps`, the database's `save_sleeps`).
   - An asleep baby's card: Fell asleep (a new pick moves the start right away,
@@ -491,7 +491,7 @@ outside. It stays open when a save fails (the error shows in the toast).
 - Tapping a line opens the sheet on its entries (`SheetContent` in `add-sheet.model.ts`): every
   baby on that line, the same grouping as its dot, under a title ("Edit bottle") instead of the
   tabs. A bottle, diaper or note opens its own form; a finished feed or sleep opens Past feed or
-  Past sleep; a sleep still going opens the Sleep tab's Timer.
+  Past sleep; a sleep still going opens the Sleep tab's Active Timer.
 - Each form fills itself in from the saved entries once, when it opens (`create…Model` in its
   model file), so a reload doesn't undo what's been changed. Save updates them (`setBottles`,
   `setDiaperChanges`, `setNotes`, `setSleeps`, `setFinishedBreastfeeds`): plain updates, which

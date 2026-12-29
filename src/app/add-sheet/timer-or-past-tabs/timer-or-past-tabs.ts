@@ -11,9 +11,9 @@ import { Tab, TabSwitcher } from '../../shared/controls/tab-switcher';
 import { TimerOrPast } from '../add-sheet.model';
 
 /**
- * The Breast and Sleep tabs' own tabs: Timer (something going now) or Past (something that already
- * happened), e.g. Timer | Past feed. The two forms are placed inside it (`timer` and `past`). Timer
- * shows first; each keeps what was entered until the sheet closes.
+ * The Breast and Sleep tabs' own tabs: Active Timer (something going now) or Past (something that
+ * already happened), e.g. Active Timer | Past feed. The two forms are placed inside it (`timer`
+ * and `past`). Active Timer shows first; each keeps what was entered until the sheet closes.
  */
 @Component({
   selector: 'app-timer-or-past-tabs',
@@ -36,7 +36,7 @@ export class TimerOrPastTabs {
 
   protected readonly shownTab: WritableSignal<TimerOrPast> = signal<TimerOrPast>('timer');
   protected readonly tabs: Signal<Tab<TimerOrPast>[]> = computed(() => [
-    { id: 'timer', label: 'Timer' },
+    { id: 'timer', label: 'Active Timer' },
     { id: 'past', label: this.pastLabel() },
   ]);
 }

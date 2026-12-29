@@ -88,7 +88,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 
 | Feature | Tests |
 |---|---|
-| The Sleep tab's Timer: Start Sleep on an awake baby's card starts their sleep, End Sleep on an asleep baby's ends it, each as it's tapped | `e2e/sleep.spec.ts`: Start Sleep with Fell asleep left at Now starts a sleep, and End Sleep ends it |
+| The Sleep tab's Active Timer: Start Sleep on an awake baby's card starts their sleep, End Sleep on an asleep baby's ends it, each as it's tapped | `e2e/sleep.spec.ts`: Start Sleep with Fell asleep left at Now starts a sleep, and End Sleep ends it |
 | Start Sleep starts at a picked Fell asleep time, End Sleep ends at a picked Woke up time (picking alone saves nothing) | `e2e/sleep.spec.ts`: Start Sleep starts the sleep at a picked Fell asleep time; End Sleep ends a sleep at a picked Woke up time, and picking it alone ends nothing |
 | End Sleep waits until the sleep is a minute old, so no sleep is 0 minutes; a picked Woke up must be after Fell asleep | `e2e/sleep.spec.ts`: End Sleep waits until the sleep is a minute old, so no sleep is 0 minutes; End Sleep ends a sleep at a picked Woke up time, and picking it alone ends nothing |
 | A sleep can't start before the baby's last sleep ended ("Overlaps an existing sleep") | `e2e/sleep.spec.ts`: a baby can't start sleeping before their last sleep ended |
@@ -115,7 +115,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | Tap a timeline line to edit it: every baby on the line, with what was saved | `e2e/edit-entries.spec.ts`: tapping a bottle on the timeline edits it; tapping a diaper on the timeline edits it |
 | Edit a note's text and who it's for | `e2e/edit-entries.spec.ts`: tapping a note on the timeline edits its text and who it is for |
 | A finished sleep edits on the Past sleep form | `e2e/edit-entries.spec.ts`: tapping a finished sleep on the timeline edits its times, on the Past sleep form |
-| A sleep still going opens the Sleep tab's Timer | `e2e/edit-entries.spec.ts`: tapping a sleep still going opens the Sleep timer, where End Sleep ends it |
+| A sleep still going opens the Sleep tab's Active Timer | `e2e/edit-entries.spec.ts`: tapping a sleep still going opens the Sleep timer, where End Sleep ends it |
 | A finished breastfeed edits on the Past feed form | `e2e/edit-entries.spec.ts`: tapping a finished breastfeed edits it, on the Past feed form |
 
 ## Timeline and home screen
