@@ -1,27 +1,5 @@
 <form class="contents" [formRoot]="sleepForm">
   @if (isSharedFellAsleepShown() || isSharedWokeUpShown()) {
-    <div class="flex flex-wrap justify-center gap-2 px-4 pt-4">
-      @if (isSharedFellAsleepShown()) {
-        <ion-button
-          fill="outline"
-          size="small"
-          [disabled]="sleepService.isSaving()"
-          (click)="setSharedFellAsleepNow()"
-        >
-          {{ allChildrenWord }} Fell Asleep Now
-        </ion-button>
-      }
-      @if (isSharedWokeUpShown()) {
-        <ion-button
-          fill="outline"
-          size="small"
-          [disabled]="sleepService.isSaving()"
-          (click)="setSharedWokeUpNow()"
-        >
-          {{ allChildrenWord }} Woke Up Now
-        </ion-button>
-      }
-    </div>
     <ion-list [inset]="true">
       @if (isSharedFellAsleepShown()) {
         <ion-item>
@@ -29,7 +7,7 @@
           <app-date-time-picker
             slot="end"
             title="Fell asleep at"
-            placeholder="Set time"
+            placeholder="Now"
             [formField]="sleepForm.sharedFellAsleepAt"
           />
         </ion-item>
@@ -40,7 +18,7 @@
           <app-date-time-picker
             slot="end"
             title="Woke up at"
-            placeholder="Set time"
+            [placeholder]="sharedWokeUpPlaceholder()"
             [formField]="sleepForm.sharedWokeUpAt"
           />
         </ion-item>
@@ -56,6 +34,7 @@
         [entry]="entry"
         [sharedFellAsleepAt]="sleepForm.sharedFellAsleepAt().value()"
         [sharedWokeUpAt]="sleepForm.sharedWokeUpAt().value()"
+        [hasSleepCircle]="hasSleepCircles"
         (savePressed)="saveSleep(entry)"
         (removed)="removeSleep(children[index])"
       />
@@ -68,7 +47,7 @@
   @if (hasSeveralBabies) {
     <div class="grow"></div>
     <app-save-bar
-      label="Save All"
+      [label]="saveAllLabel"
       [disabled]="isSaveAllDisabled()"
       [message]="saveBlockedMessage()"
     />

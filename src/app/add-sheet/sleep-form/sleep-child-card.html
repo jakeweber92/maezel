@@ -1,6 +1,8 @@
 <!-- The group named after the baby is a plain div: ion-card moves an aria-label from its host
      onto its own inner element, so the card itself can't carry the name. -->
-<div role="group" [attr.aria-label]="child().name" class="min-w-0">
+<!-- @container: the captions hide (for screen readers only) when the card is too narrow to fit
+     them beside the time, as with three babies side by side. -->
+<div role="group" [attr.aria-label]="child().name" class="@container min-w-0">
   <ion-card
     class="border-t-4 border-child text-ink"
     [style.--c]="colors().color"
@@ -24,7 +26,7 @@
     </ion-item>
     <ion-card-content class="ion-text-center">
       <p>
-        <span class="me-1">Fell asleep</span>
+        <span class="me-1 @max-narrow-card:sr-only">Fell asleep</span>
         @if (runningSleep()) {
           <app-date-time-picker
             title="Fell asleep at"
@@ -36,7 +38,7 @@
         } @else {
           <app-child-date-time-picker
             title="Fell asleep at"
-            placeholder="Set time"
+            placeholder="Now"
             [formField]="entry().fellAsleepAt"
             [sharedValue]="sharedFellAsleepAt()"
           />
@@ -44,10 +46,10 @@
       </p>
       @if (isWokeUpShown()) {
         <p>
-          <span class="me-1">Woke up</span>
+          <span class="me-1 @max-narrow-card:sr-only">Woke up</span>
           <app-child-date-time-picker
             title="Woke up at"
-            placeholder="Set time"
+            [placeholder]="wokeUpPlaceholder()"
             [formField]="entry().wokeUpAt"
             [sharedValue]="sharedWokeUpAt()"
           />
@@ -56,40 +58,19 @@
       @if (entry()().errors()[0]?.message; as message) {
         <p class="error">{{ message }}</p>
       }
-      @if (sleepLengthText(); as sleepLengthText) {
-        <p class="my-4 text-4xl font-bold tabular-nums">{{ sleepLengthText }}</p>
-      } @else {
-        <p class="muted my-4 text-4xl font-bold">Awake</p>
-      }
-      @if (!runningSleep()) {
-        <ion-button
-          expand="block"
-          fill="outline"
-          size="small"
-          color="child"
-          [disabled]="sleepService.isSaving()"
-          (click)="setFellAsleepNow()"
-        >
-          Fell Asleep Now
-        </ion-button>
-      }
-      @if (isWokeUpShown()) {
-        <ion-button
-          expand="block"
-          fill="outline"
-          size="small"
-          color="child"
-          [disabled]="sleepService.isSaving()"
-          (click)="setWokeUpNow()"
-        >
-          Woke Up Now
-        </ion-button>
-      }
+      <app-stopwatch-orb [isRunning]="runningSleep() !== null" [hasCircle]="hasSleepCircle()">
+        @if (sleepLengthText(); as sleepLengthText) {
+          <span class="text-3xl font-bold tabular-nums">{{ sleepLengthText }}</span>
+        } @else {
+          <span class="muted text-2xl font-bold">Awake</span>
+        }
+      </app-stopwatch-orb>
       <ion-button
+        class="mt-4"
         expand="block"
         size="large"
         color="child"
-        [disabled]="isSaveDisabled()"
+        [disabled]="sleepService.isSaving() || entry()().invalid()"
         (click)="savePressed.emit()"
       >
         Save

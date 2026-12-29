@@ -23,6 +23,7 @@ import { formatTimeSince, toDateTimeValue } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
 import { ChildDateTimePicker, getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
+import { StopwatchOrb } from '../breast-timer-form/stopwatch-orb';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
@@ -41,10 +42,9 @@ export function getWokeUpTime(
 }
 
 /**
- * Awake: Woke up shows once Fell asleep is picked. Save starts a running sleep from Fell asleep, or
- * saves a finished one with both times.
- * Asleep: a new Fell asleep time is saved right away; Save ends the sleep at Woke up.
- * The Now buttons only fill a time in with now.
+ * A time left empty shows as Now. Awake: Woke up shows once Fell asleep is picked, and empty
+ * leaves the sleep running. Save starts a sleep at Fell asleep, or saves a finished one with both
+ * times. Asleep: a new Fell asleep time is saved right away; Save ends the sleep at Woke up.
  */
 @Component({
   selector: 'app-sleep-child-card',
@@ -58,6 +58,7 @@ export function getWokeUpTime(
     IonIcon,
     IonItem,
     IonLabel,
+    StopwatchOrb,
   ],
   templateUrl: './sleep-child-card.html',
   host: { class: 'contents' },
@@ -73,6 +74,7 @@ export class SleepChildCard {
     input.required<FieldTree<SleepEntryModel>>();
   readonly sharedFellAsleepAt: InputSignal<string> = input.required<string>();
   readonly sharedWokeUpAt: InputSignal<string> = input.required<string>();
+  readonly hasSleepCircle: InputSignal<boolean> = input(true);
   readonly savePressed: OutputEmitterRef<void> = output<void>();
   readonly removed: OutputEmitterRef<void> = output<void>();
 
@@ -111,14 +113,10 @@ export class SleepChildCard {
     const hasFellAsleepTime: boolean = this.fellAsleepTime() !== '';
     return isAsleep || hasFellAsleepTime;
   });
-  /** Asleep babies need a Woke up time to save, awake babies a Fell asleep time. */
-  protected readonly isSaveDisabled: Signal<boolean> = computed(() => {
+  protected readonly wokeUpPlaceholder: Signal<string> = computed(() => {
     const isAsleep: boolean = this.runningSleep() !== null;
-    const isMissingWokeUpTime: boolean = isAsleep && this.wokeUpTime() === '';
-    const isMissingFellAsleepTime: boolean = !isAsleep && this.fellAsleepTime() === '';
-    const isBusy: boolean = this.sleepService.isSaving();
-    const isInvalid: boolean = this.entry()().invalid();
-    return isMissingWokeUpTime || isMissingFellAsleepTime || isBusy || isInvalid;
+    if (isAsleep) return 'Now';
+    return 'Still asleep';
   });
   /** How long the sleep is (so far, or with the picked times), or null while awake. */
   protected readonly sleepLengthText: Signal<string | null> = computed(() =>
@@ -137,18 +135,6 @@ export class SleepChildCard {
     if (runningSleep) return formatTimeSince(runningSleep.happened_at, this.clock.nowMs());
     if (hasBothPickedTimes) return formatTimeSince(fellAsleepTime, Date.parse(wokeUpTime));
     return null;
-  }
-
-  protected setFellAsleepNow(): void {
-    this.entry()
-      .fellAsleepAt()
-      .value.set(toDateTimeValue(new Date(this.clock.nowMs())));
-  }
-
-  protected setWokeUpNow(): void {
-    this.entry()
-      .wokeUpAt()
-      .value.set(toDateTimeValue(new Date(this.clock.nowMs())));
   }
 
   protected async setFellAsleepAt(fellAsleepAt: string): Promise<void> {

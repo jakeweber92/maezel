@@ -11,7 +11,6 @@ import {
   validate,
   ValidationError,
 } from '@angular/forms/signals';
-import { IonButton } from '@ionic/angular/ion-button';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
@@ -19,7 +18,7 @@ import { getAllChildrenWord, getChildColors } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { SleepService } from '../../core/sleep.service';
-import { formatTime, toDateTimeValue, toMinute } from '../../core/time';
+import { formatTime, toMinute } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
@@ -28,6 +27,12 @@ import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { getWokeUpTime, SleepChildCard } from './sleep-child-card';
 import { SleepEntryModel, SleepFormModel } from './sleep-form.model';
+
+/** A picked time, or now when none was picked. */
+function getPickedTimeOrNow(pickedTime: string): string {
+  if (pickedTime === '') return new Date().toISOString();
+  return new Date(pickedTime).toISOString();
+}
 
 /** When the sleep started: the running sleep's start, or else the picked Fell asleep time. */
 function getSleepStartTime(runningSleep: SleepEntryRow | null, fellAsleepTime: string): string {
@@ -43,8 +48,9 @@ function getPickedTimeOrNull(pickedTime: string): string | null {
 
 /**
  * Sleep: every child side by side, with one shared Fell asleep and Woke up time that each baby
- * follows unless theirs is changed. Picking a time, or pressing a Now button, only fills the form in:
- * each card's Save saves that baby's sleep, and Save All saves every baby with a picked time.
+ * follows unless theirs is changed. A time left empty means now. Picking a time only fills the form
+ * in: each card's Save saves that baby's sleep, and Save Both saves every baby with a picked time,
+ * or every baby now when they're all awake or all asleep.
  */
 @Component({
   selector: 'app-sleep-form',
@@ -53,7 +59,6 @@ function getPickedTimeOrNull(pickedTime: string): string | null {
     DateTimePicker,
     FormField,
     FormRoot,
-    IonButton,
     IonItem,
     IonLabel,
     IonList,
@@ -72,7 +77,7 @@ export class SleepForm {
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
-  protected readonly allChildrenWord: string = getAllChildrenWord(this.children.length);
+  protected readonly hasSleepCircles: boolean = this.children.length < 4;
 
   protected readonly awakeChildren: Signal<ChildRow[]> = computed(() =>
     this.children.filter((child: ChildRow) => !this.isAsleep(child.id)),
@@ -89,6 +94,14 @@ export class SleepForm {
     const hasSharedFellAsleep: boolean =
       this.isSharedFellAsleepShown() && this.model().sharedFellAsleepAt !== '';
     return hasSeveralAsleepBabies || hasSharedFellAsleep;
+  });
+
+  // With two or more asleep babies an empty Woke up ends their sleeps now; otherwise it shows a
+  // shared Fell asleep, and empty leaves the sleeps running.
+  protected readonly sharedWokeUpPlaceholder: Signal<string> = computed(() => {
+    const hasSeveralAsleepBabies: boolean = this.asleepChildren().length > 1;
+    if (hasSeveralAsleepBabies) return 'Now';
+    return 'Still asleep';
   });
 
   private readonly model: WritableSignal<SleepFormModel> = signal<SleepFormModel>({
@@ -117,14 +130,15 @@ export class SleepForm {
     { submission: { action: () => this.saveAllSleeps() } },
   );
 
+  protected readonly saveAllLabel: string = `Save ${getAllChildrenWord(this.children.length)}`;
   protected readonly saveBlockedMessage: Signal<string | null> = computed(() => {
     const firstError: ValidationError | undefined = this.sleepForm().errorSummary()[0];
     if (firstError) return firstError.message ?? null;
-    if (this.getPickedEntries().length === 0) return 'Pick a time first';
+    if (this.getEntriesToSave().length === 0) return 'Pick a time first';
     return null;
   });
   protected readonly isSaveAllDisabled: Signal<boolean> = computed(() => {
-    const hasNothingToSave: boolean = this.getPickedEntries().length === 0;
+    const hasNothingToSave: boolean = this.getEntriesToSave().length === 0;
     const isBusy: boolean = this.sleepForm().submitting() || this.sleepService.isSaving();
     const isInvalid: boolean = this.sleepForm().invalid();
     return isInvalid || hasNothingToSave || isBusy;
@@ -132,7 +146,8 @@ export class SleepForm {
 
   /**
    * A sleep ends in a later minute than it started, so it never shows as 0m. A running sleep
-   * starts after the baby's last sleep ended.
+   * starts after the baby's last sleep ended. Without a picked Woke up time, ending a sleep ends it
+   * now: that waits for the next minute.
    */
   private getSleepError(
     entry: SleepEntryModel,
@@ -161,12 +176,19 @@ export class SleepForm {
       hasStartTime &&
       hasWokeUpTime &&
       toMinute(Date.parse(wokeUpTime)) <= toMinute(Date.parse(startTime));
+    const isRunningSleepUnderAMinute: boolean =
+      runningSleep !== null &&
+      !hasWokeUpTime &&
+      toMinute(this.clock.nowMs()) <= toMinute(Date.parse(startTime));
     const isNewRunningSleep: boolean = runningSleep === null && hasStartTime && !hasWokeUpTime;
     const isFellAsleepBeforeLastSleepEnded: boolean =
       lastSleepEndedAt !== null && Date.parse(fellAsleepTime) < Date.parse(lastSleepEndedAt);
 
     if (isWokeUpTooSoon) {
       return { kind: 'wokeUpBeforeFellAsleep', message: 'Woke up must be after Fell asleep' };
+    }
+    if (isRunningSleepUnderAMinute) {
+      return { kind: 'asleepUnderAMinute', message: 'Save works once a minute has passed' };
     }
     if (isNewRunningSleep && isFellAsleepBeforeLastSleepEnded && lastSleepEndedAt !== null) {
       return {
@@ -209,12 +231,14 @@ export class SleepForm {
     });
   }
 
-  protected setSharedFellAsleepNow(): void {
-    this.sleepForm.sharedFellAsleepAt().value.set(toDateTimeValue(new Date(this.clock.nowMs())));
-  }
-
-  protected setSharedWokeUpNow(): void {
-    this.sleepForm.sharedWokeUpAt().value.set(toDateTimeValue(new Date(this.clock.nowMs())));
+  /** The babies with a picked time; with none picked, every baby when they're all in one state. */
+  private getEntriesToSave(): FieldTree<SleepEntryModel>[] {
+    const pickedEntries: FieldTree<SleepEntryModel>[] = this.getPickedEntries();
+    const isEveryBabyInOneState: boolean =
+      this.awakeChildren().length === 0 || this.asleepChildren().length === 0;
+    if (pickedEntries.length > 0) return pickedEntries;
+    if (isEveryBabyInOneState) return [...this.sleepForm.children];
+    return [];
   }
 
   // A shared time is used up by the first save that follows it. Only an awake baby follows the
@@ -230,7 +254,7 @@ export class SleepForm {
   }
 
   private async saveAllSleeps(): Promise<void> {
-    for (const entry of this.getPickedEntries()) {
+    for (const entry of this.getEntriesToSave()) {
       const isSaved: boolean = await this.saveSleepForEntry(entry);
       if (!isSaved) return;
     }
@@ -244,14 +268,11 @@ export class SleepForm {
     const wokeUpTime: string = this.getWokeUpTime(entry);
     let isSaved: boolean;
     if (this.isAsleep(childId)) {
-      isSaved = await this.sleepService.setSleepsEndedAt(
-        [childId],
-        new Date(wokeUpTime).toISOString(),
-      );
+      isSaved = await this.sleepService.setSleepsEndedAt([childId], getPickedTimeOrNow(wokeUpTime));
     } else {
       isSaved = await this.sleepService.saveSleeps(
         [childId],
-        new Date(fellAsleepTime).toISOString(),
+        getPickedTimeOrNow(fellAsleepTime),
         getPickedTimeOrNull(wokeUpTime),
       );
     }
