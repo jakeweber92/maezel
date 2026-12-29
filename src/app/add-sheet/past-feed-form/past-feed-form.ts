@@ -35,7 +35,9 @@ import { EditedBreastfeed, UnsavedBreastfeed } from '../../core/models';
 import { TimelineService } from '../../core/timeline.service';
 import { ChildRow, RunningBreastfeedRow, TimelineEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
+import { getChildAmount } from '../../shared/controls/child-amount-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
+import { AmountPicker } from '../../shared/controls/amount-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
 import { applyIncludedBabyRules } from '../../core/form-rules';
@@ -63,6 +65,7 @@ function isOverlappingFeed(feedTimes: FeedTimes, otherFeedTimes: FeedTimes): boo
 @Component({
   selector: 'app-past-feed-form',
   imports: [
+    AmountPicker,
     ChildCardGrid,
     DateTimePicker,
     FormField,
@@ -118,9 +121,16 @@ export class PastFeedForm {
   protected readonly pastFeedForm: FieldTree<PastFeedFormModel> = form(
     this.model,
     (path: SchemaPathTree<PastFeedFormModel>) => {
+      // The shared How long fits in the limit and ends by now.
+      max(path.sharedMinutes, ({ valueOf }: FieldContext<number, PathKind.Child>) =>
+        getMaxBreastfeedMinutes(
+          getStartedAtOrNull(valueOf(path.sharedStartedAt)),
+          this.clock.nowMs(),
+        ),
+      );
       // Each baby's feed: how long fits in the limit and ends by now, and getPastFeedError.
       applyEach(path.children, (entry: SchemaPathTree<PastFeedEntryModel, PathKind.Item>) => {
-        max(entry.minutes, ({ valueOf }: FieldContext<number, PathKind.Child>) =>
+        max(entry.minutes, ({ valueOf }: FieldContext<number | null, PathKind.Child>) =>
           getMaxBreastfeedMinutes(
             getStartedAtOrNull(
               getChildTime(valueOf(entry.startedAt), valueOf(path.sharedStartedAt)),
@@ -129,7 +139,11 @@ export class PastFeedForm {
           ),
         );
         validate(entry, ({ value, valueOf }: FieldContext<PastFeedEntryModel, PathKind.Item>) =>
-          this.getPastFeedError(value(), valueOf(path.sharedStartedAt)),
+          this.getPastFeedError(
+            value(),
+            valueOf(path.sharedStartedAt),
+            valueOf(path.sharedMinutes),
+          ),
         );
       });
       // The whole form.
@@ -175,11 +189,13 @@ export class PastFeedForm {
   private getPastFeedError(
     entry: PastFeedEntryModel,
     sharedStartedAt: string,
+    sharedMinutes: number,
   ): ValidationError | null {
     const startedAt: string = getChildTime(entry.startedAt, sharedStartedAt);
+    const minutes: number = getChildAmount(entry.minutes, sharedMinutes);
     const hasStart: boolean = startedAt !== '';
     const startMs: number = Date.parse(startedAt);
-    const feedTimes: FeedTimes = { startMs, endMs: startMs + entry.minutes * 60000 };
+    const feedTimes: FeedTimes = { startMs, endMs: startMs + minutes * 60000 };
     const isOverlapping: boolean =
       hasStart &&
       this.getOtherFeedTimes(entry.childId).some((otherFeedTimes: FeedTimes) =>
@@ -189,7 +205,7 @@ export class PastFeedForm {
     if (entry.isIncluded && !hasStart) {
       return { kind: 'noStart', message: 'Pick when it started' };
     }
-    if (entry.isIncluded && entry.minutes === 0) {
+    if (entry.isIncluded && minutes === 0) {
       return { kind: 'noMinutes', message: 'Pick how long' };
     }
     if (entry.isIncluded && isOverlapping) {
@@ -220,9 +236,9 @@ export class PastFeedForm {
   }
 
   private async save(): Promise<void> {
-    const { sharedStartedAt, children }: PastFeedFormModel = this.model();
+    const { sharedStartedAt, sharedMinutes, children }: PastFeedFormModel = this.model();
     if (this.isEditing()) {
-      await this.saveEditedBreastfeeds(sharedStartedAt, children);
+      await this.saveEditedBreastfeeds(children);
       return;
     }
     const pastBreastfeeds: UnsavedBreastfeed[] = children
@@ -230,23 +246,21 @@ export class PastFeedForm {
       .map((entry: PastFeedEntryModel): UnsavedBreastfeed => ({
         childId: entry.childId,
         unsavedStartedAt: new Date(getChildTime(entry.startedAt, sharedStartedAt)).toISOString(),
-        unsavedMinutes: entry.minutes,
+        unsavedMinutes: getChildAmount(entry.minutes, sharedMinutes),
       }));
     // On failure the sheet stays open and shows breastfeedService.error in a toast.
     if (await this.breastfeedService.savePastBreastfeeds(pastBreastfeeds)) this.saved.emit();
   }
 
-  private async saveEditedBreastfeeds(
-    sharedStartedAt: string,
-    children: PastFeedEntryModel[],
-  ): Promise<void> {
+  /** Editing: each card has its own start and how long (there are no shared rows). */
+  private async saveEditedBreastfeeds(children: PastFeedEntryModel[]): Promise<void> {
     const editedBreastfeeds: EditedBreastfeed[] = [];
     for (const entry of children) {
       const editedBreastfeed: TimelineEntryRow | null = this.getEditedBreastfeed(entry.childId);
-      if (editedBreastfeed?.breastfeeds) {
+      if (editedBreastfeed?.breastfeeds && entry.startedAt !== null && entry.minutes !== null) {
         editedBreastfeeds.push({
           timelineEntryId: editedBreastfeed.id,
-          startedAt: getChildTime(entry.startedAt, sharedStartedAt),
+          startedAt: entry.startedAt,
           minutes: entry.minutes,
           pausedSeconds: editedBreastfeed.breastfeeds.paused_seconds,
         });

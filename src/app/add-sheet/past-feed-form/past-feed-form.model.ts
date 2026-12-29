@@ -1,12 +1,13 @@
 import { getBreastfeedMinutes } from '../../core/breastfeed.service';
-import { toDateTimeValue } from '../../core/time';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
-import { getEntryForChild } from '../edited-entries';
+import { getEntryForChild, getPickedTime } from '../edited-entries';
 
 /** What the past feed form holds that isn't saved yet. Times are "2026-10-07T15:10" (local). */
 export interface PastFeedFormModel {
   /** The Started time every baby follows until theirs is picked; '' means not picked. */
   sharedStartedAt: string;
+  /** How long every baby follows until theirs is picked; 0 means not picked. */
+  sharedMinutes: number;
   /** One entry per child, in the same order as the form's children. */
   children: PastFeedEntryModel[];
 }
@@ -18,7 +19,8 @@ export interface PastFeedEntryModel {
   isIncluded: boolean;
   /** This baby's own start, or null while it follows the shared one. */
   startedAt: string | null;
-  minutes: number;
+  /** This baby's own how long, or null while it follows the shared one. */
+  minutes: number | null;
 }
 
 /** When a feed started and ended, in milliseconds; a feed going never ends. */
@@ -31,26 +33,25 @@ export interface FeedTimes {
 export function createNewPastFeedModel(children: ChildRow[]): PastFeedFormModel {
   return {
     sharedStartedAt: '',
+    sharedMinutes: 0,
     children: children.map((child: ChildRow): PastFeedEntryModel => ({
       childId: child.id,
       isIncluded: children.length === 1,
       startedAt: null,
-      minutes: 0,
+      minutes: null,
     })),
   };
 }
 
-/**
- * A timeline line's feeds as they were saved. They start in the same minute, so the shared Started
- * is that minute and each baby follows it.
- */
+/** A timeline line's feeds as they were saved, as each baby's own start and how long. */
 export function createEditedPastFeedModel(
   children: ChildRow[],
   editedBreastfeeds: TimelineEntryRow[],
   nowMs: number,
 ): PastFeedFormModel {
   return {
-    sharedStartedAt: toDateTimeValue(new Date(editedBreastfeeds[0].happened_at)),
+    sharedStartedAt: '',
+    sharedMinutes: 0,
     children: children.map((child: ChildRow): PastFeedEntryModel => {
       const editedBreastfeed: TimelineEntryRow | null = getEntryForChild(
         editedBreastfeeds,
@@ -64,7 +65,12 @@ export function createEditedPastFeedModel(
           nowMs,
         );
       }
-      return { childId: child.id, isIncluded: true, startedAt: null, minutes };
+      return {
+        childId: child.id,
+        isIncluded: true,
+        startedAt: getPickedTime(editedBreastfeed?.happened_at ?? null),
+        minutes,
+      };
     }),
   };
 }

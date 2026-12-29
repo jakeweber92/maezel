@@ -7,7 +7,7 @@ import { IonLabel } from '@ionic/angular/ion-label';
 import { IonToggle } from '@ionic/angular/ion-toggle';
 import { ChildColors } from '../../core/child-display';
 import { ChildRow } from '../../database/database-rows';
-import { AmountPicker } from '../../shared/controls/amount-picker';
+import { ChildAmountPicker } from '../../shared/controls/child-amount-picker';
 import { ChildDateTimePicker } from '../../shared/controls/child-date-time-picker';
 import { PastFeedEntryModel } from './past-feed-form.model';
 
@@ -18,7 +18,7 @@ import { PastFeedEntryModel } from './past-feed-form.model';
 @Component({
   selector: 'app-past-feed-child-card',
   imports: [
-    AmountPicker,
+    ChildAmountPicker,
     ChildDateTimePicker,
     FormField,
     IonCard,
@@ -38,6 +38,8 @@ export class PastFeedChildCard {
     input.required<FieldTree<PastFeedEntryModel>>();
   /** The form's Started, which this child's start follows until it's changed. */
   readonly sharedStartedAt: InputSignal<string> = input.required<string>();
+  /** The form's How long, which this child's follows until it's changed. */
+  readonly sharedMinutes: InputSignal<number> = input.required<number>();
   /** Adding several babies: a switch to include them. */
   readonly hasIncludeSwitch: InputSignal<boolean> = input(false);
 

@@ -1,6 +1,5 @@
-import { toDateTimeValue } from '../../core/time';
 import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
-import { getEntryForChild } from '../edited-entries';
+import { getEntryForChild, getPickedTime } from '../edited-entries';
 
 /** What the past sleep form holds that isn't saved yet. Times are "2026-10-07T15:10" (local). */
 export interface PastSleepFormModel {
@@ -53,10 +52,4 @@ export function createEditedPastSleepModel(
       };
     }),
   };
-}
-
-/** A saved time as a picked one on the wheels, or null when there's none. */
-function getPickedTime(savedAt: string | null): string | null {
-  if (savedAt === null) return null;
-  return toDateTimeValue(new Date(savedAt));
 }

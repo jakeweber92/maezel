@@ -1,15 +1,26 @@
 <form class="contents" [formRoot]="pastFeedForm">
-  <ion-list [inset]="true">
-    <ion-item>
-      <ion-label>Started</ion-label>
-      <app-date-time-picker
-        slot="end"
-        title="Started"
-        placeholder="Set time"
-        [formField]="pastFeedForm.sharedStartedAt"
-      />
-    </ion-item>
-  </ion-list>
+  @if (hasIncludeSwitch()) {
+    <ion-list [inset]="true">
+      <ion-item>
+        <ion-label>Started</ion-label>
+        <app-date-time-picker
+          slot="end"
+          title="Started"
+          placeholder="Set time"
+          [formField]="pastFeedForm.sharedStartedAt"
+        />
+      </ion-item>
+      <ion-item>
+        <ion-label>How long</ion-label>
+        <app-amount-picker
+          slot="end"
+          title="How long"
+          unit="min"
+          [formField]="pastFeedForm.sharedMinutes"
+        />
+      </ion-item>
+    </ion-list>
+  }
 
   <!-- Each baby's feed (each baby is saved as their own entry). -->
   <app-child-card-grid [count]="children().length">
@@ -19,6 +30,7 @@
         [colors]="getChildColors(children()[index])"
         [entry]="entry"
         [sharedStartedAt]="pastFeedForm.sharedStartedAt().value()"
+        [sharedMinutes]="pastFeedForm.sharedMinutes().value()"
         [hasIncludeSwitch]="hasIncludeSwitch()"
       />
     } @empty {

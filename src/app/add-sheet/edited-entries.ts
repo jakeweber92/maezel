@@ -1,3 +1,4 @@
+import { toDateTimeValue } from '../core/time';
 import { ChildRow, TimelineEntryRow } from '../database/database-rows';
 
 /** The babies the edited entries are for, in household order. */
@@ -16,4 +17,10 @@ export function getEntryForChild(
   childId: string,
 ): TimelineEntryRow | null {
   return editedEntries.find((entry: TimelineEntryRow) => entry.child_id === childId) ?? null;
+}
+
+/** A saved time as a picked one on the wheels, or null when there's none. */
+export function getPickedTime(savedAt: string | null): string | null {
+  if (savedAt === null) return null;
+  return toDateTimeValue(new Date(savedAt));
 }

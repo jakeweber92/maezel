@@ -35,10 +35,11 @@
           (touch)="includeInFeed()"
         />
       </p>
-      <app-amount-picker
+      <app-child-amount-picker
         title="How long"
-        [formField]="entry().minutes"
         unit="min"
+        [formField]="entry().minutes"
+        [sharedValue]="sharedMinutes()"
         (touch)="includeInFeed()"
       />
       @if (entry()().errors()[0]?.message; as message) {
