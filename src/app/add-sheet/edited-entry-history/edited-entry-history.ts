@@ -1,68 +1,37 @@
-import {
-  Component,
-  computed,
-  inject,
-  input,
-  InputSignal,
-  output,
-  OutputEmitterRef,
-  Signal,
-} from '@angular/core';
-import { IonItem } from '@ionic/angular/ion-item';
-import { IonLabel } from '@ionic/angular/ion-label';
-import { IonList } from '@ionic/angular/ion-list';
-import { IonNote } from '@ionic/angular/ion-note';
+import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
 import { formatDayAndTime } from '../../core/time';
-import { TimelineService } from '../../core/timeline.service';
 import { TimelineEntryRow } from '../../database/database-rows';
-import { ConfirmDialog } from '../../shared/confirm-dialog';
 
-/** One line of an entry's history, e.g. "Added by Jake" at 1:40 PM. */
+/** One line of an entry's history, e.g. "Added by Jake · 1:40 PM". */
 interface EntryHistoryLine {
   label: string;
   happenedAt: string;
 }
 
 /**
- * Under an edited entry's form: who added it and when, who last edited it and when, and Delete
- * Entry, which asks first and then deletes every baby's entry on the timeline line.
+ * Above an edited entry's form, muted at the top right: who added it and when, and who last edited
+ * it and when.
  */
 @Component({
-  selector: 'app-edited-entry-details',
-  imports: [IonItem, IonLabel, IonList, IonNote],
+  selector: 'app-edited-entry-history',
   template: `
-    <ion-list [inset]="true">
+    <div class="ion-padding-horizontal ion-padding-top muted text-end text-sm">
       @for (historyLine of historyLines(); track historyLine.label) {
-        <ion-item>
-          <ion-label>{{ historyLine.label }}</ion-label>
-          <ion-note slot="end">{{
-            formatDayAndTime(historyLine.happenedAt, clock.nowMs())
-          }}</ion-note>
-        </ion-item>
+        <p class="m-0">
+          {{ historyLine.label }} · {{ formatDayAndTime(historyLine.happenedAt, clock.nowMs()) }}
+        </p>
       }
-      <ion-item
-        [button]="true"
-        [detail]="false"
-        [disabled]="timelineService.isSaving()"
-        (click)="deleteEntries()"
-      >
-        <ion-label color="danger">Delete Entry</ion-label>
-      </ion-item>
-    </ion-list>
+    </div>
   `,
 })
-export class EditedEntryDetails {
+export class EditedEntryHistory {
   private readonly householdService: HouseholdService = inject(HouseholdService);
-  private readonly confirmDialog: ConfirmDialog = inject(ConfirmDialog);
-  protected readonly timelineService: TimelineService = inject(TimelineService);
   protected readonly clock: ClockService = inject(ClockService);
 
   /** The timeline line's entries being edited (one per baby). */
   readonly entries: InputSignal<TimelineEntryRow[]> = input.required<TimelineEntryRow[]>();
-  /** The entries were deleted: the sheet closes. */
-  readonly deleted: OutputEmitterRef<void> = output<void>();
 
   /** "Added by Jake", then "Last edited by Sam" once it's been edited. */
   protected readonly historyLines: Signal<EntryHistoryLine[]> = computed(() => {
@@ -87,19 +56,6 @@ export class EditedEntryDetails {
   });
 
   protected readonly formatDayAndTime: typeof formatDayAndTime = formatDayAndTime;
-
-  protected async deleteEntries(): Promise<void> {
-    const isConfirmed: boolean = await this.confirmDialog.ask({
-      header: 'Delete this entry?',
-      message: "It's removed for everyone in your household.",
-      confirmText: 'Delete',
-    });
-    if (!isConfirmed) return;
-    const timelineEntryIds: string[] = this.entries().map((entry: TimelineEntryRow) => entry.id);
-    // On failure the sheet stays open and shows timelineService.error in a toast.
-    const isDeleted: boolean = await this.timelineService.deleteTimelineEntries(timelineEntryIds);
-    if (isDeleted) this.deleted.emit();
-  }
 
   /** "Added by Jake", or just "Added" when the member's name isn't known (e.g. they left). */
   private getByLabel(action: string, userId: string | null): string {

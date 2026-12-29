@@ -40,7 +40,8 @@ import { DiaperChangeEntryModel, DiaperFormModel } from './diaper-form.model';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
-import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details';
+import { DeleteEntryButton } from '../delete-entry-button/delete-entry-button';
+import { EditedEntryHistory } from '../edited-entry-history/edited-entry-history';
 
 /**
  * Diaper: every child side by side, one shared time that each child follows unless theirs is
@@ -51,7 +52,8 @@ import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details
 @Component({
   selector: 'app-diaper-form',
   imports: [
-    EditedEntryDetails,
+    DeleteEntryButton,
+    EditedEntryHistory,
     ChildCardGrid,
     DateTimePicker,
     DiaperChildCard,

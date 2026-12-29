@@ -47,7 +47,8 @@ import {
   PastSleepEntryModel,
   PastSleepFormModel,
 } from './past-sleep-form.model';
-import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details';
+import { DeleteEntryButton } from '../delete-entry-button/delete-entry-button';
+import { EditedEntryHistory } from '../edited-entry-history/edited-entry-history';
 
 /**
  * Past sleep: a sleep that already happened, for every baby side by side, with shared Fell asleep
@@ -57,7 +58,8 @@ import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details
 @Component({
   selector: 'app-past-sleep-form',
   imports: [
-    EditedEntryDetails,
+    DeleteEntryButton,
+    EditedEntryHistory,
     ChildCardGrid,
     DateTimePicker,
     FormField,

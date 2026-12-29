@@ -39,7 +39,8 @@ import { BottleEntryModel, BottleFormModel } from './bottle-form.model';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
-import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details';
+import { DeleteEntryButton } from '../delete-entry-button/delete-entry-button';
+import { EditedEntryHistory } from '../edited-entry-history/edited-entry-history';
 
 /** The most a single bottle can be, in ounces (the amount list goes up to this, in half ounces). */
 const MAX_BOTTLE_OZ: number = 10;
@@ -53,7 +54,8 @@ const MAX_BOTTLE_OZ: number = 10;
 @Component({
   selector: 'app-bottle-form',
   imports: [
-    EditedEntryDetails,
+    DeleteEntryButton,
+    EditedEntryHistory,
     BottleChildCard,
     ChildCardGrid,
     DateTimePicker,

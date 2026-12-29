@@ -51,7 +51,8 @@ import {
   PastFeedEntryModel,
   PastFeedFormModel,
 } from './past-feed-form.model';
-import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details';
+import { DeleteEntryButton } from '../delete-entry-button/delete-entry-button';
+import { EditedEntryHistory } from '../edited-entry-history/edited-entry-history';
 
 /**
  * Past feed: a breastfeed that already happened, for every baby side by side, with one shared
@@ -61,7 +62,8 @@ import { EditedEntryDetails } from '../edited-entry-details/edited-entry-details
 @Component({
   selector: 'app-past-feed-form',
   imports: [
-    EditedEntryDetails,
+    DeleteEntryButton,
+    EditedEntryHistory,
     AmountPicker,
     ChildCardGrid,
     DateTimePicker,

@@ -497,9 +497,9 @@ outside. It stays open when a save fails (the error shows in the toast).
   `setDiaperChanges`, `setNotes`, `setSleeps`, `setFinishedBreastfeeds`): plain updates, which
   the household rules allow. A note whose babies change is saved again for them, and the old
   entries are deleted.
-- Under the form, `EditedEntryDetails` (`add-sheet/edited-entry-details/`) shows "Added by" and,
-  once edited, "Last edited by", each with its time, and a red Delete Entry that asks first and
-  deletes every entry on the line. Each edit sets `edited_at` and `edited_by` on its entries
+- Above the form, muted at the top right, `EditedEntryHistory` shows "Added by" and, once edited,
+  "Last edited by", each with its time. Under it, `DeleteEntryButton` is a red Delete Entry that
+  asks first and deletes every entry on the line. Each edit sets `edited_at` and `edited_by` on its entries
   (`TimelineService.setEditedEntryTime`, and `setNotes`); running timers and finishing a feed or
   sleep aren't edits. A note whose babies change is saved again, so it reads as added by whoever
   changed them.
