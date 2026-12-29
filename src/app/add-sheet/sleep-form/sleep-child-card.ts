@@ -23,7 +23,6 @@ import { formatTimeSince, toDateTimeValue } from '../../core/time';
 import { ChildRow, SleepEntryRow } from '../../database/database-rows';
 import { ChildDateTimePicker, getChildTime } from '../../shared/controls/child-date-time-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
-import { StopwatchOrb } from '../breast-timer-form/stopwatch-orb';
 import { SleepEntryModel } from './sleep-form.model';
 
 /**
@@ -58,7 +57,6 @@ export function getWokeUpTime(
     IonIcon,
     IonItem,
     IonLabel,
-    StopwatchOrb,
   ],
   templateUrl: './sleep-child-card.html',
   host: { class: 'contents' },
@@ -74,7 +72,6 @@ export class SleepChildCard {
     input.required<FieldTree<SleepEntryModel>>();
   readonly sharedFellAsleepAt: InputSignal<string> = input.required<string>();
   readonly sharedWokeUpAt: InputSignal<string> = input.required<string>();
-  readonly hasSleepCircle: InputSignal<boolean> = input(true);
   readonly savePressed: OutputEmitterRef<void> = output<void>();
   readonly removed: OutputEmitterRef<void> = output<void>();
 

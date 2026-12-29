@@ -76,7 +76,6 @@ export class SleepForm {
   // Taken once when the sheet opens (Add is disabled until the household has loaded).
   protected readonly children: ChildRow[] = this.householdService.children();
   protected readonly hasSeveralBabies: boolean = this.children.length > 1;
-  protected readonly hasSleepCircles: boolean = this.children.length < 4;
 
   protected readonly awakeChildren: Signal<ChildRow[]> = computed(() =>
     this.children.filter((child: ChildRow) => !this.isAsleep(child.id)),
