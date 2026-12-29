@@ -31,7 +31,7 @@ import {
 
 /**
  * One timeline entry, as an Ionic list item. The entry is the frame every kind shares: its time,
- * a dot on the timeline's rail, the gap above it (an hour or more) and swipe-to-Delete. The text
+ * a dot on the timeline's rail, the gap above it (an hour or more), tap to edit and swipe-to-Delete. The text
  * is a row per baby (BabyLines), or for a note, NoteEntryBody. With sleep lanes on, each baby's
  * lane sits between the time and the rail.
  */
@@ -59,6 +59,8 @@ export class TimelineEntry {
   /** Draws each baby's sleep lane beside the rail (any loaded entry is a sleep). */
   readonly hasSleepLanes: InputSignal<boolean> = input(false);
 
+  /** The entry was tapped, to edit it. */
+  readonly editRequested: OutputEmitterRef<void> = output<void>();
   /** Delete was tapped (after swiping the entry left). The timeline asks "Are you sure?". */
   readonly deleteRequested: OutputEmitterRef<void> = output<void>();
 

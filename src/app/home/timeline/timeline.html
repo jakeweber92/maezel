@@ -33,6 +33,8 @@
               [row]="row"
               [isBusy]="timelineService.isSaving()"
               [hasSleepLanes]="hasSleepLanes()"
+              (editRequested)="editEntry(row)"
+              (editRequested)="editEntry(row)"
               (deleteRequested)="deleteEntry(row)"
             />
           }
@@ -67,6 +69,7 @@
             [row]="row"
             [isBusy]="timelineService.isSaving()"
             [hasSleepLanes]="hasSleepLanes()"
+            (editRequested)="editEntry(row)"
             (deleteRequested)="deleteEntry(row)"
           />
         }

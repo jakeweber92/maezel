@@ -9,7 +9,11 @@
   <ng-template>
     <ion-header #sheetHeader>
       <ion-toolbar>
-        <app-tab-switcher [(selected)]="mode" [tabs]="modeTabs" />
+        @if (content().view === 'add') {
+          <app-tab-switcher [(selected)]="mode" [tabs]="modeTabs" />
+        } @else {
+          <ion-title>{{ title() }}</ion-title>
+        }
         <ion-buttons slot="end">
           <ion-button aria-label="Close" (click)="closed.emit()">
             <ion-icon slot="icon-only" [icon]="closeIcon" />
@@ -19,49 +23,92 @@
     </ion-header>
 
     <ion-content>
+      <!-- A local, so checking content.view narrows it to that view's kinds. -->
+      @let shownContent = content();
       <!-- Every tab is drawn in the same grid cell and only the selected one shows, so the
            sheet is as tall as the tallest tab and doesn't change height when switching. Each
            tab stretches to that height as a column, so its note and Save sit at the bottom, in
            the same spot. A tab that isn't selected still takes up its space, but isn't seen,
            read out or tappable (invisible, inert). Once the sheet is full height, the tabs that
            aren't selected stop taking up space (hidden), so the selected one scrolls only as far
-           as its own content. -->
+           as its own content. Editing, there's one form. -->
       <div #sheetBody class="mx-auto grid max-w-xl" [class.min-h-full]="isSheetFull()">
-        <app-bottle-form
-          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
-          [class.invisible]="mode() !== 'bottle'"
-          [class.hidden!]="isSheetFull() && mode() !== 'bottle'"
-          [inert]="mode() !== 'bottle'"
-          (saved)="closed.emit()"
-        />
-        <app-breast-timer-form
-          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
-          [class.invisible]="mode() !== 'breast'"
-          [class.hidden!]="isSheetFull() && mode() !== 'breast'"
-          [inert]="mode() !== 'breast'"
-          (saved)="closed.emit()"
-          (breastfeedDiscarded)="closed.emit()"
-        />
-        <app-diaper-form
-          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
-          [class.invisible]="mode() !== 'diaper'"
-          [class.hidden!]="isSheetFull() && mode() !== 'diaper'"
-          [inert]="mode() !== 'diaper'"
-          (saved)="closed.emit()"
-        />
-        <app-sleep-form
-          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
-          [class.invisible]="mode() !== 'sleep'"
-          [class.hidden!]="isSheetFull() && mode() !== 'sleep'"
-          [inert]="mode() !== 'sleep'"
-        />
-        <app-note-form
-          class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
-          [class.invisible]="mode() !== 'note'"
-          [class.hidden!]="isSheetFull() && mode() !== 'note'"
-          [inert]="mode() !== 'note'"
-          (saved)="closed.emit()"
-        />
+        @if (shownContent.view === 'add') {
+          <app-bottle-form
+            class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            [class.invisible]="mode() !== 'bottle'"
+            [class.hidden!]="isSheetFull() && mode() !== 'bottle'"
+            [inert]="mode() !== 'bottle'"
+            (saved)="closed.emit()"
+          />
+          <app-breast-timer-form
+            class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            [class.invisible]="mode() !== 'breast'"
+            [class.hidden!]="isSheetFull() && mode() !== 'breast'"
+            [inert]="mode() !== 'breast'"
+            (saved)="closed.emit()"
+            (stopwatchStarted)="editRunningBreastfeeds()"
+          />
+          <app-diaper-form
+            class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            [class.invisible]="mode() !== 'diaper'"
+            [class.hidden!]="isSheetFull() && mode() !== 'diaper'"
+            [inert]="mode() !== 'diaper'"
+            (saved)="closed.emit()"
+          />
+          <app-sleep-form
+            class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            [class.invisible]="mode() !== 'sleep'"
+            [class.hidden!]="isSheetFull() && mode() !== 'sleep'"
+            [inert]="mode() !== 'sleep'"
+          />
+          <app-note-form
+            class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+            [class.invisible]="mode() !== 'note'"
+            [class.hidden!]="isSheetFull() && mode() !== 'note'"
+            [inert]="mode() !== 'note'"
+            (saved)="closed.emit()"
+          />
+        } @else {
+          @switch (shownContent.kind) {
+            @case ('bottle') {
+              <app-bottle-form
+                class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+                [content]="shownContent"
+                (saved)="closed.emit()"
+              />
+            }
+            @case ('breast') {
+              <app-breast-timer-form
+                class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+                [content]="shownContent"
+                (saved)="closed.emit()"
+                (breastfeedDiscarded)="closed.emit()"
+              />
+            }
+            @case ('diaper') {
+              <app-diaper-form
+                class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+                [content]="shownContent"
+                (saved)="closed.emit()"
+              />
+            }
+            @case ('sleep') {
+              <app-sleep-form
+                class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+                [content]="shownContent"
+                (saved)="closed.emit()"
+              />
+            }
+            @case ('note') {
+              <app-note-form
+                class="col-start-1 row-start-1 flex shrink-0 grow flex-col"
+                [content]="shownContent"
+                (saved)="closed.emit()"
+              />
+            }
+          }
+        }
       </div>
     </ion-content>
   </ng-template>

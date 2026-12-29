@@ -8,6 +8,8 @@ import {
   BottleToSave,
   DiaperChangeToSave,
   DiaperContents,
+  EditedBottle,
+  EditedDiaperChange,
   PEE_CONTENTS,
   POOP_CONTENTS,
 } from './models';
@@ -20,7 +22,7 @@ const PAGE_SIZE: number = 30;
 
 /**
  * The finished timeline entries (bottles, breastfeeds, diaper changes, sleeps and notes), newest
- * first, a page at a time; saves bottles, diaper changes and notes, and deletes entries.
+ * first, a page at a time; saves and edits bottles, diaper changes and notes, and deletes entries.
  */
 // TODO(offline): writes go straight to Supabase and fail without signal.
 @Injectable({ providedIn: 'root' })
@@ -157,6 +159,13 @@ export class TimelineService implements SaveState, HouseholdFeature {
     this.error.set(null);
   }
 
+  /** The loaded finished entries with these ids, newest first. */
+  getFinishedEntries(timelineEntryIds: string[]): TimelineEntryRow[] {
+    return this.finishedEntries().filter((entry: TimelineEntryRow) =>
+      timelineEntryIds.includes(entry.id),
+    );
+  }
+
   getLastFeedForChild(childId: string): TimelineEntryRow | null {
     for (const row of this.latestEntries()) {
       if (row.child_id === childId && (row.bottle_feeds || row.breastfeeds)) return row;
@@ -209,6 +218,63 @@ export class TimelineService implements SaveState, HouseholdFeature {
     });
   }
 
+  setBottles(bottles: EditedBottle[]): Promise<boolean> {
+    return this.runSave(async () => {
+      await Promise.all(bottles.map((bottle: EditedBottle) => this.setBottle(bottle)));
+    });
+  }
+
+  setDiaperChanges(diaperChanges: EditedDiaperChange[]): Promise<boolean> {
+    return this.runSave(async () => {
+      await Promise.all(
+        diaperChanges.map((diaperChange: EditedDiaperChange) => this.setDiaperChange(diaperChange)),
+      );
+    });
+  }
+
+  /**
+   * A note's new time and text. When the babies it's for changed, it's saved again for the new
+   * babies and the old entries are deleted.
+   */
+  setNotes(
+    notes: TimelineEntryRow[],
+    happenedAt: Date,
+    text: string,
+    childIds: string[],
+  ): Promise<boolean> {
+    return this.runSave(async () => {
+      const householdId: string | null = this.householdService.householdId();
+      if (!householdId) throw new Error('Not loaded yet');
+      const timelineEntryIds: string[] = notes.map((note: TimelineEntryRow) => note.id);
+      const oldChildIds: string[] = notes
+        .map((note: TimelineEntryRow) => note.child_id)
+        .filter((childId: string | null): childId is string => childId !== null);
+      const hasSameBabies: boolean =
+        oldChildIds.length === childIds.length &&
+        childIds.every((childId: string) => oldChildIds.includes(childId));
+      if (hasSameBabies) {
+        getDataOrThrow(
+          await this.supabase
+            .from('timeline_entries')
+            .update({ happened_at: happenedAt.toISOString(), note: text })
+            .in('id', timelineEntryIds),
+        );
+        return;
+      }
+      getDataOrThrow(
+        await this.supabase.rpc('save_notes', {
+          household_id: householdId,
+          happened_at: happenedAt.toISOString(),
+          text,
+          child_ids: childIds,
+        }),
+      );
+      getDataOrThrow(
+        await this.supabase.from('timeline_entries').delete().in('id', timelineEntryIds),
+      );
+    });
+  }
+
   /** Deletes these entries (every baby's entry on one timeline line). */
   deleteTimelineEntries(timelineEntryIds: string[]): Promise<boolean> {
     return this.runSave(async () => {
@@ -216,6 +282,37 @@ export class TimelineService implements SaveState, HouseholdFeature {
         await this.supabase.from('timeline_entries').delete().in('id', timelineEntryIds),
       );
     });
+  }
+
+  private async setBottle(bottle: EditedBottle): Promise<void> {
+    await Promise.all([
+      this.setEntryTime(bottle.timelineEntryId, bottle.happenedAt),
+      this.supabase
+        .from('bottle_feeds')
+        .update({ milk: bottle.milk, oz: bottle.oz })
+        .eq('timeline_entry_id', bottle.timelineEntryId)
+        .then(getDataOrThrow),
+    ]);
+  }
+
+  private async setDiaperChange(diaperChange: EditedDiaperChange): Promise<void> {
+    await Promise.all([
+      this.setEntryTime(diaperChange.timelineEntryId, diaperChange.happenedAt),
+      this.supabase
+        .from('diaper_changes')
+        .update({ contents: diaperChange.contents })
+        .eq('timeline_entry_id', diaperChange.timelineEntryId)
+        .then(getDataOrThrow),
+    ]);
+  }
+
+  private async setEntryTime(timelineEntryId: string, happenedAt: string): Promise<void> {
+    getDataOrThrow(
+      await this.supabase
+        .from('timeline_entries')
+        .update({ happened_at: new Date(happenedAt).toISOString() })
+        .eq('id', timelineEntryId),
+    );
   }
 
   private getLastDiaperChangeForChild(

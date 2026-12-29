@@ -1,4 +1,14 @@
-import { Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  output,
+  OutputEmitterRef,
+  Signal,
+  signal,
+  WritableSignal,
+} from '@angular/core';
+import { SheetContent } from '../../add-sheet/add-sheet.model';
 import { ClockService } from '../../core/clock.service';
 import { TimelineService } from '../../core/timeline.service';
 import { HouseholdService } from '../../core/household.service';
@@ -44,7 +54,8 @@ import { Tab, TabSwitcher } from '../../shared/controls/tab-switcher';
 
 /**
  * The handoff timeline: "Since you last checked" (the new entries), then "Earlier".
- * Swiping an entry left shows its Delete. Scrolling near the bottom loads older entries.
+ * Tapping an entry opens it to edit; swiping it left shows its Delete. Scrolling near the bottom
+ * loads older entries.
  */
 @Component({
   selector: 'app-timeline',
@@ -70,6 +81,9 @@ export class Timeline {
   private readonly clock: ClockService = inject(ClockService);
   private readonly lastSeen: LastSeenService = inject(LastSeenService);
   private readonly confirmDialog: ConfirmDialog = inject(ConfirmDialog);
+
+  /** An entry was tapped: the sheet opens on every entry on its line. */
+  readonly editRequested: OutputEmitterRef<SheetContent> = output<SheetContent>();
 
   /** Which baby's entries show: a child's id, or allBabiesTabId for everyone's. Not saved. */
   protected readonly shownBabyTabId: WritableSignal<string> = signal<string>(allBabiesTabId);
@@ -140,6 +154,10 @@ export class Timeline {
   protected async loadMoreEntries(event: InfiniteScrollCustomEvent): Promise<void> {
     await this.timelineService.loadMoreEntries();
     await event.target.complete();
+  }
+
+  protected editEntry(row: TimelineRow): void {
+    this.editRequested.emit({ view: 'edit', kind: row.kind, entryIds: getEntryIds(row) });
   }
 
   /**

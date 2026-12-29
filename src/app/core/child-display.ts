@@ -114,6 +114,17 @@ export function getChildColorName(child: ChildRow, index: number): ChildColorNam
   return OLD_CHILD_COLOR_NAMES[color] ?? CHILD_COLOR_NAMES[index % CHILD_COLOR_NAMES.length];
 }
 
+/** getChildColors, for a baby shown apart from the others (e.g. only Baby B, editing their entry). */
+export function getChildColorsInHousehold(
+  child: ChildRow,
+  householdChildren: ChildRow[],
+): ChildColors {
+  const index: number = householdChildren.findIndex(
+    (householdChild: ChildRow) => householdChild.id === child.id,
+  );
+  return getChildColors(child, index);
+}
+
 /**
  * A child's color as values for the CSS custom properties --c / --c-soft. `children.color` is a
  * color name (see `getChildColorName`) or a hex color.

@@ -18,6 +18,35 @@ export const POOP_CONTENTS: DiaperContents[] = ['poop', 'both'];
 
 export type DiaperChangeToSave = CompositeTypes<'diaper_change_to_save'>;
 
+/** A saved bottle's values after an edit. */
+export interface EditedBottle {
+  timelineEntryId: string;
+  happenedAt: string;
+  milk: Milk;
+  oz: number;
+}
+
+/** A saved diaper change's values after an edit. */
+export interface EditedDiaperChange {
+  timelineEntryId: string;
+  happenedAt: string;
+  contents: DiaperContents;
+}
+
+/** A saved sleep's times after an edit: woke up null while it's still going. */
+export interface EditedSleep {
+  timelineEntryId: string;
+  fellAsleepAt: string;
+  wokeUpAt: string | null;
+}
+
+/** A finished breastfeed's start and length after an edit. */
+export interface EditedBreastfeed {
+  timelineEntryId: string;
+  startedAt: string;
+  minutes: number;
+}
+
 export interface UnsavedBreastfeed {
   childId: string;
   unsavedStartedAt: string | null;

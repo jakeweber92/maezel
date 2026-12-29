@@ -4,6 +4,7 @@ import { ChildRow, SleepEntryRow } from '../database/database-rows';
 import { Database } from '../database/database.types';
 import { HouseholdFeature } from './household-data.service';
 import { HouseholdService } from './household.service';
+import { EditedSleep } from './models';
 import { getErrorMessage, runSave, SaveState } from './run-save';
 import { getDataOrThrow, isSameData } from '../database/supabase-result';
 import { SupabaseService } from '../database/supabase.service';
@@ -124,6 +125,13 @@ export class SleepService implements SaveState, HouseholdFeature {
     });
   }
 
+  /** An edit: each sleep's new Fell asleep and Woke up times (a Woke up ends a running sleep). */
+  setSleeps(sleeps: EditedSleep[]): Promise<boolean> {
+    return this.runSave(async () => {
+      await Promise.all(sleeps.map((sleep: EditedSleep) => this.setSleep(sleep)));
+    });
+  }
+
   setSleepStartTime(childId: string, fellAsleepAt: string): Promise<boolean> {
     const runningSleep: SleepEntryRow | null = this.getRunningSleepForChild(childId);
     if (!runningSleep) return Promise.resolve(true);
@@ -145,6 +153,23 @@ export class SleepService implements SaveState, HouseholdFeature {
         await this.supabase.from('timeline_entries').delete().eq('id', runningSleep.id),
       );
     });
+  }
+
+  private async setSleep(sleep: EditedSleep): Promise<void> {
+    const wokeUpAt: string | null =
+      sleep.wokeUpAt === null ? null : new Date(sleep.wokeUpAt).toISOString();
+    await Promise.all([
+      this.supabase
+        .from('timeline_entries')
+        .update({ happened_at: new Date(sleep.fellAsleepAt).toISOString() })
+        .eq('id', sleep.timelineEntryId)
+        .then(getDataOrThrow),
+      this.supabase
+        .from('sleeps')
+        .update({ ended_at: wokeUpAt })
+        .eq('timeline_entry_id', sleep.timelineEntryId)
+        .then(getDataOrThrow),
+    ]);
   }
 
   /** Every running sleep of these babies (one per baby at most). */

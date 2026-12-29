@@ -13,7 +13,7 @@
   >
     <ion-item lines="none">
       <ion-label>{{ child().name }}</ion-label>
-      @if (isStarted() || hasPicks()) {
+      @if (hasRemoveButton() && (isStarted() || hasPicks())) {
         <ion-button
           slot="end"
           fill="clear"

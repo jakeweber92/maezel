@@ -61,19 +61,23 @@ export class BreastTimerChildCard {
   readonly colors: InputSignal<ChildColors> = input.required<ChildColors>();
   readonly entry: InputSignal<FieldTree<UnsavedBreastfeed>> =
     input.required<FieldTree<UnsavedBreastfeed>>();
+  /** The feed going on this card: none when adding a new one or editing a finished one. */
+  readonly runningBreastfeed: InputSignal<RunningBreastfeedRow | null> =
+    input.required<RunningBreastfeedRow | null>();
   /** The start this baby follows until theirs is picked, or null. */
   readonly sharedStartedAt: InputSignal<string | null> = input<string | null>(null);
   readonly isBusy: InputSignal<boolean> = input(false);
   /** Whether the time sits in a circle (StopwatchOrb); off for two rows of cards, to save room. */
   readonly hasStopwatchCircle: InputSignal<boolean> = input(true);
+  /** Off when editing a finished feed. */
+  readonly hasRemoveButton: InputSignal<boolean> = input(true);
+  /** "Start", or "Resume" on a finished feed. */
+  readonly startLabel: InputSignal<string> = input('Start');
   readonly removed: OutputEmitterRef<void> = output<void>();
   readonly stopwatchToggled: OutputEmitterRef<void> = output<void>();
 
   protected readonly removeIcon: string = closeOutline;
 
-  private readonly runningBreastfeed: Signal<RunningBreastfeedRow | null> = computed(() =>
-    this.breastfeedService.getRunningBreastfeedForChild(this.child().id),
-  );
   protected readonly isStarted: Signal<boolean> = computed(() => this.runningBreastfeed() !== null);
   /** Started, or picked for this baby. */
   private readonly ownStartedAt: Signal<string | null> = computed(
@@ -87,8 +91,8 @@ export class BreastTimerChildCard {
       !this.isStarted() &&
       (this.ownStartedAt() !== null || this.entry().unsavedMinutes().value() > 0),
   );
-  protected readonly isCounting: Signal<boolean> = computed(() =>
-    this.breastfeedService.isStopwatchCountingForChild(this.child().id),
+  protected readonly isCounting: Signal<boolean> = computed(
+    () => this.isStarted() && this.breastfeedService.isStopwatchCountingForChild(this.child().id),
   );
   private readonly stopwatchMs: Signal<number> = computed(() => {
     if (!this.isStarted()) {
@@ -102,7 +106,7 @@ export class BreastTimerChildCard {
   protected readonly buttonLabel: Signal<string> = computed(() => {
     if (this.isCounting()) return 'Pause';
     if (this.isStarted()) return 'Resume';
-    return 'Start';
+    return this.startLabel();
   });
 
   protected readonly tooLongMessage: Signal<string | null> = computed(

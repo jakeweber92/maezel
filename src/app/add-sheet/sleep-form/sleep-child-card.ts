@@ -41,9 +41,10 @@ export function getWokeUpTime(
 }
 
 /**
- * A time left empty shows as Now. Awake: Woke up shows once Fell asleep is picked, and empty
- * leaves the sleep running. Save starts a sleep at Fell asleep, or saves a finished one with both
- * times. Asleep: a new Fell asleep time is saved right away; Save ends the sleep at Woke up.
+ * A time left empty shows as Now. Without a running sleep: Woke up shows once Fell asleep is
+ * picked, and empty leaves the sleep running. Save starts a sleep at Fell asleep, or saves a
+ * finished one with both times. With one: a new Fell asleep time is saved right away; Save ends
+ * the sleep at Woke up.
  */
 @Component({
   selector: 'app-sleep-child-card',
@@ -70,6 +71,8 @@ export class SleepChildCard {
   /** This child's fields in the parent's Signal Form. */
   readonly entry: InputSignal<FieldTree<SleepEntryModel>> =
     input.required<FieldTree<SleepEntryModel>>();
+  /** The sleep going on this card: none when adding a new one. */
+  readonly runningSleep: InputSignal<SleepEntryRow | null> = input.required<SleepEntryRow | null>();
   readonly sharedFellAsleepAt: InputSignal<string> = input.required<string>();
   readonly sharedWokeUpAt: InputSignal<string> = input.required<string>();
   readonly savePressed: OutputEmitterRef<void> = output<void>();
@@ -77,9 +80,6 @@ export class SleepChildCard {
 
   protected readonly removeIcon: string = closeOutline;
 
-  protected readonly runningSleep: Signal<SleepEntryRow | null> = computed(() =>
-    this.sleepService.getRunningSleepForChild(this.child().id),
-  );
   protected readonly fellAsleepValue: Signal<string> = computed(() => {
     const runningSleep: SleepEntryRow | null = this.runningSleep();
     return runningSleep ? toDateTimeValue(new Date(runningSleep.happened_at)) : '';
