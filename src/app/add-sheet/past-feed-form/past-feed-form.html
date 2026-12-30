@@ -49,7 +49,7 @@
   <div class="grow"></div>
   <app-save-bar
     [label]="saveLabel()"
-    [disabled]="pastFeedForm().invalid() || pastFeedForm().submitting()"
+    [disabled]="pastFeedForm().invalid() || pastFeedForm().pending() || pastFeedForm().submitting()"
     [message]="saveBlockedMessage()"
   />
 </form>

@@ -200,8 +200,13 @@ test('Past feed adds a feed while one is going, once its times are clear of it',
   await pickAmount(babyA, 20, 'min');
   await expect(babyA.getByText('Pick when it started')).toBeVisible();
 
-  // 15 minutes ago, for 20 minutes, runs into the feed going (started 10 minutes ago).
+  // 15 minutes ago, for 20 minutes, would end in the future.
   await pickDateTime(timeButton(babyA, 'Started'), new Date(Date.now() - 15 * 60_000));
+  await expect(babyA.getByText("Can't save a time that ends in the future")).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
+
+  // 15 minutes ago, for 8 minutes, runs into the feed going (started 10 minutes ago).
+  await pickAmount(babyA, 8, 'min');
   await expect(babyA.getByText('Overlaps an existing feed')).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
 
@@ -209,7 +214,7 @@ test('Past feed adds a feed while one is going, once its times are clear of it',
   await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
-  await expect(page.getByText('Baby A: Breastfed 20 min', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby A: Breastfed 8 min', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Breastfeeding/ })).toBeVisible();
 });
 
@@ -289,4 +294,65 @@ test('Delete Entry deletes every baby on the line once confirmed', async ({ page
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Baby A: 3 oz formula')).toHaveCount(0);
   await expect(page.getByText('Baby B: 3 oz formula')).toHaveCount(0);
+});
+
+test('Past sleep catches an overlap with an older sleep, not just the newest', async ({ page }) => {
+  // The older sleep is 6 to 4 hours ago; the newest is 2 to 1 hours ago.
+  await saveSleeps([1], 6, 4);
+  await saveSleeps([1], 2, 1);
+  await signIn(page, PARENT_A);
+
+  const sheet: Locator = await openAddSheet(page, 'Sleep');
+  await selectTab(sheet, 'Past sleep');
+  const babyA: Locator = childCard(sheet, 'Baby A');
+  await includeBaby(babyA, 'Include in this sleep');
+  await pickDateTime(babyA.getByRole('button', { name: 'Fell asleep at' }), getHoursAgo(5));
+  await pickDateTime(babyA.getByRole('button', { name: 'Woke up at' }), getHoursAgo(3));
+  await expect(babyA.getByText('Overlaps an existing sleep')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
+
+  // Between the two sleeps, clear of both.
+  await pickDateTime(babyA.getByRole('button', { name: 'Fell asleep at' }), getHoursAgo(3.5));
+  await expect(babyA.getByText('Overlaps an existing sleep')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
+  await expect(sheet).toBeHidden();
+});
+
+test('editing a sleep onto an older sleep is caught, but its own times are not an overlap', async ({
+  page,
+}) => {
+  await saveSleeps([1], 6, 4);
+  await saveSleeps([1], 2, 1);
+  await signIn(page, PARENT_A);
+
+  const sheet: Locator = await openEditSheet(page, wokeUpLine(page, 'Baby A').first());
+  const babyA: Locator = childCard(sheet, 'Baby A');
+  // Opened as saved, it doesn't overlap itself.
+  await expect(babyA.getByText('Overlaps an existing sleep')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+
+  await pickDateTime(babyA.getByRole('button', { name: 'Fell asleep at' }), getHoursAgo(5));
+  await expect(babyA.getByText('Overlaps an existing sleep')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+});
+
+test('Past feed catches an overlap with an older feed, not just the newest', async ({ page }) => {
+  // The older feed is 5 hours ago for 30 minutes; the newest is an hour ago.
+  await saveFinishedBreastfeed(1, 5, 30);
+  await saveFinishedBreastfeed(1, 1, 10);
+  await signIn(page, PARENT_A);
+
+  const sheet: Locator = await openAddSheet(page, 'Breast');
+  await selectTab(sheet, 'Past feed');
+  const babyA: Locator = childCard(sheet, 'Baby A');
+  await includeBaby(babyA, 'Include in this feed');
+  await pickAmount(babyA, 20, 'min');
+  await pickDateTime(timeButton(babyA, 'Started'), getHoursAgo(4.75));
+  await expect(babyA.getByText('Overlaps an existing feed')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
+
+  await pickDateTime(timeButton(babyA, 'Started'), getHoursAgo(3));
+  await expect(babyA.getByText('Overlaps an existing feed')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Save Selected' }).click();
+  await expect(sheet).toBeHidden();
 });

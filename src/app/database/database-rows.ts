@@ -17,6 +17,16 @@ export type TimelineEntryRow = Tables<'timeline_entries'> & {
   sleeps: SleepRow | null;
 };
 
+/** select('id, sleeps!inner(ended_at)') */
+export type SleepSpanRow = Pick<Tables<'timeline_entries'>, 'id'> & {
+  sleeps: Pick<SleepRow, 'ended_at'>;
+};
+
+/** select('id, breastfeeds!inner(ended_at)') */
+export type BreastfeedSpanRow = Pick<Tables<'timeline_entries'>, 'id'> & {
+  breastfeeds: Pick<BreastfeedRow, 'ended_at'>;
+};
+
 /** An edit's mark on its entry: when, and by whom. */
 export type TimelineEntryEditRow = Pick<Tables<'timeline_entries'>, 'edited_at' | 'edited_by'>;
 

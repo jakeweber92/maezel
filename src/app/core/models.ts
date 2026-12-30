@@ -24,6 +24,16 @@ export interface TimeSpan {
   endMs: number;
 }
 
+/**
+ * A baby's span of time to check against their other entries in the database, leaving out the
+ * entries being edited.
+ */
+export interface OverlapCheck {
+  childId: string;
+  span: TimeSpan;
+  excludedTimelineEntryIds: string[];
+}
+
 /** A saved bottle's values after an edit. */
 export interface EditedBottle {
   timelineEntryId: string;

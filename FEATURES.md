@@ -64,7 +64,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | After a pause and resume, Started still shows when the feed first started | `e2e/breastfeed-timer.spec.ts`: after a pause and resume, Started still shows when the feed first started |
 | A paused and resumed breastfeed is saved at its first start time | `e2e/breastfeed-timer.spec.ts`: a paused and resumed breastfeed is saved at the time it first started |
 | Past feed (the Breast tab's second tab): a feed that already happened, with Started and How long both required, shared rows for several babies, and Save Selected | `e2e/edit-entries.spec.ts`: Past feed: the shared Started and How long go for every baby switched on |
-| A past feed can't overlap the baby's feed going or their last one, so one can be added while a feed is going once its times are clear of it | `e2e/edit-entries.spec.ts`: Past feed adds a feed while one is going, once its times are clear of it |
+| A past feed can't end in the future or overlap any of the baby's feeds, going or finished, so one can be added while a feed is going once its times are clear of it | `e2e/edit-entries.spec.ts`: Past feed adds a feed while one is going, once its times are clear of it; Past feed catches an overlap with an older feed, not just the newest |
 
 ## Notes
 
@@ -96,7 +96,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | With one baby asleep and one awake, each card does its own baby | `e2e/sleep.spec.ts`: with one baby asleep and one awake, each card does its own baby |
 | A sleep started by mistake is removed with its × | `e2e/sleep.spec.ts`: a sleep started by mistake is removed with its ×, after a confirm |
 | Past sleep (the Sleep tab's second tab): a sleep that already happened, with both times required, shared rows for several babies, and Save Selected | `e2e/sleep.spec.ts`: Past sleep saves a sleep that already happened, with both times; a past sleep that wakes up before it fell asleep is not saved; the shared Fell asleep and Woke up times on Past sleep log a past sleep for both |
-| A past sleep can't overlap the baby's sleep going or their last one, so one can be added while the baby is asleep once its times are clear of it | `e2e/edit-entries.spec.ts`: Past sleep adds a sleep while the baby is asleep, once its times are clear of it |
+| A past sleep can't overlap any of the baby's sleeps, going or finished, so one can be added while the baby is asleep once its times are clear of it; an edit doesn't overlap itself | `e2e/edit-entries.spec.ts`: Past sleep adds a sleep while the baby is asleep, once its times are clear of it; Past sleep catches an overlap with an older sleep, not just the newest; editing a sleep onto an older sleep is caught, but its own times are not an overlap |
 | At most one sleep going per baby, even with both phones tapping at once | No end-to-end test yet |
 | A sleep shows in the timeline as "Fell asleep" and "Woke up · slept 1h 40m" | `e2e/sleep.spec.ts`: Start Sleep with Fell asleep left at Now starts a sleep, and End Sleep ends it |
 | In the minute a baby wakes up, anything else logged shows above (after) the Woke up line; in the minute they fall asleep, below (before) the Fell asleep line | `e2e/sleep.spec.ts`: a bottle logged at the minute a baby woke up shows above their Woke up line |

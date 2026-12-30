@@ -1,11 +1,16 @@
 import { computed, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
 import { PostgrestSingleResponse, SupabaseClient } from '@supabase/supabase-js';
 import { ClockService } from './clock.service';
-import { BreastfeedRow, ChildRow, RunningBreastfeedRow } from '../database/database-rows';
+import {
+  BreastfeedRow,
+  BreastfeedSpanRow,
+  ChildRow,
+  RunningBreastfeedRow,
+} from '../database/database-rows';
 import { Database, TablesUpdate } from '../database/database.types';
 import { HouseholdFeature } from './household-data.service';
 import { HouseholdService } from './household.service';
-import { EditedBreastfeed, UnsavedBreastfeed } from './models';
+import { EditedBreastfeed, OverlapCheck, UnsavedBreastfeed } from './models';
 import { getErrorMessage, runSave, SaveState } from './run-save';
 import { getDataOrThrow, isSameData } from '../database/supabase-result';
 import { SupabaseService } from '../database/supabase.service';
@@ -89,6 +94,27 @@ export class BreastfeedService implements SaveState, HouseholdFeature {
           runningBreastfeed.breastfeeds.child_id === childId,
       ) ?? null
     );
+  }
+
+  /**
+   * The baby's feeds that share any time with this span (one still going counts), leaving out
+   * the ones being edited. Read straight from the database, so every saved feed counts.
+   */
+  async getOverlappingBreastfeedIds(overlapCheck: OverlapCheck): Promise<string[]> {
+    const { childId, span, excludedTimelineEntryIds }: OverlapCheck = overlapCheck;
+    const rows: BreastfeedSpanRow[] = getDataOrThrow(
+      await this.supabase
+        .from('timeline_entries')
+        .select('id, breastfeeds!inner(ended_at)')
+        .eq('child_id', childId)
+        .lt('happened_at', new Date(span.endMs).toISOString())
+        .or(`ended_at.is.null,ended_at.gt.${new Date(span.startMs).toISOString()}`, {
+          referencedTable: 'breastfeeds',
+        }),
+    );
+    return rows
+      .map((row: BreastfeedSpanRow) => row.id)
+      .filter((id: string) => !excludedTimelineEntryIds.includes(id));
   }
 
   isStopwatchCountingForChild(childId: string): boolean {

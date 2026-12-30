@@ -31,17 +31,16 @@ import { BreastfeedService, getMaxBreastfeedMinutes } from '../../core/breastfee
 import { ChildColors, getChildColorsInHousehold, getSaveLabel } from '../../core/child-display';
 import { ClockService } from '../../core/clock.service';
 import { HouseholdService } from '../../core/household.service';
-import { EditedBreastfeed, TimeSpan, UnsavedBreastfeed } from '../../core/models';
+import { EditedBreastfeed, OverlapCheck, UnsavedBreastfeed } from '../../core/models';
 import { TimelineService } from '../../core/timeline.service';
-import { ChildRow, RunningBreastfeedRow, TimelineEntryRow } from '../../database/database-rows';
+import { ChildRow, TimelineEntryRow } from '../../database/database-rows';
 import { ChildCardGrid } from '../../shared/child-card-grid/child-card-grid';
-import { isOverlapping } from '../../core/time';
 import { getChildAmount } from '../../shared/controls/child-amount-picker';
 import { getChildTime } from '../../shared/controls/child-date-time-picker';
 import { AmountPicker } from '../../shared/controls/amount-picker';
 import { DateTimePicker } from '../../shared/controls/date-time-picker';
 import { SaveBar } from '../../shared/save-bar/save-bar';
-import { applyIncludedBabyRules } from '../../core/form-rules';
+import { applyIncludedBabyRules, applyNoOverlapRule } from '../../core/form-rules';
 import { ADD_CONTENT, SheetContent } from '../add-sheet.model';
 import { getEditedChildren, getEntryForChild, getEditedEntryIds } from '../edited-entries';
 import { PastFeedChildCard } from './past-feed-child-card';
@@ -125,7 +124,8 @@ export class PastFeedForm {
           this.clock.nowMs(),
         ),
       );
-      // Each baby's feed: how long fits in the limit and ends by now, and getPastFeedError.
+      // Each baby's feed: how long fits in the limit and ends by now, getPastFeedError, then no
+      // overlap with another of theirs.
       applyEach(path.children, (entry: SchemaPathTree<PastFeedEntryModel, PathKind.Item>) => {
         max(entry.minutes, ({ valueOf }: FieldContext<number | null, PathKind.Child>) =>
           getMaxBreastfeedMinutes(
@@ -141,6 +141,18 @@ export class PastFeedForm {
             valueOf(path.sharedStartedAt),
             valueOf(path.sharedMinutes),
           ),
+        );
+        applyNoOverlapRule(
+          entry,
+          ({ value, valueOf }: FieldContext<PastFeedEntryModel, PathKind.Item>) =>
+            this.getFeedOverlapCheck(
+              value(),
+              valueOf(path.sharedStartedAt),
+              valueOf(path.sharedMinutes),
+            ),
+          (overlapCheck: OverlapCheck) =>
+            this.breastfeedService.getOverlappingBreastfeedIds(overlapCheck),
+          'Overlaps an existing feed',
         );
       });
       // The whole form.
@@ -179,10 +191,7 @@ export class PastFeedForm {
     return getEntryForChild(this.editedBreastfeeds(), childId);
   }
 
-  /**
-   * An included baby's feed has a start and how long, and can't overlap their feed going or their
-   * last finished one (unless it's the one being edited).
-   */
+  /** An included baby's feed has a start and how long, and ends by now. */
   private getPastFeedError(
     entry: PastFeedEntryModel,
     sharedStartedAt: string,
@@ -191,13 +200,8 @@ export class PastFeedForm {
     const startedAt: string = getChildTime(entry.startedAt, sharedStartedAt);
     const minutes: number = getChildAmount(entry.minutes, sharedMinutes);
     const hasStart: boolean = startedAt !== '';
-    const startMs: number = Date.parse(startedAt);
-    const feedSpan: TimeSpan = { startMs, endMs: startMs + minutes * 60000 };
-    const isOverlappingOtherFeed: boolean =
-      hasStart &&
-      this.getOtherFeedSpans(entry.childId).some((otherFeedSpan: TimeSpan) =>
-        isOverlapping(feedSpan, otherFeedSpan),
-      );
+    const isEndingInTheFuture: boolean =
+      hasStart && Date.parse(startedAt) + minutes * 60000 > this.clock.nowMs();
 
     if (entry.isIncluded && !hasStart) {
       return { kind: 'noStart', message: 'Pick when it started' };
@@ -205,31 +209,28 @@ export class PastFeedForm {
     if (entry.isIncluded && minutes === 0) {
       return { kind: 'noMinutes', message: 'Pick how long' };
     }
-    if (entry.isIncluded && isOverlappingOtherFeed) {
-      return { kind: 'overlapsFeed', message: 'Overlaps an existing feed' };
+    if (entry.isIncluded && isEndingInTheFuture) {
+      return { kind: 'endsInTheFuture', message: "Can't save a time that ends in the future" };
     }
     return null;
   }
 
-  /** The baby's feed going and their last finished feed, unless it's the one being edited. */
-  private getOtherFeedSpans(childId: string): TimeSpan[] {
-    const runningBreastfeed: RunningBreastfeedRow | null =
-      this.breastfeedService.getRunningBreastfeedForChild(childId);
-    const lastFeed: TimelineEntryRow | null = this.timelineService.getLastFeedForChild(childId);
-    const lastBreastfeedEndedAt: string | null = lastFeed?.breastfeeds?.ended_at ?? null;
-    const isLastFeedEdited: boolean =
-      lastFeed !== null && this.getEditedBreastfeed(childId)?.id === lastFeed.id;
-    const otherFeedSpans: TimeSpan[] = [];
-    if (runningBreastfeed) {
-      otherFeedSpans.push({ startMs: Date.parse(runningBreastfeed.happened_at), endMs: Infinity });
+  /** An included baby's feed, to check against their others; nothing to check otherwise. */
+  private getFeedOverlapCheck(
+    entry: PastFeedEntryModel,
+    sharedStartedAt: string,
+    sharedMinutes: number,
+  ): OverlapCheck | undefined {
+    const startMs: number = Date.parse(getChildTime(entry.startedAt, sharedStartedAt));
+    const minutes: number = getChildAmount(entry.minutes, sharedMinutes);
+    if (entry.isIncluded) {
+      return {
+        childId: entry.childId,
+        span: { startMs, endMs: startMs + minutes * 60000 },
+        excludedTimelineEntryIds: getEditedEntryIds(this.content()),
+      };
     }
-    if (lastFeed && lastBreastfeedEndedAt !== null && !isLastFeedEdited) {
-      otherFeedSpans.push({
-        startMs: Date.parse(lastFeed.happened_at),
-        endMs: Date.parse(lastBreastfeedEndedAt),
-      });
-    }
-    return otherFeedSpans;
+    return undefined;
   }
 
   private async save(): Promise<void> {

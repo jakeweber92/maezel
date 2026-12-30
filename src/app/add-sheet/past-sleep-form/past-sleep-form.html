@@ -49,7 +49,9 @@
   <div class="grow"></div>
   <app-save-bar
     [label]="saveLabel()"
-    [disabled]="pastSleepForm().invalid() || pastSleepForm().submitting()"
+    [disabled]="
+      pastSleepForm().invalid() || pastSleepForm().pending() || pastSleepForm().submitting()
+    "
     [message]="saveBlockedMessage()"
   />
 </form>
