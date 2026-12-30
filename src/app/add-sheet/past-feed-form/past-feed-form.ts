@@ -191,7 +191,7 @@ export class PastFeedForm {
     return getEntryForChild(this.editedBreastfeeds(), childId);
   }
 
-  /** An included baby's feed has a start and how long. */
+  /** An included baby's feed has a start and how long, and ends by now. */
   private getPastFeedError(
     entry: PastFeedEntryModel,
     sharedStartedAt: string,
@@ -200,12 +200,17 @@ export class PastFeedForm {
     const startedAt: string = getChildTime(entry.startedAt, sharedStartedAt);
     const minutes: number = getChildAmount(entry.minutes, sharedMinutes);
     const hasStart: boolean = startedAt !== '';
+    const isEndingInTheFuture: boolean =
+      hasStart && Date.parse(startedAt) + minutes * 60000 > this.clock.nowMs();
 
     if (entry.isIncluded && !hasStart) {
       return { kind: 'noStart', message: 'Pick when it started' };
     }
     if (entry.isIncluded && minutes === 0) {
       return { kind: 'noMinutes', message: 'Pick how long' };
+    }
+    if (entry.isIncluded && isEndingInTheFuture) {
+      return { kind: 'endsInTheFuture', message: "Can't save a time that ends in the future" };
     }
     return null;
   }

@@ -64,7 +64,7 @@ local Supabase stack that each run creates for itself, on an iPhone (WebKit) and
 | After a pause and resume, Started still shows when the feed first started | `e2e/breastfeed-timer.spec.ts`: after a pause and resume, Started still shows when the feed first started |
 | A paused and resumed breastfeed is saved at its first start time | `e2e/breastfeed-timer.spec.ts`: a paused and resumed breastfeed is saved at the time it first started |
 | Past feed (the Breast tab's second tab): a feed that already happened, with Started and How long both required, shared rows for several babies, and Save Selected | `e2e/edit-entries.spec.ts`: Past feed: the shared Started and How long go for every baby switched on |
-| A past feed can't overlap any of the baby's feeds, going or finished, so one can be added while a feed is going once its times are clear of it | `e2e/edit-entries.spec.ts`: Past feed adds a feed while one is going, once its times are clear of it; Past feed catches an overlap with an older feed, not just the newest |
+| A past feed can't end in the future or overlap any of the baby's feeds, going or finished, so one can be added while a feed is going once its times are clear of it | `e2e/edit-entries.spec.ts`: Past feed adds a feed while one is going, once its times are clear of it; Past feed catches an overlap with an older feed, not just the newest |
 
 ## Notes
 

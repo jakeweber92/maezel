@@ -200,8 +200,13 @@ test('Past feed adds a feed while one is going, once its times are clear of it',
   await pickAmount(babyA, 20, 'min');
   await expect(babyA.getByText('Pick when it started')).toBeVisible();
 
-  // 15 minutes ago, for 20 minutes, runs into the feed going (started 10 minutes ago).
+  // 15 minutes ago, for 20 minutes, would end in the future.
   await pickDateTime(timeButton(babyA, 'Started'), new Date(Date.now() - 15 * 60_000));
+  await expect(babyA.getByText("Can't save a time that ends in the future")).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
+
+  // 15 minutes ago, for 8 minutes, runs into the feed going (started 10 minutes ago).
+  await pickAmount(babyA, 8, 'min');
   await expect(babyA.getByText('Overlaps an existing feed')).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Save Selected' })).toBeDisabled();
 
@@ -209,7 +214,7 @@ test('Past feed adds a feed while one is going, once its times are clear of it',
   await sheet.getByRole('button', { name: 'Save Selected' }).click();
   await expect(sheet).toBeHidden();
 
-  await expect(page.getByText('Baby A: Breastfed 20 min', { exact: true })).toBeVisible();
+  await expect(page.getByText('Baby A: Breastfed 8 min', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Breastfeeding/ })).toBeVisible();
 });
 
